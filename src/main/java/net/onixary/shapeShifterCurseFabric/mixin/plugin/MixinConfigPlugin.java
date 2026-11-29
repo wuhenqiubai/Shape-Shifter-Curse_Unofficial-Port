@@ -60,7 +60,7 @@ public class MixinConfigPlugin implements IMixinConfigPlugin {
         isNeoForge = isConnectorLoaded();
     }
 
-    private boolean isConnectorLoaded() {
+    public static boolean isConnectorLoaded() {
         try {
             if (FabricLoader.getInstance().isModLoaded("connector")) {
                 return true;
