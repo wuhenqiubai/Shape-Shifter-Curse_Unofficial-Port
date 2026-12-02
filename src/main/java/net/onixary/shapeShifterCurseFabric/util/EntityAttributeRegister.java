@@ -5,6 +5,8 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.onixary.shapeShifterCurseFabric.mixin.plugin.MixinConfigPlugin;
+
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Supplier;
@@ -24,7 +26,7 @@ public class EntityAttributeRegister {
     }
 
     public static boolean ShouldUseThisSystem() {
-        return FabricLoader.getInstance().isModLoaded("changed");
+        return FabricLoader.getInstance().isModLoaded("changed") && !MixinConfigPlugin.isConnectorLoaded();
     }
 
     public static void register(EntityType<? extends LivingEntity> entityType, Supplier<AttributeSupplier.Builder> builder) {

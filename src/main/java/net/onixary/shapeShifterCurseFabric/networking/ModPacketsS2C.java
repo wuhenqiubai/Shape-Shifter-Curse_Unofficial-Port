@@ -440,12 +440,12 @@ public class ModPacketsS2C {
         ctx.client().execute(() -> {
             if (ShapeShifterCurseFabric.clientConfig.fcs_use_v1_menu) {
                 if (FormColorSelectMenu.instance == null) {
-                    Screen screen = new FormColorSelectMenu(Component.literal("text.shape-shifter-curse.config.form_color_select_menu"));
+                    Screen screen = new FormColorSelectMenu(Component.translatable("text.shape-shifter-curse.config.form_color_select_menu"));
                     ctx.client().setScreen(screen);
                 }
             } else {
                 if (FormColorSelectMenuV2.instance == null) {
-                    Screen screen = new FormColorSelectMenuV2(Component.literal("text.shape-shifter-curse.config.form_color_select_menu_v2"));
+                    Screen screen = new FormColorSelectMenuV2(Component.translatable("text.shape-shifter-curse.config.form_color_select_menu_v2"));
                     ctx.client().setScreen(screen);
                 }
             }

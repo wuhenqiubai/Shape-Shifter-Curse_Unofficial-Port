@@ -48,7 +48,7 @@ public class MouthItemFeature<T extends EntityRenderState, M extends EntityModel
         Minecraft mc = Minecraft.getInstance();
         if (IS_FIRST_PERSON_MOD_LOADED && mc.options.getCameraType().isFirstPerson() && mc.player == Minecraft.getInstance().player) {
             FirstPersonModelCore fpm = FirstPersonModelCore.instance;
-            if (fpm.isEnabled() && !ClientUtils.isOpenInventoryScreen) {
+            if (fpm.isEnabled() && !ClientUtils.isOpenInventoryScreen && fpm.isRenderingPlayer()) {
                 return;
             }
         }

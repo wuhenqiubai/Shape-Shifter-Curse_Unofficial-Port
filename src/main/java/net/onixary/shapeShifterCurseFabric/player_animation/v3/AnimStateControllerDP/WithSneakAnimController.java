@@ -31,7 +31,7 @@ public class WithSneakAnimController extends AbstractAnimStateControllerDP {
 
     @Override
     public @Nullable AnimationHolder getAnimation(Player player, AnimSystem.AnimSystemData data) {
-        if (player.isShiftKeyDown()) {
+        if (player.isCrouching()) {
             return sneakAnimationHolder;
         } else {
             return animationHolder;
