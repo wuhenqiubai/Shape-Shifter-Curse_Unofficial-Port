@@ -35,7 +35,7 @@ public class SneakRushAnimController extends AbstractAnimStateControllerDP {
 
     @Override
     public @Nullable AnimationHolder getAnimation(Player player, AnimSystem.AnimSystemData data) {
-        if (player.isShiftKeyDown()) {
+        if (player.isCrouching()) {
             if (player.getFoodData().getFoodLevel() >= 6) {
                 return sneakRushAnimationHolder;
             } else {

@@ -75,14 +75,14 @@ public class BookOfShapeShifterScreenV2_P1 extends Screen implements WidgetEXUti
         this.addRenderableWidget(Button.builder(openFCSMenuButtonLabel, button -> {
                     if (ShapeShifterCurseFabric.clientConfig.fcs_use_v1_menu) {
                         if (FormColorSelectMenu.instance == null) {
-                            Screen screen = new FormColorSelectMenu(Component.literal("text.shape-shifter-curse.config.form_color_select_menu"), this);
+                            Screen screen = new FormColorSelectMenu(Component.translatable("text.shape-shifter-curse.config.form_color_select_menu"), this);
 	                        if (minecraft != null) {
 		                        minecraft.setScreen(screen);
 	                        }
                         }
                     } else {
                         if (FormColorSelectMenuV2.instance == null) {
-                            Screen screen = new FormColorSelectMenuV2(Component.literal("text.shape-shifter-curse.config.form_color_select_menu_v2"), this);
+                            Screen screen = new FormColorSelectMenuV2(Component.translatable("text.shape-shifter-curse.config.form_color_select_menu_v2"), this);
 	                        if (minecraft != null) {
 		                        minecraft.setScreen(screen);
 	                        }
