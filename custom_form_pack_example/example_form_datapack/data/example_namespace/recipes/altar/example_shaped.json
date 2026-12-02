@@ -19,7 +19,7 @@
     "transfer_nbt_keys": ["Enchantments", "Damage"]
   },
   "result": {
-    "item": "shape-shifter-curse:amulet_bracelet",
+    "id": "shape-shifter-curse:amulet_bracelet",
     "count": 1
   },
   "time": 200,

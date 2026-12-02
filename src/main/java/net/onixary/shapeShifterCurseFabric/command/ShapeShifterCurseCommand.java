@@ -7,9 +7,6 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
-import io.github.apace100.apoli.component.PowerHolderComponent;
-import io.github.apace100.apoli.power.ConditionedAttributePower;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.coordinates.Vec3Argument;
@@ -17,12 +14,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.ai.attributes.AttributeInstance;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.Vec3;
 import net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric;
-import net.onixary.shapeShifterCurseFabric.additional_power.CustomWaterBreathingPower;
 import net.onixary.shapeShifterCurseFabric.cursed_moon.CursedMoon;
 import net.onixary.shapeShifterCurseFabric.mana.RegManaComponent;
 import net.onixary.shapeShifterCurseFabric.minion.RegPlayerMinionComponent;
@@ -42,9 +35,7 @@ import net.onixary.shapeShifterCurseFabric.util.Verify.DebuggerUtils;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
-import java.util.stream.Collectors;
 
 import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
@@ -243,27 +234,22 @@ public class ShapeShifterCurseCommand {
                                         )
                                 )
                         )
-                        .then(literal("debug_attrs").requires(cs -> cs.hasPermission(2))
-                                .then(argument("target", EntityArgument.player())
-                                        .executes(ShapeShifterCurseCommand::debugAttrs)
-                                )
-                        )
         );
     }
 
-    private static int setForm(CommandContext<ServerCommandSource> commandContext, Component failText) throws CommandSyntaxException {
+    private static int setForm(CommandContext<CommandSourceStack> commandContext, Component failText) throws CommandSyntaxException {
         // set form without transform effect
-        ServerPlayer target = EntityArgumentType.getPlayer(commandContext, "target");
+        ServerPlayer target = EntityArgument.getPlayer(commandContext, "target");
         IForm form = FormArgumentType.getForm(commandContext, "form");
-        ServerCommandSource serverCommandSource = commandContext.getSource();
+        CommandSourceStack serverCommandSource = commandContext.getSource();
         if (form == null) {
-            commandContext.getSource().sendError(Component.translatable("command.shape_shifter_curse.invalid_form_id"));
+            commandContext.getSource().sendFailure(Component.translatable("command.shape_shifter_curse.invalid_form_id"));
             return 0;
         }
         try {
             boolean success = TransformManager.forceTransform(target, form, true);
             if (!success) {
-                commandContext.getSource().sendError(failText);
+                commandContext.getSource().sendFailure(failText);
             }
         }
         catch (Exception e){
@@ -276,19 +262,19 @@ public class ShapeShifterCurseCommand {
 
     }
 
-    private static int transformToForm(CommandContext<ServerCommandSource> commandContext, Component failText) throws CommandSyntaxException {
+    private static int transformToForm(CommandContext<CommandSourceStack> commandContext, Component failText) throws CommandSyntaxException {
         // this with transform effect
-        ServerPlayer target = EntityArgumentType.getPlayer(commandContext, "target");
+        ServerPlayer target = EntityArgument.getPlayer(commandContext, "target");
         IForm form = FormArgumentType.getForm(commandContext, "form");
-        ServerCommandSource serverCommandSource = commandContext.getSource();
+        CommandSourceStack serverCommandSource = commandContext.getSource();
         if (form == null) {
-            commandContext.getSource().sendError(Component.translatable("command.shape_shifter_curse.invalid_form_id"));
+            commandContext.getSource().sendFailure(Component.translatable("command.shape_shifter_curse.invalid_form_id"));
             return 0;
         }
         try {
             boolean success = TransformManager.forceTransform(target, form, false);
             if (!success) {
-                commandContext.getSource().sendError(failText);
+                commandContext.getSource().sendFailure(failText);
             }
         }
         catch (Exception e){
@@ -297,69 +283,6 @@ public class ShapeShifterCurseCommand {
             throw e;
         }
         return 1;
-    }
-
-    private static final SimpleCommandExceptionType TARGET_TRANSFORMING = new SimpleCommandExceptionType(
-            Component.translatable("command.shape_shifter_curse.target_transforming"));
-
-    private static int debugAttrs(CommandContext<CommandSourceStack> commandContext) throws CommandSyntaxException {
-        ServerPlayer target = EntityArgument.getPlayer(commandContext, "target");
-        StringBuilder sb = new StringBuilder();
-        sb.append("[SSC-AttrDiag] player=").append(target.getName().getString());
-        sb.append("\n  air=").append(target.getAirSupply()).append(" / ").append(target.getMaxAirSupply());
-
-        AttributeInstance maxHealth = target.getAttribute(Attributes.MAX_HEALTH);
-        if (maxHealth != null) {
-            sb.append("\n  maxHealth: base=").append(maxHealth.getBaseValue())
-                    .append(" value=").append(maxHealth.getValue())
-                    .append(" getMaxHealth=").append(target.getMaxHealth());
-            sb.append("\n  maxHealth modifiers(").append(maxHealth.getModifiers().size()).append("):");
-            for (AttributeModifier modifier : maxHealth.getModifiers()) {
-                sb.append("\n    ").append(modifier.id())
-                        .append(" = ").append(modifier.amount())
-                        .append(" / ").append(modifier.operation());
-            }
-            Map<String, Long> byBase = maxHealth.getModifiers().stream()
-                    .collect(Collectors.groupingBy(m -> m.id().getPath().replaceAll("_\\d+$", ""), Collectors.counting()));
-            sb.append("\n  duplicateBases: ").append(byBase.entrySet().stream()
-                    .filter(entry -> entry.getValue() > 1)
-                    .map(entry -> entry.getKey() + "x" + entry.getValue())
-                    .toList());
-        }
-
-        AttributeInstance speed = target.getAttribute(Attributes.MOVEMENT_SPEED);
-        if (speed != null) {
-            sb.append("\n  movementSpeed: base=").append(speed.getBaseValue())
-                    .append(" value=").append(speed.getValue())
-                    .append(" modifiers=").append(speed.getModifiers().size());
-        }
-
-        List<CustomWaterBreathingPower> breathPowers = PowerHolderComponent.getPowers(target, CustomWaterBreathingPower.class);
-        sb.append("\n  CustomWaterBreathingPower: count=").append(breathPowers.size());
-        for (CustomWaterBreathingPower power : breathPowers) {
-            sb.append("\n    active=").append(power.isActive())
-                    .append(" landLevel=").append(power.getLandWaterBreathLevel());
-        }
-
-        List<ConditionedAttributePower> conditionedPowers = PowerHolderComponent.getPowers(target, ConditionedAttributePower.class);
-        sb.append("\n  ConditionedAttributePower: count=").append(conditionedPowers.size());
-        for (ConditionedAttributePower power : conditionedPowers) {
-            sb.append("\n    ").append(power.getType().getIdentifier())
-                    .append(" active=").append(power.isActive());
-        }
-
-        String report = sb.toString();
-        ShapeShifterCurseFabric.LOGGER.info(report);
-        commandContext.getSource().sendSuccess(() -> Component.literal(report), false);
-        return 1;
-    }
-
-    private static ServerPlayer getIdleTarget(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
-        ServerPlayer target = EntityArgument.getPlayer(context, "target");
-        if (TransformManager.isTransforming(target)) {
-            throw TARGET_TRANSFORMING.create();
-        }
-        return target;
     }
 
     private static int jumpToNextCursedMoon(CommandContext<CommandSourceStack> commandContext) {
@@ -490,7 +413,7 @@ public class ShapeShifterCurseCommand {
         // try {
         //     ServerPlayerEntity player = commandContext.getSource().getPlayer();
         //     if (player == null) {
-        //         commandContext.getSource().sendError(Text.literal("Must be a player!"));
+        //         commandContext.getSource().sendFailure(Text.literal("Must be a player!"));
         //         return 0;
         //     }
         //     PatronDataSegment patronDataSegment = PatronDataSegment.getPatronDataSegment(player);
@@ -506,7 +429,7 @@ public class ShapeShifterCurseCommand {
         //     player.sendMessage(Text.literal(message.toString()), false);
         // } catch (Exception e) {
         //     // 处理其他可能的错误
-        //     commandContext.getSource().sendError(Text.literal("Error when log player patron info: " + e.getMessage()));
+        //     commandContext.getSource().sendFailure(Text.literal("Error when log player patron info: " + e.getMessage()));
         //     ShapeShifterCurseFabric.LOGGER.error("Error when log player patron info: ", e);
         // }
         ServerPlayer player = commandContext.getSource().getPlayer();
