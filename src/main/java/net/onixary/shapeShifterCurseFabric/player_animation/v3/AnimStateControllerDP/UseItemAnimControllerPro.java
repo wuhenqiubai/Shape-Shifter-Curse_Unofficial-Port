@@ -38,7 +38,7 @@ public class UseItemAnimControllerPro extends AbstractAnimStateControllerDP {
 
     @Override
     public @Nullable AnimationHolder getAnimation(Player player, AnimSystem.AnimSystemData data) {
-        if (player.isShiftKeyDown()) {
+        if (player.isCrouching()) {
             return data.IsWalking ? animationHolder4 : animationHolder3;
         } else {
             return data.IsWalking ? animationHolder2 : animationHolder1;

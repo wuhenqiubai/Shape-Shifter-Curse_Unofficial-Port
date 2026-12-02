@@ -38,13 +38,13 @@ public class RushJumpAnimController extends AbstractAnimStateControllerDP {
     @Override
     public @Nullable AnimationHolder getAnimation(Player player, AnimSystem.AnimSystemData data) {
         if (Math.abs(player.getDeltaMovement().z) > 0.15 || Math.abs(player.getDeltaMovement().x) > 0.15) {
-            if (player.isShiftKeyDown()) {
+            if (player.isCrouching()) {
                 return sneakRushJumpAnimationHolder;
             } else {
                 return rushJumpAnimationHolder;
             }
         } else {
-            if (player.isShiftKeyDown()) {
+            if (player.isCrouching()) {
                 return sneakAnimationHolder;
             } else {
                 return animationHolder;

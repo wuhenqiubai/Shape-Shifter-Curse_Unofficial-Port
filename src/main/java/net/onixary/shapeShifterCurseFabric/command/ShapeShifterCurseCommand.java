@@ -48,10 +48,6 @@ import net.onixary.shapeShifterCurseFabric.util.FormTextureUtils;
 import net.onixary.shapeShifterCurseFabric.util.SuperUserUtils;
 import net.onixary.shapeShifterCurseFabric.util.Verify.DebuggerUtils;
 
-import java.time.Instant;
-import java.time.LocalDateTime;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -341,7 +337,7 @@ public class ShapeShifterCurseCommand {
         ServerLevel world = commandContext.getSource().getLevel();
         CursedMoon.forceTriggerCursedMoon(world);
         CommandSourceStack serverCommandSource = commandContext.getSource();
-        serverCommandSource.sendSuccess(() -> Component.literal("Set cursed moon to next night!"), true);
+        serverCommandSource.sendSuccess(() -> Component.translatable("command.shape_shifter_curse.set_cursed_moon"), true);
         return 1;
     }
 
@@ -353,7 +349,7 @@ public class ShapeShifterCurseCommand {
         ShapeShifterCurseFabric.feralItemPosOffset = posOffset;
         ShapeShifterCurseFabric.feralItemEulerX = eulerX;
         CommandSourceStack serverCommandSource = commandContext.getSource();
-        serverCommandSource.sendSuccess(() -> Component.literal("Location adjusted! Center : " + rotCenter + " Offset: " + posOffset + " RotationX : " + eulerX), true);
+        serverCommandSource.sendSuccess(() -> Component.translatable("command.shape_shifter_curse.location_adjusted", rotCenter, posOffset, eulerX), true);
         return 1;
     }
 
@@ -371,7 +367,7 @@ public class ShapeShifterCurseCommand {
             return 1;
         } catch (Exception e) {
             // 处理其他可能的错误
-            commandContext.getSource().sendFailure(Component.literal("Error when change player skin: " + e.getMessage()));
+            commandContext.getSource().sendFailure(Component.translatable("command.shape_shifter_curse.error_change_skin", e.getMessage()));
             ShapeShifterCurseFabric.LOGGER.error("Error when change player skin: ", e);
             return 0;
         }
@@ -390,7 +386,7 @@ public class ShapeShifterCurseCommand {
         try {
             ServerPlayer player = commandContext.getSource().getPlayer();
             if (player == null) {
-                commandContext.getSource().sendFailure(Component.literal("Must be a player!"));
+                commandContext.getSource().sendFailure(Component.translatable("command.shape_shifter_curse.must_be_player"));
                 return 0;
             }
             String message = "Form color setting: \n";
@@ -408,7 +404,7 @@ public class ShapeShifterCurseCommand {
         }
         catch (Exception e) {
             // 处理其他可能的错误
-            commandContext.getSource().sendFailure(Component.literal("Error when log player form color: " + e.getMessage()));
+            commandContext.getSource().sendFailure(Component.translatable("command.shape_shifter_curse.error_log_form_color", e.getMessage()));
             ShapeShifterCurseFabric.LOGGER.error("Error when log player form color: ", e);
             return 0;
         }
@@ -418,7 +414,7 @@ public class ShapeShifterCurseCommand {
         try {
             ServerPlayer player = commandContext.getSource().getPlayer();
             if (player == null) {
-                commandContext.getSource().sendFailure(Component.literal("Must be a player!"));
+                commandContext.getSource().sendFailure(Component.translatable("command.shape_shifter_curse.must_be_player"));
                 return 0;
             }
             boolean enable = BoolArgumentType.getBool(commandContext, "enable");
@@ -427,7 +423,7 @@ public class ShapeShifterCurseCommand {
             return 1;
         } catch (Exception e) {
             // 处理其他可能的错误
-            commandContext.getSource().sendFailure(Component.literal("Error when change player form color: " + e.getMessage()));
+            commandContext.getSource().sendFailure(Component.translatable("command.shape_shifter_curse.error_change_form_color", e.getMessage()));
             ShapeShifterCurseFabric.LOGGER.error("Error when change player form color: ", e);
             return 0;
         }
@@ -437,7 +433,7 @@ public class ShapeShifterCurseCommand {
         try {
             ServerPlayer player = commandContext.getSource().getPlayer();
             if (player == null) {
-                commandContext.getSource().sendFailure(Component.literal("Must be a player!"));
+                commandContext.getSource().sendFailure(Component.translatable("command.shape_shifter_curse.must_be_player"));
                 return 0;
             }
             boolean enable = BoolArgumentType.getBool(commandContext, "enable");
@@ -447,7 +443,7 @@ public class ShapeShifterCurseCommand {
             String eyeColorA = StringArgumentType.getString(commandContext, "eyeColorA");
             String eyeColorB = StringArgumentType.getString(commandContext, "eyeColorB");
             if (!RegPlayerSkinComponent.SKIN_SETTINGS.get(player).setFormColor(primaryColorRGBA, accentColor1RGBA, accentColor2RGBA, eyeColorA, eyeColorB, BoolArgumentType.getBool(commandContext, "primaryGreyReverse"), BoolArgumentType.getBool(commandContext, "accent1GreyReverse"), BoolArgumentType.getBool(commandContext, "accent2GreyReverse"))) {
-                commandContext.getSource().sendFailure(Component.literal("Invalid color format!"));
+                commandContext.getSource().sendFailure(Component.translatable("command.shape_shifter_curse.invalid_color_format"));
                 return 0;
             }
             RegPlayerSkinComponent.SKIN_SETTINGS.get(player).setEnableFormColor(enable);
@@ -455,7 +451,7 @@ public class ShapeShifterCurseCommand {
             return 1;
         } catch (Exception e) {
             // 处理其他可能的错误
-            commandContext.getSource().sendFailure(Component.literal("Error when change player form color: " + e.getMessage()));
+            commandContext.getSource().sendFailure(Component.translatable("command.shape_shifter_curse.error_change_form_color", e.getMessage()));
             ShapeShifterCurseFabric.LOGGER.error("Error when change player form color: ", e);
             return 0;
         }
@@ -465,7 +461,7 @@ public class ShapeShifterCurseCommand {
         // try {
         //     ServerPlayerEntity player = commandContext.getSource().getPlayer();
         //     if (player == null) {
-        //         commandContext.getSource().sendError(Text.literal("Must be a player!"));
+        //         commandContext.getSource().sendFailure(Text.literal("Must be a player!"));
         //         return 0;
         //     }
         //     PatronDataSegment patronDataSegment = PatronDataSegment.getPatronDataSegment(player);
@@ -481,12 +477,12 @@ public class ShapeShifterCurseCommand {
         //     player.sendMessage(Text.literal(message.toString()), false);
         // } catch (Exception e) {
         //     // 处理其他可能的错误
-        //     commandContext.getSource().sendError(Text.literal("Error when log player patron info: " + e.getMessage()));
+        //     commandContext.getSource().sendFailure(Text.literal("Error when log player patron info: " + e.getMessage()));
         //     ShapeShifterCurseFabric.LOGGER.error("Error when log player patron info: ", e);
         // }
         ServerPlayer player = commandContext.getSource().getPlayer();
         if (player == null) {
-            commandContext.getSource().sendFailure(Component.literal("Must be a player!"));
+            commandContext.getSource().sendFailure(Component.translatable("command.shape_shifter_curse.must_be_player"));
             return 0;
         }
         StringBuilder message = new StringBuilder("Patron Feature Are Disable By Developer\n");
@@ -609,7 +605,7 @@ public class ShapeShifterCurseCommand {
         ServerPlayer target = EntityArgument.getPlayer(commandContext, "target");
         PlayerFormComponent.COMPONENT.get(target).clear();
         PlayerFormComponent.COMPONENT.sync(target);
-        commandContext.getSource().sendSuccess(() -> Component.literal("Form Data Cleared!"), false);
+        commandContext.getSource().sendSuccess(() -> Component.translatable("command.shape_shifter_curse.form_data_cleared"), false);
         return 1;
     }
 
@@ -621,7 +617,7 @@ public class ShapeShifterCurseCommand {
         ServerPlayer target = EntityArgument.getPlayer(commandContext, "target");
         RegPlayerSkinComponent.SKIN_SETTINGS.get(target).clear();
         RegPlayerSkinComponent.SKIN_SETTINGS.sync(target);
-        commandContext.getSource().sendSuccess(() -> Component.literal("Skin Data Cleared!"), false);
+        commandContext.getSource().sendSuccess(() -> Component.translatable("command.shape_shifter_curse.skin_data_cleared"), false);
         return 1;
     }
 
@@ -633,7 +629,7 @@ public class ShapeShifterCurseCommand {
         ServerPlayer target = EntityArgument.getPlayer(commandContext, "target");
         RegPlayerMinionComponent.PLAYER_MINION_DATA.get(target).clear();
         RegPlayerMinionComponent.PLAYER_MINION_DATA.sync(target);
-        commandContext.getSource().sendSuccess(() -> Component.literal("Minion Data Cleared!"), false);
+        commandContext.getSource().sendSuccess(() -> Component.translatable("command.shape_shifter_curse.minion_data_cleared"), false);
         return 1;
     }
 
@@ -645,7 +641,7 @@ public class ShapeShifterCurseCommand {
         ServerPlayer target = EntityArgument.getPlayer(commandContext, "target");
         RegManaComponent.MANA.get(target).clear();
         RegManaComponent.MANA.sync(target);
-        commandContext.getSource().sendSuccess(() -> Component.literal("Mana Data Cleared!"), false);
+        commandContext.getSource().sendSuccess(() -> Component.translatable("command.shape_shifter_curse.mana_data_cleared"), false);
         return 1;
     }
 
@@ -789,7 +785,7 @@ public class ShapeShifterCurseCommand {
                 return 1;
             }
         } catch (Exception e) {
-            player.createCommandSourceStack().sendFailure(Component.literal("Error to apply color setting from string"));
+            player.createCommandSourceStack().sendFailure(Component.translatable("command.shape_shifter_curse.error_apply_color"));
             return 0;
         }
         return 0;
@@ -811,7 +807,7 @@ public class ShapeShifterCurseCommand {
             player.level().getServer().getPlayerList().sendPlayerPermissionLevel(player);
             player.createCommandSourceStack().sendSuccess(() -> Component.literal("Set SU level to " + level), false);
         } catch (Exception e) {
-            player.createCommandSourceStack().sendFailure(Component.literal("Error to set SU level"));
+            player.createCommandSourceStack().sendFailure(Component.translatable("command.shape_shifter_curse.error_set_su_level"));
             return 0;
         }
         return 1;
@@ -820,13 +816,13 @@ public class ShapeShifterCurseCommand {
     private static int setDebugForm(CommandContext<CommandSourceStack> commandContext) throws CommandSyntaxException {
         ServerPlayer player = commandContext.getSource().getPlayer();
         if (!DebuggerUtils.canExecute(commandContext, player, 3)) {
-            commandContext.getSource().sendFailure(Component.literal("Has No Permission!"));
+            commandContext.getSource().sendFailure(Component.translatable("command.shape_shifter_curse.no_permission"));
             return 0;
         }
         ServerPlayer target = EntityArgument.getPlayer(commandContext, "target");
         IForm form = FormArgumentType.getForm(commandContext, "form");
         if (form == null) {
-            commandContext.getSource().sendFailure(Component.literal("Invalid Form Id!"));
+            commandContext.getSource().sendFailure(Component.translatable("command.shape_shifter_curse.invalid_form_id"));
             return 0;
         }
         try {
@@ -850,7 +846,7 @@ public class ShapeShifterCurseCommand {
         try {
             ModPacketsS2CServer.requestPatronAuthFile(player, true);
         } catch (Exception e) {
-            player.createCommandSourceStack().sendFailure(Component.literal("Error to request auth file"));
+            player.createCommandSourceStack().sendFailure(Component.translatable("command.shape_shifter_curse.error_request_auth_file"));
             return 0;
         }
         return 1;
