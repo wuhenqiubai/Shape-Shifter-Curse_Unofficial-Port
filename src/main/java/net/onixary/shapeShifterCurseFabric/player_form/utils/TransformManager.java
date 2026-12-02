@@ -48,6 +48,10 @@ public class TransformManager {
         transformTimer = -1;
     }
 
+    public static boolean isTransforming(Player player) {
+        return getPlayerData(player).transformTimer >= 0;
+    }
+
     private static PlayerTransformData getPlayerData(Player player) {
         PlayerTransformData data = playerData.get(player.getUUID());
         if (data == null) {
@@ -56,11 +60,6 @@ public class TransformManager {
             playerData.put(player.getUUID(), data);
         }
         return data;
-    }
-
-    public static boolean isTransforming(ServerPlayer player) {
-        PlayerTransformData data = playerData.get(player.getUUID());
-        return data != null && data.transformTimer >= 0;
     }
 
     public static boolean startTransform(Player player, IForm form, @Nullable Consumer<PlayerTransformData> onTransformComplete) {
@@ -111,6 +110,8 @@ public class TransformManager {
         data.transformStartForm = FormUtils.getPlayerForm(player);
         data.transformEndForm = form;
         data.onTransformComplete = null;
+        ModPacketsS2CServer.sendTransformState(serverPlayerEntity, false, data.transformStartForm.getFormID(), data.transformEndForm.getFormID());
+        InstinctUtils.playerInstinctLock.put(player.getUUID(), false);
         ShapeShifterCurseFabric.ON_TRANSFORM_FORM.trigger(serverPlayerEntity, form.getFormID());
         setForm(player);
         return true;

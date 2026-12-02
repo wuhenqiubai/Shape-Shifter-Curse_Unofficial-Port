@@ -40,10 +40,6 @@ import net.onixary.shapeShifterCurseFabric.util.FormTextureUtils;
 import net.onixary.shapeShifterCurseFabric.util.SuperUserUtils;
 import net.onixary.shapeShifterCurseFabric.util.Verify.DebuggerUtils;
 
-import java.time.Instant;
-import java.time.LocalDateTime;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -61,42 +57,42 @@ public class ShapeShifterCurseCommand {
                         .then(literal("set_form").requires(cs -> cs.hasPermission(2))
                                 .then(argument("target", EntityArgument.player())
                                         .then(argument("form", new FormArgumentType(FormArgumentType.SET_FORM_ARG))
-                                                .executes(context -> changeForm(context, getIdleTarget(context), true, Component.translatable("command.shape_shifter_curse.no_permission_form")))
+                                                .executes(context -> ShapeShifterCurseCommand.setForm(context, Component.translatable("command.shape_shifter_curse.no_permission_form")))
                                         )
                                 )
                         )
                         .then(literal("transform_to_form").requires(cs -> cs.hasPermission(2))
                                 .then(argument("target", EntityArgument.player())
                                         .then(argument("form", new FormArgumentType(FormArgumentType.SET_FORM_ARG))
-                                                .executes(context -> changeForm(context, getIdleTarget(context), false, Component.translatable("command.shape_shifter_curse.no_permission_form")))
+                                                .executes(context -> ShapeShifterCurseCommand.transformToForm(context, Component.translatable("command.shape_shifter_curse.no_permission_form")))
                                         )
                                 )
                         )
                         .then(literal("set_dynamic_form").requires(cs -> cs.hasPermission(2))
                                 .then(argument("target", EntityArgument.player())
                                         .then(argument("form", new FormArgumentType(FormArgumentType.SET_DYNAMIC_FORM_ARG))
-                                                .executes(context -> changeForm(context, EntityArgument.getPlayer(context, "target"), true, Component.translatable("command.shape_shifter_curse.no_permission_dynamic_form")))
+                                                .executes(context -> ShapeShifterCurseCommand.setForm(context, Component.translatable("command.shape_shifter_curse.no_permission_dynamic_form")))
                                         )
                                 )
                         )
                         .then(literal("transform_to_dynamic_form").requires(cs -> cs.hasPermission(2))
                                 .then(argument("target", EntityArgument.player())
                                         .then(argument("form", new FormArgumentType(FormArgumentType.SET_DYNAMIC_FORM_ARG))
-                                                .executes(context -> changeForm(context, EntityArgument.getPlayer(context, "target"), false, Component.translatable("command.shape_shifter_curse.no_permission_dynamic_form")))
+                                                .executes(context -> ShapeShifterCurseCommand.transformToForm(context, Component.translatable("command.shape_shifter_curse.no_permission_dynamic_form")))
                                         )
                                 )
                         )
                         .then(literal("set_sub_form").requires(cs -> cs.hasPermission(2))
                                 .then(argument("target", EntityArgument.player())
                                         .then(argument("form", new FormArgumentType(FormArgumentType.SET_SUB_FORM_ARG))
-                                                .executes(context -> changeForm(context, EntityArgument.getPlayer(context, "target"), true, Component.translatable("command.shape_shifter_curse.no_permission_sub_form")))
+                                                .executes(context -> ShapeShifterCurseCommand.setForm(context, Component.translatable("command.shape_shifter_curse.no_permission_sub_form")))
                                         )
                                 )
                         )
                         .then(literal("transform_to_sub_form").requires(cs -> cs.hasPermission(2))
                                 .then(argument("target", EntityArgument.player())
                                         .then(argument("form", new FormArgumentType(FormArgumentType.SET_SUB_FORM_ARG))
-                                                .executes(context -> changeForm(context, EntityArgument.getPlayer(context, "target"), false, Component.translatable("command.shape_shifter_curse.no_permission_sub_form")))
+                                                .executes(context -> ShapeShifterCurseCommand.transformToForm(context, Component.translatable("command.shape_shifter_curse.no_permission_sub_form")))
                                         )
                                 )
                         )
@@ -255,6 +251,54 @@ public class ShapeShifterCurseCommand {
         );
     }
 
+    private static int setForm(CommandContext<ServerCommandSource> commandContext, Component failText) throws CommandSyntaxException {
+        // set form without transform effect
+        ServerPlayer target = EntityArgumentType.getPlayer(commandContext, "target");
+        IForm form = FormArgumentType.getForm(commandContext, "form");
+        ServerCommandSource serverCommandSource = commandContext.getSource();
+        if (form == null) {
+            commandContext.getSource().sendError(Component.translatable("command.shape_shifter_curse.invalid_form_id"));
+            return 0;
+        }
+        try {
+            boolean success = TransformManager.forceTransform(target, form, true);
+            if (!success) {
+                commandContext.getSource().sendError(failText);
+            }
+        }
+        catch (Exception e){
+            // 调试时在此打断点
+            ShapeShifterCurseFabric.LOGGER.error("Exception when set form", e);
+            throw e;
+        }
+
+        return 1;
+
+    }
+
+    private static int transformToForm(CommandContext<ServerCommandSource> commandContext, Component failText) throws CommandSyntaxException {
+        // this with transform effect
+        ServerPlayer target = EntityArgumentType.getPlayer(commandContext, "target");
+        IForm form = FormArgumentType.getForm(commandContext, "form");
+        ServerCommandSource serverCommandSource = commandContext.getSource();
+        if (form == null) {
+            commandContext.getSource().sendError(Component.translatable("command.shape_shifter_curse.invalid_form_id"));
+            return 0;
+        }
+        try {
+            boolean success = TransformManager.forceTransform(target, form, false);
+            if (!success) {
+                commandContext.getSource().sendError(failText);
+            }
+        }
+        catch (Exception e){
+            // 调试时在此打断点
+            ShapeShifterCurseFabric.LOGGER.error("Exception when transform form", e);
+            throw e;
+        }
+        return 1;
+    }
+
     private static final SimpleCommandExceptionType TARGET_TRANSFORMING = new SimpleCommandExceptionType(
             Component.translatable("command.shape_shifter_curse.target_transforming"));
 
@@ -316,18 +360,6 @@ public class ShapeShifterCurseCommand {
             throw TARGET_TRANSFORMING.create();
         }
         return target;
-    }
-
-    private static int changeForm(CommandContext<CommandSourceStack> context, ServerPlayer target, boolean immediately, Component failText) throws CommandSyntaxException {
-        IForm form = FormArgumentType.getForm(context, "form");
-        if (form == null) {
-            context.getSource().sendFailure(Component.translatable("command.shape_shifter_curse.invalid_form_id"));
-            return 0;
-        }
-        if (!TransformManager.forceTransform(target, form, immediately)) {
-            context.getSource().sendFailure(failText);
-        }
-        return 1;
     }
 
     private static int jumpToNextCursedMoon(CommandContext<CommandSourceStack> commandContext) {
