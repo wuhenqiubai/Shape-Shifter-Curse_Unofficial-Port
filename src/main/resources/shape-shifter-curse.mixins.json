@@ -100,7 +100,10 @@
     "mob.WitchEntityMixin",
     "projectile.EntitySnowballTransformMixin",
     "projectile.PotionEntityMixin",
-    "integration.JEI_Utils_Implement"
+    "integration.JEI_Utils_Implement",
+    "mob.PolarBearEntityMixin",
+    "mob.WolfEntityMixin",
+    "ProjectileEntityMixin"
   ],
   "client": [
     "AdjustItemHoldFeatureRendererMixin",
