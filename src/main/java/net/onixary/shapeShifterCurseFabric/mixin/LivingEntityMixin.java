@@ -353,4 +353,19 @@ public abstract class LivingEntityMixin {
             }
         }
     }
+
+    @WrapOperation(method = "hurt", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;hurtCurrentlyUsedShield(F)V"))
+    private void damageShield(LivingEntity instance, float amount, Operation<Void> original) {
+        if (!this.bypassNextShieldDamage) {
+            original.call(instance, amount);
+        }
+        this.bypassNextShieldDamage = false;
+    }
+
+    @Inject(method = "onClimbable", at = @At("HEAD"), cancellable = true)
+    private void isClimbing(CallbackInfoReturnable<Boolean> cir) {
+        if (AdditionalPowers.NO_CLIMB.isActive((LivingEntity) (Object) this)) {
+            cir.setReturnValue(false);
+        }
+    }
 }
