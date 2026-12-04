@@ -343,6 +343,7 @@ public abstract class LivingEntityMixin {
     //     return finalDamage;
     // }
 
+    // 新方案 修改原版盾牌检查函数 对于伤害防护兼容性强 但是使用了Redirect(需要防止玩家当前使用的盾牌不会受损) 可能兼容性不太高
     @Inject(method = "applyItemBlocking", at = @At("HEAD"), cancellable = true)
     private void blockedByShield(ServerLevel serverLevel, DamageSource source, float amount, CallbackInfoReturnable<Float> cir) {
         LivingEntity realThis = (LivingEntity) (Object) this;
@@ -352,14 +353,6 @@ public abstract class LivingEntityMixin {
                 return;
             }
         }
-    }
-
-    @WrapOperation(method = "hurt", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;hurtCurrentlyUsedShield(F)V"))
-    private void damageShield(LivingEntity instance, float amount, Operation<Void> original) {
-        if (!this.bypassNextShieldDamage) {
-            original.call(instance, amount);
-        }
-        this.bypassNextShieldDamage = false;
     }
 
     @Inject(method = "onClimbable", at = @At("HEAD"), cancellable = true)

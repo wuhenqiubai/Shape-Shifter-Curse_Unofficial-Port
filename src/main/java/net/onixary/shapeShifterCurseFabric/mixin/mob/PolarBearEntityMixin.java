@@ -1,15 +1,17 @@
 package net.onixary.shapeShifterCurseFabric.mixin.mob;
 
 import io.github.apace100.apoli.component.PowerHolderComponent;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.NeutralMob;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.animal.Animal;
-import net.minecraft.world.entity.animal.PolarBear;
+import net.minecraft.world.entity.animal.polarbear.PolarBear;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.onixary.shapeShifterCurseFabric.additional_power.HostilePolarBearPower;
+import org.jspecify.annotations.NonNull;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -25,7 +27,12 @@ public abstract class PolarBearEntityMixin extends Animal implements NeutralMob 
     }
 
     @Unique
-    public boolean canAttack(LivingEntity entity) {
+    public boolean canAttack(@NonNull LivingEntity entity) {
+        return canAttackTarget(entity, (ServerLevel) this.level());
+    }
+
+    @Unique
+    private boolean canAttackTarget(@NonNull LivingEntity entity, @NonNull ServerLevel level) {
         List<HostilePolarBearPower> hostilePolarBearPower = PowerHolderComponent.getPowers(entity, HostilePolarBearPower.class);
         if (!hostilePolarBearPower.isEmpty()) {
             double maxRange = hostilePolarBearPower.stream().mapToDouble(p -> p.range).max().getAsDouble();
@@ -37,6 +44,6 @@ public abstract class PolarBearEntityMixin extends Animal implements NeutralMob 
     @Inject(method = "registerGoals", at = @At("RETURN"))
     private void registerGoals(CallbackInfo ci) {
         PolarBear realThis = (PolarBear) (Object) this;
-        this.targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(realThis, Player.class, false, this::canAttack));
+        this.targetSelector.addGoal(4, new NearestAttackableTargetGoal<Player>(realThis, Player.class, false, this::canAttackTarget));
     }
 }
