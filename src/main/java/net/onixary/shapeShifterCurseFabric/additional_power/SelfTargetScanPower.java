@@ -8,12 +8,12 @@ import io.github.apace100.apoli.power.factory.action.ActionFactory;
 import io.github.apace100.apoli.power.factory.condition.ConditionFactory;
 import io.github.apace100.calio.data.SerializableData;
 import io.github.apace100.calio.data.SerializableDataTypes;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.mob.MobEntity;
-import net.minecraft.util.Pair;
-import net.minecraft.util.math.Box;
-import net.minecraft.world.World;
+import net.minecraft.util.Tuple;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric;
 
 import java.util.List;
@@ -22,11 +22,11 @@ public class SelfTargetScanPower extends Power {
     public final ConditionFactory<LivingEntity>.Instance entityPredicate;
     public final int scanInterval;
     public final int scanRange;
-    public final ActionFactory<Pair<Entity, Entity>>.Instance ifIsTarget;
+    public final ActionFactory<Tuple<Entity, Entity>>.Instance ifIsTarget;
 
     private int tickCounter = 0;
 
-    public SelfTargetScanPower(PowerType<?> type, LivingEntity entity, ConditionFactory<LivingEntity>.Instance entityPredicate, int scanInterval, int scanRange, ActionFactory<Pair<Entity, Entity>>.Instance ifIsTarget) {
+    public SelfTargetScanPower(PowerType<?> type, LivingEntity entity, ConditionFactory<LivingEntity>.Instance entityPredicate, int scanInterval, int scanRange, ActionFactory<Tuple<Entity, Entity>>.Instance ifIsTarget) {
         super(type, entity);
         this.entityPredicate = entityPredicate;
         this.scanInterval = scanInterval;
@@ -37,16 +37,16 @@ public class SelfTargetScanPower extends Power {
 
     @Override
     public void tick() {
-        if (entity.getWorld().isClient()) return;
+        if (entity.level().isClientSide()) return;
         if (!entity.isAlive()) return;
         if (++tickCounter < scanInterval) return;
         tickCounter = 0;
-        World world = entity.getWorld();
-        Box box = entity.getBoundingBox().expand(scanRange);
-        List<MobEntity> entities = world.getEntitiesByClass(MobEntity.class, box, e -> entityPredicate == null || entityPredicate.test(e));
-        for (MobEntity areaEntity : entities) {
+        Level world = entity.level();
+        AABB box = entity.getBoundingBox().inflate(scanRange);
+        List<Mob> entities = world.getEntitiesOfClass(Mob.class, box, e -> entityPredicate == null || entityPredicate.test(e));
+        for (Mob areaEntity : entities) {
             if (ifIsTarget != null && areaEntity.getTarget() == entity) {
-                ifIsTarget.accept(new Pair<>(entity, areaEntity));
+                ifIsTarget.accept(new Tuple<>(entity, areaEntity));
             }
         }
     }
