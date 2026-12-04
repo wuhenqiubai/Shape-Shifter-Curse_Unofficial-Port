@@ -6,28 +6,28 @@ license="MIT"
 "connector:placeholder"=true
 
 [[mods]]
-modId="shape_shifter_curse_unofficial"
+modId="shape_shifter_curse"
 version="${version}"
 displayName="Shape Shifter Curse-Unofficial Port"
 logoFile="assets/shape-shifter-curse/icon.png"
 authors="onixary, XuHaoNan, wuhenqiubai"
 description='''An unofficial port of the mod that allows you to gradually transform into different vanilla creatures, each with unique models and animations.'''
 
-[[dependencies."shape_shifter_curse_unofficial"]]
+[[dependencies."shape_shifter_curse"]]
 modId="neoforge"
 type="required"
 versionRange="[26.1,26.2)"
 ordering="NONE"
 side="BOTH"
 
-[[dependencies."shape_shifter_curse_unofficial"]]
+[[dependencies."shape_shifter_curse"]]
 modId="minecraft"
 type="required"
 versionRange="[26.1,26.2)"
 ordering="NONE"
 side="BOTH"
 
-[[dependencies."shape_shifter_curse_unofficial"]]
+[[dependencies."shape_shifter_curse"]]
 modId="connector"
 type="required"
 versionRange="*"
