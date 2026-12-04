@@ -16,14 +16,14 @@ description='''An unofficial port of the mod that allows you to gradually transf
 [[dependencies."shape_shifter_curse"]]
 modId="neoforge"
 type="required"
-versionRange="[26.2,26.3)"
+versionRange="[26.3,26.4)"
 ordering="NONE"
 side="BOTH"
 
 [[dependencies."shape_shifter_curse"]]
 modId="minecraft"
 type="required"
-versionRange="[26.2,26.3)"
+versionRange="[26.3,26.4)"
 ordering="NONE"
 side="BOTH"
 
