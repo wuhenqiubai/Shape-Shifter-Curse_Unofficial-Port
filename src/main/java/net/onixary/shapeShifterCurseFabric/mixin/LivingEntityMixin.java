@@ -367,4 +367,11 @@ public abstract class LivingEntityMixin {
         }
         this.bypassNextShieldDamage = false;
     }
+
+    @Inject(method = "onClimbable", at = @At("HEAD"), cancellable = true)
+    private void isClimbing(CallbackInfoReturnable<Boolean> cir) {
+        if (AdditionalPowers.NO_CLIMB.isActive((LivingEntity) (Object) this)) {
+            cir.setReturnValue(false);
+        }
+    }
 }
