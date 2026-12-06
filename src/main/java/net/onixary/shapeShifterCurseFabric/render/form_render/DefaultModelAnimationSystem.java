@@ -4,28 +4,28 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.zigythebird.playeranimcore.enums.TransformType;
 import com.zigythebird.playeranimcore.math.Vec3f;
 import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.ParrotModel;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.entity.ParrotRenderer;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.Mth;
 import net.minecraft.util.Tuple;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.Parrot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.entity.ParrotEntityRenderer;
-import net.minecraft.client.render.entity.model.ParrotEntityModel;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.passive.ParrotEntity;
-import net.minecraft.nbt.NbtCompound;
 import net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric;
 import net.onixary.shapeShifterCurseFabric.player_animation.v3.AnimSystem;
 import net.onixary.shapeShifterCurseFabric.player_animator.PlayerAnimatorCompat;
@@ -38,13 +38,11 @@ import net.onixary.shapeShifterCurseFabric.util.util.CachedDataMap;
 import net.onixary.shapeShifterCurseFabric.util.util.ICachedDataMap;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.joml.Matrix3f;
-import org.joml.Matrix4f;
-import org.joml.Vector3f;
-import org.joml.Vector4f;
+import org.joml.*;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.cache.object.GeoBone;
 
+import java.lang.Math;
 import java.util.*;
 import java.util.function.Predicate;
 
@@ -897,26 +895,26 @@ public class DefaultModelAnimationSystem implements IModelAnimationSystem, IModi
         head.zRot = -euler.z();
     }
 
-    public boolean shouldModifyParrotRenderer(FormRenderer formRenderer, FormModel model, PlayerEntityRenderer renderer, PlayerEntity player, boolean leftShoulder) {
+    public boolean shouldModifyParrotRenderer(FormRenderer formRenderer, FormModel model, PlayerRenderer renderer, Player player, boolean leftShoulder) {
         return leftShoulder ? this.parrotConfigL != null : this.parrotConfigR != null;
     }
 
-    public void rendererParrot(FormRenderer formRenderer, FormModel model, PlayerEntityRenderer renderer, PlayerEntity player, ParrotEntityModel parrotModel, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, float limbAngle, float limbDistance, float headYaw, float headPitch, boolean leftShoulder) {
+    public void rendererParrot(FormRenderer formRenderer, FormModel model, PlayerRenderer renderer, Player player, ParrotModel parrotModel, PoseStack matrices, MultiBufferSource vertexConsumers, int light, float limbSwing, float limbSwingAmount, float netHeadYaw, float headPitch, boolean leftShoulder) {
         partBindConfig config = leftShoulder ? this.parrotConfigL : this.parrotConfigR;
         if (config == null) {
             return;
         }
-        NbtCompound nbt = leftShoulder ? player.getShoulderEntityLeft() : player.getShoulderEntityRight();
-        EntityType.get(nbt.getString("id")).filter(type -> type == EntityType.PARROT).ifPresent(type -> {
+        CompoundTag nbt = leftShoulder ? player.getShoulderEntityLeft() : player.getShoulderEntityRight();
+        EntityType.byString(nbt.getString("id")).filter(type -> type == EntityType.PARROT).ifPresent(type -> {
             GeoBone bone = model.getCachedGeoBone(config.boneID);
             if (bone == null) {
                 return;
             }
-            Matrix4f boneMat = new Matrix4f(FormRenderUtils.computeModelMatrixStack(bone).peek().getPositionMatrix());
+            Matrix4f boneMat = new Matrix4f(FormRenderUtils.computeModelMatrixStack(bone).last().pose());
             partTransform t = config.transform;
             Matrix4f offsetMat = new Matrix4f().identity()
-                    .translate(t.pos.getX(), t.pos.getY(), t.pos.getZ())
-                    .rotateXYZ(t.rot.getX(), t.rot.getY(), t.rot.getZ());
+                    .translate(t.pos.x(), t.pos.y(), t.pos.z())
+                    .rotateXYZ(t.rot.x(), t.rot.y(), t.rot.z());
             Matrix4f finalMat = new Matrix4f(boneMat).mul(offsetMat);
             Vector4f pos = finalMat.transform(new Vector4f(0f, 0f, 0f, 1f));
             Vector3f euler = finalMat.get3x3(new Matrix3f())
@@ -924,15 +922,15 @@ public class DefaultModelAnimationSystem implements IModelAnimationSystem, IModi
             float mx = pos.x() / 16.0f;
             float my = (-pos.y() + 24.0f) / 16.0f;
             float mz = -pos.z() / 16.0f;
-            matrices.push();
+            matrices.pushPose();
             matrices.translate(mx, my, mz);
-            matrices.multiply(new Quaternionf().rotateZYX(-euler.z(), -euler.y(), euler.x()));
-            ParrotEntity.Variant variant = ParrotEntity.Variant.byIndex(nbt.getInt("Variant"));
-            VertexConsumer vc = vertexConsumers.getBuffer(parrotModel.getLayer(ParrotEntityRenderer.getTexture(variant)));
-            float pYaw = config.shouldFollowHeadRot ? headYaw : 0f;
-            float pPitch = config.shouldFollowHeadRot ? headPitch : 0f;
-            parrotModel.poseOnShoulder(matrices, vc, light, OverlayTexture.DEFAULT_UV, limbAngle, limbDistance, pYaw, pPitch, player.age);
-            matrices.pop();
+            matrices.mulPose(new Quaternionf().rotateZYX(-euler.z(), -euler.y(), euler.x()));
+            Parrot.Variant variant = Parrot.Variant.byId(nbt.getInt("Variant"));
+            VertexConsumer vc = vertexConsumers.getBuffer(parrotModel.renderType(ParrotRenderer.getVariantTexture(variant)));
+            float parrotYaw = config.shouldFollowHeadRot ? netHeadYaw : 0f;
+            float parrotPitch = config.shouldFollowHeadRot ? headPitch : 0f;
+            parrotModel.renderOnShoulder(matrices, vc, light, OverlayTexture.NO_OVERLAY, limbSwing, limbSwingAmount, parrotYaw, parrotPitch, player.tickCount);
+            matrices.popPose();
         });
     }
 }

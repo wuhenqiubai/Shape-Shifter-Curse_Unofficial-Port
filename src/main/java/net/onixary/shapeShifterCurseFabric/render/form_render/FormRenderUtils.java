@@ -215,8 +215,8 @@ public class FormRenderUtils {
     }
 
     @SuppressWarnings("removal")
-    public static MatrixStack computeModelMatrixStack(GeoBone bone, DefaultModelAnimationSystem.partTransform transform) {
-        MatrixStack matrices = new MatrixStack();
+    public static PoseStack computeModelMatrixStack(GeoBone bone, DefaultModelAnimationSystem.partTransform transform) {
+        PoseStack matrices = new PoseStack();
         if (bone == null) return matrices;
         List<GeoBone> chain = new ArrayList<>();
         for (GeoBone b = bone; b != null; b = b.getParent()) {
@@ -228,21 +228,21 @@ public class FormRenderUtils {
         for (int i = 0; i < chain.size(); i++) {
             GeoBone b = chain.get(i);
             if (i == chain.size() - 1) {
-                Vec3f pos = new Vec3f(b.getPosX() + transform.pos.getX(), b.getPosY() + transform.pos.getY(), b.getPosZ() + transform.pos.getZ());
-                Vec3f rot = new Vec3f(b.getRotX() + transform.rot.getX(), b.getRotY() + transform.rot.getY(), b.getRotZ() + transform.rot.getZ());
-                Vec3f pivot = new Vec3f(b.getPivotX() + transform.pivot.getX(), b.getPivotY() + transform.pivot.getY(), b.getPivotZ() + transform.pivot.getZ());
+                Vec3f pos = new Vec3f(b.getPosX() + transform.pos.x(), b.getPosY() + transform.pos.y(), b.getPosZ() + transform.pos.z());
+                Vec3f rot = new Vec3f(b.getRotX() + transform.rot.x(), b.getRotY() + transform.rot.y(), b.getRotZ() + transform.rot.z());
+                Vec3f pivot = new Vec3f(b.getPivotX() + transform.pivot.x(), b.getPivotY() + transform.pivot.y(), b.getPivotZ() + transform.pivot.z());
                 matrices.translate(-pos.getX(), pos.getY(), pos.getZ());
                 matrices.translate(pivot.getX(), pivot.getY(), pivot.getZ());
-                matrices.multiply(RotationAxis.POSITIVE_Z.rotation(rot.getZ()));
-                matrices.multiply(RotationAxis.POSITIVE_Y.rotation(rot.getY()));
-                matrices.multiply(RotationAxis.POSITIVE_X.rotation(rot.getX()));
+                matrices.mulPose(Axis.ZP.rotation(rot.getZ()));
+                matrices.mulPose(Axis.YP.rotation(rot.getY()));
+                matrices.mulPose(Axis.XP.rotation(rot.getX()));
                 matrices.scale(b.getScaleX(), b.getScaleY(), b.getScaleZ());
             } else {
                 matrices.translate(-b.getPosX(), b.getPosY(), b.getPosZ());
                 matrices.translate(b.getPivotX(), b.getPivotY(), b.getPivotZ());
-                matrices.multiply(RotationAxis.POSITIVE_Z.rotation(b.getRotZ()));
-                matrices.multiply(RotationAxis.POSITIVE_Y.rotation(b.getRotY()));
-                matrices.multiply(RotationAxis.POSITIVE_X.rotation(b.getRotX()));
+                matrices.mulPose(Axis.ZP.rotation(b.getRotZ()));
+                matrices.mulPose(Axis.YP.rotation(b.getRotY()));
+                matrices.mulPose(Axis.XP.rotation(b.getRotX()));
                 matrices.scale(b.getScaleX(), b.getScaleY(), b.getScaleZ());
                 matrices.translate(-b.getPivotX(), -b.getPivotY(), -b.getPivotZ());
             }

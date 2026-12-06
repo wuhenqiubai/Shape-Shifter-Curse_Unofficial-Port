@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.ParrotModel;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -18,7 +19,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.player.PlayerModelPart;
-import net.minecraft.client.render.entity.model.ParrotEntityModel;
 import net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric;
 import net.onixary.shapeShifterCurseFabric.player_animator.FirstPersonArms;
 import net.onixary.shapeShifterCurseFabric.player_animator.PlayerAnimatorCompat;
@@ -312,11 +312,11 @@ public class FormRenderFeature <T extends Player, M extends HumanoidModel<T>, A 
         }
     }
 
-    public static void rSPF(ParrotEntityModel parrotEntityModel, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, PlayerEntity playerEntity, float limbAngle, float limbDistance, float headYaw, float headPitch, boolean leftShoulder, CallbackInfo ci) {
-        if (!(playerEntity instanceof AbstractClientPlayerEntity player)) {
+    public static void rSPF(ParrotModel parrotEntityModel, PoseStack matrices, MultiBufferSource vertexConsumers, int light, Player playerEntity, float limbSwing, float limbSwingAmount, float netHeadYaw, float headPitch, boolean leftShoulder, CallbackInfo ci) {
+        if (!(playerEntity instanceof AbstractClientPlayer player)) {
             return;
         }
-        PlayerEntityRenderer playerEntityRenderer = (PlayerEntityRenderer) MinecraftClient.getInstance().getEntityRenderDispatcher().getRenderer(player);
+        PlayerRenderer playerEntityRenderer = (PlayerRenderer) Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(player);
         FormRenderer renderer = FormRenderUtils.searchFirstRenderer(player, formRenderer -> {
             if (formRenderer.realModel == null) {
                 return false;
@@ -324,7 +324,7 @@ public class FormRenderFeature <T extends Player, M extends HumanoidModel<T>, A 
             return formRenderer.realModel.AnimationSystem.shouldModifyParrotRenderer(formRenderer, formRenderer.realModel, playerEntityRenderer, player, leftShoulder);
         });
         if (renderer != null) {
-            renderer.realModel.AnimationSystem.rendererParrot(renderer, renderer.realModel, playerEntityRenderer, player, parrotEntityModel, matrices, vertexConsumers, light, limbAngle, limbDistance, headYaw, headPitch, leftShoulder);
+            renderer.realModel.AnimationSystem.rendererParrot(renderer, renderer.realModel, playerEntityRenderer, player, parrotEntityModel, matrices, vertexConsumers, light, limbSwing, limbSwingAmount, netHeadYaw, headPitch, leftShoulder);
             ci.cancel();
         }
     }

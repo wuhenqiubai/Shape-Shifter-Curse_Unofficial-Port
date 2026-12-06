@@ -77,9 +77,9 @@ import net.onixary.shapeShifterCurseFabric.status_effects.RegOtherStatusEffects;
 import net.onixary.shapeShifterCurseFabric.status_effects.RegTStatusEffect;
 import net.onixary.shapeShifterCurseFabric.status_effects.RegTStatusPotionEffect;
 import net.onixary.shapeShifterCurseFabric.status_effects.attachment.EffectManager;
-import net.onixary.shapeShifterCurseFabric.util.*;
 import net.onixary.shapeShifterCurseFabric.util.Accessory.AccessoryUtils;
 import net.onixary.shapeShifterCurseFabric.util.Accessory.DefaultAccessory;
+import net.onixary.shapeShifterCurseFabric.util.*;
 import net.onixary.shapeShifterCurseFabric.util.Verify.AuthServer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -173,9 +173,9 @@ public class ShapeShifterCurseFabric implements ModInitializer {
     );
 
     public static final EntityType<TransformativeDeerEntity> T_DEER = Registry.register(
-            Registries.ENTITY_TYPE,
-            new Identifier(ShapeShifterCurseFabric.MOD_ID, "t_deer"),
-            FabricEntityTypeBuilder.create(SpawnGroup.CREATURE, TransformativeDeerEntity::new)
+            BuiltInRegistries.ENTITY_TYPE,
+            ResourceLocation.fromNamespaceAndPath(ShapeShifterCurseFabric.MOD_ID, "t_deer"),
+            FabricEntityTypeBuilder.create(MobCategory.CREATURE, TransformativeDeerEntity::new)
                     .dimensions(EntityDimensions.fixed(0.7f, 1.4f))
                     .build()
     );
