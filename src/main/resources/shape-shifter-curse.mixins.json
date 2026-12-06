@@ -140,7 +140,8 @@
     "render.LivingEntityRendererMixin",
     "render.OverlayRenderMixin",
     "render.PlayerEntityRendererMixin",
-    "MouseMixin"
+    "MouseMixin",
+    "render.ShoulderParrotFeatureRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1

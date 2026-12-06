@@ -18,11 +18,13 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.player.PlayerModelPart;
+import net.minecraft.client.render.entity.model.ParrotEntityModel;
 import net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric;
 import net.onixary.shapeShifterCurseFabric.player_animator.FirstPersonArms;
 import net.onixary.shapeShifterCurseFabric.player_animator.PlayerAnimatorCompat;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.cache.object.GeoBone;
 
@@ -307,6 +309,23 @@ public class FormRenderFeature <T extends Player, M extends HumanoidModel<T>, A 
             }
             formModel.AnimationSystem.afterRenderFirstPerson(geoBone, formRenderer, formModel, playerEntityRenderer, player, arm, sleeve);
             formRenderer.clearPlayer();
+        }
+    }
+
+    public static void rSPF(ParrotEntityModel parrotEntityModel, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, PlayerEntity playerEntity, float limbAngle, float limbDistance, float headYaw, float headPitch, boolean leftShoulder, CallbackInfo ci) {
+        if (!(playerEntity instanceof AbstractClientPlayerEntity player)) {
+            return;
+        }
+        PlayerEntityRenderer playerEntityRenderer = (PlayerEntityRenderer) MinecraftClient.getInstance().getEntityRenderDispatcher().getRenderer(player);
+        FormRenderer renderer = FormRenderUtils.searchFirstRenderer(player, formRenderer -> {
+            if (formRenderer.realModel == null) {
+                return false;
+            }
+            return formRenderer.realModel.AnimationSystem.shouldModifyParrotRenderer(formRenderer, formRenderer.realModel, playerEntityRenderer, player, leftShoulder);
+        });
+        if (renderer != null) {
+            renderer.realModel.AnimationSystem.rendererParrot(renderer, renderer.realModel, playerEntityRenderer, player, parrotEntityModel, matrices, vertexConsumers, light, limbAngle, limbDistance, headYaw, headPitch, leftShoulder);
+            ci.cancel();
         }
     }
 }
