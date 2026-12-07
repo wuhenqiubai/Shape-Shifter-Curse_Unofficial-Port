@@ -17,8 +17,9 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 public class Form_SikaDeer3 extends NormalForm {
-    public static final AbstractAnimStateController JUMP_CONTROLLER = new ConditionAnimController(
-            List.of(new Tuple<>((player, data) -> data.sprintingAtTakeoff, ANIM_SPRINT_JUMP)), ANIM_JUMP);
+    public Form_SikaDeer3(ResourceLocation formID) {
+        super(formID);
+    }
 
     public static final AnimUtils.AnimationHolderData ANIM_IDLE = new AnimUtils.AnimationHolderData(ShapeShifterCurseFabric.identifier("sika_deer_3_idle"));
     public static final AnimUtils.AnimationHolderData ANIM_SNEAK_IDLE = new AnimUtils.AnimationHolderData(ShapeShifterCurseFabric.identifier("sika_deer_3_sneak_idle"));
@@ -49,9 +50,8 @@ public class Form_SikaDeer3 extends NormalForm {
     public static final AbstractAnimStateController SLEEP_CONTROLLER = new OneAnimController(ANIM_SLEEP);
     public static final AbstractAnimStateController FALL_FLYING_CONTROLLER = new OneAnimController(ANIM_ELYTRA_FLY);
     public static final AbstractAnimStateController CLIMB_CONTROLLER = new ClimbAnimController(ANIM_CLIMB_IDLE, ANIM_CLIMB);
-    public Form_SikaDeer3(ResourceLocation formID) {
-        super(formID);
-    }
+    public static final AbstractAnimStateController JUMP_CONTROLLER = new ConditionAnimController(
+            List.of(new Tuple<>((player, data) -> data.sprintingAtTakeoff, ANIM_SPRINT_JUMP)), ANIM_JUMP);
     public static final AbstractAnimStateController FALL_CONTROLLER = new OneAnimController(ANIM_FALL);
     public static final AbstractAnimStateController USE_ITEM_CONTROLLER = new UseItemAnimControllerPro(ANIM_IDLE, ANIM_IDLE, ANIM_SNEAK_IDLE, ANIM_SNEAK_WALK);
     public static final AbstractAnimStateController RIDE_CONTROLLER = new RideAnimController(ANIM_SNEAK_IDLE, ANIM_RIDE);
