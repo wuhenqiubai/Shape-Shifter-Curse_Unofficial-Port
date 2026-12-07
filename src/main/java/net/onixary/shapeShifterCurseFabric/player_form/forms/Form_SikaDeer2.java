@@ -1,16 +1,10 @@
 package net.onixary.shapeShifterCurseFabric.player_form.forms;
 
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.Identifier;
-import net.onixary.shapeShifterCurseFabric.player_animation.v3.AbstractAnimStateController;
-import net.onixary.shapeShifterCurseFabric.player_animation.v3.AnimStateEnum;
-import net.onixary.shapeShifterCurseFabric.player_animation.v3.AnimSystem;
+import net.minecraft.resources.ResourceLocation;
 import net.onixary.shapeShifterCurseFabric.player_form.NormalForm;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 
 public class Form_SikaDeer2 extends NormalForm {
-    public Form_SikaDeer2(Identifier formID) {
+    public Form_SikaDeer2(ResourceLocation formID) {
         super(formID);
     }
 

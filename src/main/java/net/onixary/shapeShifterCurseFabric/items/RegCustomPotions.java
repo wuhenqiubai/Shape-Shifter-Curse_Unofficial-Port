@@ -34,8 +34,7 @@ public class RegCustomPotions {
     public static final Potion SPIDER_FORM_POTION =
             Registry.register(BuiltInRegistries.POTION, ResourceKey.create(Registries.POTION, ResourceLocation.fromNamespaceAndPath(MOD_ID, "to_spider_0_potion")), new Potion(new MobEffectInstance(BuiltInRegistries.MOB_EFFECT.wrapAsHolder(TO_SPIDER_0_POTION), 3600)));
     public static final Potion SIKA_DEER_FORM_POTION =
-            Registry.register(Registries.POTION, new Identifier(MOD_ID, "to_sika_deer_0_potion"),
-                    new Potion(new StatusEffectInstance(TO_SIKA_DEER_0_POTION)));
+            Registry.register(BuiltInRegistries.POTION, ResourceKey.create(Registries.POTION, ResourceLocation.fromNamespaceAndPath(MOD_ID, "to_sika_deer_0_potion")), new Potion(new MobEffectInstance(BuiltInRegistries.MOB_EFFECT.wrapAsHolder(TO_SIKA_DEER_0_POTION), 3600)));
 
     public static final Potion ALLEY_FORM_POTION =
             Registry.register(BuiltInRegistries.POTION, ResourceKey.create(Registries.POTION, ResourceLocation.fromNamespaceAndPath(MOD_ID, "to_allay_sp_potion")), new Potion(new MobEffectInstance(BuiltInRegistries.MOB_EFFECT.wrapAsHolder(TO_ALLAY_SP_POTION), 3600)));
