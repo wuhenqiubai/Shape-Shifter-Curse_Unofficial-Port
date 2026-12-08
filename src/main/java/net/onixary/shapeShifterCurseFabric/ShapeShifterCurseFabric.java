@@ -47,6 +47,7 @@ import net.onixary.shapeShifterCurseFabric.form_giving_custom_entity.RegTransfor
 import net.onixary.shapeShifterCurseFabric.form_giving_custom_entity.TransformativeEntitySpawning;
 import net.onixary.shapeShifterCurseFabric.form_giving_custom_entity.axolotl.TransformativeAxolotlEntity;
 import net.onixary.shapeShifterCurseFabric.form_giving_custom_entity.bat.TransformativeBatEntity;
+import net.onixary.shapeShifterCurseFabric.form_giving_custom_entity.deer.TransformativeDeerEntity;
 import net.onixary.shapeShifterCurseFabric.form_giving_custom_entity.ocelot.TransformativeOcelotEntity;
 import net.onixary.shapeShifterCurseFabric.form_giving_custom_entity.spider.TransformativeSpiderEntity;
 import net.onixary.shapeShifterCurseFabric.form_giving_custom_entity.wolf.TransformativeWolfEntity;
@@ -76,11 +77,9 @@ import net.onixary.shapeShifterCurseFabric.status_effects.RegOtherStatusEffects;
 import net.onixary.shapeShifterCurseFabric.status_effects.RegTStatusEffect;
 import net.onixary.shapeShifterCurseFabric.status_effects.RegTStatusPotionEffect;
 import net.onixary.shapeShifterCurseFabric.status_effects.attachment.EffectManager;
-import net.onixary.shapeShifterCurseFabric.util.*;
 import net.onixary.shapeShifterCurseFabric.util.Accessory.AccessoryUtils;
 import net.onixary.shapeShifterCurseFabric.util.Accessory.DefaultAccessory;
 import net.onixary.shapeShifterCurseFabric.util.*;
-import net.onixary.shapeShifterCurseFabric.util.Verify.AuthServer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -180,6 +179,14 @@ public class ShapeShifterCurseFabric implements ModInitializer {
                     .build(entityKey("t_spider"))
     );
 
+    public static final EntityType<TransformativeDeerEntity> T_DEER = Registry.register(
+            BuiltInRegistries.ENTITY_TYPE,
+            ResourceLocation.fromNamespaceAndPath(ShapeShifterCurseFabric.MOD_ID, "t_deer"),
+            FabricEntityTypeBuilder.create(MobCategory.CREATURE, TransformativeDeerEntity::new)
+                    .dimensions(EntityDimensions.fixed(0.7f, 1.4f))
+                    .build()
+    );
+
 
     private int save_timer = 0;
 
@@ -259,7 +266,6 @@ public class ShapeShifterCurseFabric implements ModInitializer {
 
         ManaRegistries.register();
         DefaultAccessory.init();
-        AuthServer.init();
         RegMenuType.init();
 
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {

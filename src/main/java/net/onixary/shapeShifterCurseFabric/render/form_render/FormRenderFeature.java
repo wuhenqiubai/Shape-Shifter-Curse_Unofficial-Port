@@ -37,6 +37,8 @@ import software.bernie.geckolib.constant.DataTickets;
 import software.bernie.geckolib.renderer.base.BoneSnapshots;
 import software.bernie.geckolib.renderer.base.GeoRenderState;
 import software.bernie.geckolib.renderer.base.RenderPassInfo;
+import net.minecraft.client.model.ParrotModel;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.Collections;
 import java.util.IdentityHashMap;
@@ -347,6 +349,23 @@ public class FormRenderFeature<S extends EntityRenderState, M extends EntityMode
             } else {
                 snapshots.get(topBone.name()).ifPresent(s -> s.skipRender(true).skipChildrenRender(true));
             }
+        }
+    }
+
+    public static void rSPF(ParrotModel parrotEntityModel, PoseStack matrices, MultiBufferSource vertexConsumers, int light, Player playerEntity, float limbSwing, float limbSwingAmount, float netHeadYaw, float headPitch, boolean leftShoulder, CallbackInfo ci) {
+        if (!(playerEntity instanceof AbstractClientPlayer player)) {
+            return;
+        }
+        PlayerRenderer playerEntityRenderer = (PlayerRenderer) Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(player);
+        FormRenderer renderer = FormRenderUtils.searchFirstRenderer(player, formRenderer -> {
+            if (formRenderer.realModel == null) {
+                return false;
+            }
+            return formRenderer.realModel.AnimationSystem.shouldModifyParrotRenderer(formRenderer, formRenderer.realModel, playerEntityRenderer, player, leftShoulder);
+        });
+        if (renderer != null) {
+            renderer.realModel.AnimationSystem.rendererParrot(renderer, renderer.realModel, playerEntityRenderer, player, parrotEntityModel, matrices, vertexConsumers, light, limbSwing, limbSwingAmount, netHeadYaw, headPitch, leftShoulder);
+            ci.cancel();
         }
     }
 }

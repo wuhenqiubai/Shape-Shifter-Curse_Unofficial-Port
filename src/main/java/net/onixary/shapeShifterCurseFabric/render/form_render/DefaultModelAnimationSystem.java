@@ -4,6 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.zigythebird.playeranimcore.enums.TransformType;
 import com.zigythebird.playeranimcore.math.Vec3f;
 import net.minecraft.client.model.HumanoidModel;
@@ -16,6 +17,8 @@ import net.minecraft.util.GsonHelper;
 import net.minecraft.util.Mth;
 import net.minecraft.util.Tuple;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.Parrot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
@@ -30,13 +33,15 @@ import net.onixary.shapeShifterCurseFabric.util.util.CachedDataMap;
 import net.onixary.shapeShifterCurseFabric.util.util.ICachedDataMap;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.joml.Matrix3f;
-import org.joml.Matrix4f;
-import org.joml.Vector3f;
-import org.joml.Vector4f;
 import software.bernie.geckolib.animation.state.BoneSnapshot;
 import software.bernie.geckolib.cache.model.GeoBone;
+import net.minecraft.client.model.ParrotModel;
+import net.minecraft.client.renderer.entity.ParrotRenderer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.nbt.CompoundTag;
+import org.joml.*;
 
+import java.lang.Math;
 import java.util.*;
 import java.util.function.Predicate;
 
@@ -64,10 +69,13 @@ public class DefaultModelAnimationSystem implements IModelAnimationSystem, IModi
     public partTransform leftLegTransform = null;
     public partTransform rightLegTransform = null;
 
+    public @Nullable partBindConfig parrotConfigL = null;
+    public @Nullable partBindConfig parrotConfigR = null;
+
     public static class partTransform {
-        private final Vec3f pos;
-        private final Vec3f rot;
-        private final Vec3f pivot;
+        public final Vec3f pos;
+        public final Vec3f rot;
+        public final Vec3f pivot;
         public partTransform(Vec3f pos, Vec3f rot, Vec3f pivot) {
             this.pos = pos;
             this.rot = rot;
@@ -105,6 +113,22 @@ public class DefaultModelAnimationSystem implements IModelAnimationSystem, IModi
                 pivot = new Vec3f(0.0F, 0.0F, 0.0F);
             }
             return new partTransform(pos, rot, pivot);
+        }
+    }
+
+    public static class partBindConfig {
+        public final @NotNull String boneID;
+        public final @NotNull partTransform transform;
+        public final boolean shouldFollowHeadRot;
+
+        public partBindConfig(@NotNull String boneID, @NotNull partTransform transform, boolean shouldFollowHeadRot) {
+            this.boneID = boneID;
+            this.transform = transform;
+            this.shouldFollowHeadRot = shouldFollowHeadRot;
+        }
+
+        public static partBindConfig of(JsonObject json) {
+            return new partBindConfig(json.get("bind").getAsString(), partTransform.of(json.get("offset").getAsJsonObject()), !json.has("should_follow_head_rot") || json.get("should_follow_head_rot").getAsBoolean());
         }
     }
 
@@ -381,6 +405,26 @@ public class DefaultModelAnimationSystem implements IModelAnimationSystem, IModi
         "pivot_y": 0.0,
         "pivot_z": 0.0
       }
+    },
+    "parrot_pos": {
+      "l": {
+        "bind": "bipedHead",
+        "offset": {
+          "pos_x": -4.0,
+          "pos_y": 10.0,
+          "pos_z": 0.0
+        },
+        "should_follow_head_rot": false
+      },
+      "r": {
+        "bind": "bipedHead",
+        "offset": {
+          "pos_x": 4.0,
+          "pos_y": 10.0,
+          "pos_z": 0.0
+        }
+        "should_follow_head_rot": false
+      }
     }
      */
     @Override
@@ -481,6 +525,20 @@ public class DefaultModelAnimationSystem implements IModelAnimationSystem, IModi
             } catch (Exception e) {
                 this.eyeBlinkController = null;
                 ShapeShifterCurseFabric.LOGGER.error("Error parsing eye_blink", e);
+            }
+        }
+        if (json.has("parrot_pos")) {
+            try {
+                if (json.getAsJsonObject("parrot_pos").has("l")) {
+                    this.parrotConfigL = partBindConfig.of(json.getAsJsonObject("parrot_pos").getAsJsonObject("l"));
+                }
+                if (json.getAsJsonObject("parrot_pos").has("r")) {
+                    this.parrotConfigR = partBindConfig.of(json.getAsJsonObject("parrot_pos").getAsJsonObject("r"));
+                }
+            } catch (Exception e) {
+                this.parrotConfigL = null;
+                this.parrotConfigR = null;
+                ShapeShifterCurseFabric.LOGGER.error("Error parsing parrot_pos", e);
             }
         }
     }
@@ -826,5 +884,44 @@ public class DefaultModelAnimationSystem implements IModelAnimationSystem, IModi
         head.xRot = euler.x();
         head.yRot = -euler.y();
         head.zRot = -euler.z();
+    }
+
+    public boolean shouldModifyParrotRenderer(FormRenderer formRenderer, FormModel model, PlayerRenderer renderer, Player player, boolean leftShoulder) {
+        return leftShoulder ? this.parrotConfigL != null : this.parrotConfigR != null;
+    }
+
+    public void rendererParrot(FormRenderer formRenderer, FormModel model, PlayerRenderer renderer, Player player, ParrotModel parrotModel, PoseStack matrices, MultiBufferSource vertexConsumers, int light, float limbSwing, float limbSwingAmount, float netHeadYaw, float headPitch, boolean leftShoulder) {
+        partBindConfig config = leftShoulder ? this.parrotConfigL : this.parrotConfigR;
+        if (config == null) {
+            return;
+        }
+        CompoundTag nbt = leftShoulder ? player.getShoulderEntityLeft() : player.getShoulderEntityRight();
+        EntityType.byString(nbt.getString("id")).filter(type -> type == EntityType.PARROT).ifPresent(type -> {
+            GeoBone bone = model.getCachedGeoBone(config.boneID);
+            if (bone == null) {
+                return;
+            }
+            Matrix4f boneMat = new Matrix4f(FormRenderUtils.computeModelMatrixStack(bone).last().pose());
+            partTransform t = config.transform;
+            Matrix4f offsetMat = new Matrix4f().identity()
+                    .translate(t.pos.x(), t.pos.y(), t.pos.z())
+                    .rotateXYZ(t.rot.x(), t.rot.y(), t.rot.z());
+            Matrix4f finalMat = new Matrix4f(boneMat).mul(offsetMat);
+            Vector4f pos = finalMat.transform(new Vector4f(0f, 0f, 0f, 1f));
+            Vector3f euler = finalMat.get3x3(new Matrix3f())
+                    .getEulerAnglesZYX(new Vector3f());
+            float mx = pos.x() / 16.0f;
+            float my = (-pos.y() + 24.0f) / 16.0f;
+            float mz = -pos.z() / 16.0f;
+            matrices.pushPose();
+            matrices.translate(mx, my, mz);
+            matrices.mulPose(new Quaternionf().rotateZYX(-euler.z(), -euler.y(), euler.x()));
+            Parrot.Variant variant = Parrot.Variant.byId(nbt.getInt("Variant"));
+            VertexConsumer vc = vertexConsumers.getBuffer(parrotModel.renderType(ParrotRenderer.getVariantTexture(variant)));
+            float parrotYaw = config.shouldFollowHeadRot ? netHeadYaw : 0f;
+            float parrotPitch = config.shouldFollowHeadRot ? headPitch : 0f;
+            parrotModel.renderOnShoulder(matrices, vc, light, OverlayTexture.NO_OVERLAY, limbSwing, limbSwingAmount, parrotYaw, parrotPitch, player.tickCount);
+            matrices.popPose();
+        });
     }
 }

@@ -3,7 +3,6 @@ package net.onixary.shapeShifterCurseFabric.networking;
 import net.onixary.shapeShifterCurseFabric.player_form.skin.FormColorSetting;
 
 import io.github.apace100.apoli.component.PowerHolderComponent;
-import io.netty.buffer.Unpooled;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.FriendlyByteBuf;
@@ -29,8 +28,6 @@ import net.onixary.shapeShifterCurseFabric.player_form.skin.RegPlayerSkinCompone
 import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.TransformManager;
 import net.onixary.shapeShifterCurseFabric.util.FormTextureUtils;
-import net.onixary.shapeShifterCurseFabric.util.Verify.AuthServer;
-import net.onixary.shapeShifterCurseFabric.util.Verify.AuthUtils;
 
 import java.util.UUID;
 
@@ -131,12 +128,12 @@ public class ModPacketsC2S {
                 BytePayload.id(REQUEST_POWER_ANIM_DATA),
                 ModPacketsC2S::onRequestPowerAnimationData
         );
-
+/*
         ServerPlayNetworking.registerGlobalReceiver(
                 BytePayload.id(UPLOAD_PATRON_AUTH_FILE),
                 ModPacketsC2S::receivePatronAuthFile
         );
-
+*/
         ServerPlayNetworking.registerGlobalReceiver(
                 BytePayload.id(ADD_PERK),
                 ModPacketsC2S::receiveAddPerk
@@ -266,6 +263,7 @@ public class ModPacketsC2S {
         }
     }
 
+/*
     private static void receivePatronAuthFile(BytePayload payload, ServerPlayNetworking.Context ctx) {
         byte[] data = payload.data().readByteArray(AuthUtils.MAX_AUTH_FILE_BYTES);
         if (data != null) {
@@ -274,6 +272,7 @@ public class ModPacketsC2S {
             });
         }
     }
+ */
 
     private static void receiveAddPerk(BytePayload payload, ServerPlayNetworking.Context ctx) {
         Identifier perkTreeId = payload.data().readIdentifier();

@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
+import dev.kosmx.playerAnim.core.util.Vec3f;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
@@ -243,6 +244,42 @@ public class FormRenderUtils {
             matrices.scale(scaleX, scaleY, scaleZ);
             if (i < chain.size() - 1) {
                 matrices.translate(-b.pivotX(), -b.pivotY(), -b.pivotZ());
+            }
+        }
+        return matrices;
+    }
+
+    @SuppressWarnings("removal")
+    public static PoseStack computeModelMatrixStack(GeoBone bone, DefaultModelAnimationSystem.partTransform transform) {
+        PoseStack matrices = new PoseStack();
+        if (bone == null) return matrices;
+        List<GeoBone> chain = new ArrayList<>();
+        for (GeoBone b = bone; b != null; b = b.getParent()) {
+            chain.add(b);
+        }
+        Collections.reverse(chain);
+        // matrices.translate(0.5F, 0.51F, 0.5F);
+        // 这玩意我还是不太懂究竟是怎么算的 还是让它能跑就行吧
+        for (int i = 0; i < chain.size(); i++) {
+            GeoBone b = chain.get(i);
+            if (i == chain.size() - 1) {
+                Vec3f pos = new Vec3f(b.getPosX() + transform.pos.x(), b.getPosY() + transform.pos.y(), b.getPosZ() + transform.pos.z());
+                Vec3f rot = new Vec3f(b.getRotX() + transform.rot.x(), b.getRotY() + transform.rot.y(), b.getRotZ() + transform.rot.z());
+                Vec3f pivot = new Vec3f(b.getPivotX() + transform.pivot.x(), b.getPivotY() + transform.pivot.y(), b.getPivotZ() + transform.pivot.z());
+                matrices.translate(-pos.getX(), pos.getY(), pos.getZ());
+                matrices.translate(pivot.getX(), pivot.getY(), pivot.getZ());
+                matrices.mulPose(Axis.ZP.rotation(rot.getZ()));
+                matrices.mulPose(Axis.YP.rotation(rot.getY()));
+                matrices.mulPose(Axis.XP.rotation(rot.getX()));
+                matrices.scale(b.getScaleX(), b.getScaleY(), b.getScaleZ());
+            } else {
+                matrices.translate(-b.getPosX(), b.getPosY(), b.getPosZ());
+                matrices.translate(b.getPivotX(), b.getPivotY(), b.getPivotZ());
+                matrices.mulPose(Axis.ZP.rotation(b.getRotZ()));
+                matrices.mulPose(Axis.YP.rotation(b.getRotY()));
+                matrices.mulPose(Axis.XP.rotation(b.getRotX()));
+                matrices.scale(b.getScaleX(), b.getScaleY(), b.getScaleZ());
+                matrices.translate(-b.getPivotX(), -b.getPivotY(), -b.getPivotZ());
             }
         }
         return matrices;
