@@ -11,7 +11,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
-import net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric;
 import net.onixary.shapeShifterCurseFabric.additional_power.VirtualTotemPower;
 import net.onixary.shapeShifterCurseFabric.perk.IPerk;
 import net.onixary.shapeShifterCurseFabric.perk.PerkTree;
@@ -21,7 +20,6 @@ import net.onixary.shapeShifterCurseFabric.player_form.DynamicForm;
 import net.onixary.shapeShifterCurseFabric.player_form.IForm;
 import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
 import net.onixary.shapeShifterCurseFabric.util.PatronUtils;
-import net.onixary.shapeShifterCurseFabric.util.Verify.KeySegment;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
@@ -325,6 +323,7 @@ public class ModPacketsS2CServer {
         ServerPlayNetworking.send(player,  new BytePayload(BytePayload.id(ModPackets.REQUEST_PATRON_AUTH_FILE), buf));
     }
 
+/*
     public static void sendNewSubKey(ServerPlayer player, KeySegment newKey) {
         if (newKey == null) {
             ShapeShifterCurseFabric.LOGGER.error("newKey is null");
@@ -334,6 +333,7 @@ public class ModPacketsS2CServer {
         buf.writeByteArray(newKey.getRaw());
         ServerPlayNetworking.send(player, new BytePayload(BytePayload.id(ModPackets.MELT_AUTH_SUB_KEY), buf));
     }
+*/
 
     public static void sendSetSuperUserLevel(ServerPlayer player, int level) {
         FriendlyByteBuf buf = PacketByteBufs.create();

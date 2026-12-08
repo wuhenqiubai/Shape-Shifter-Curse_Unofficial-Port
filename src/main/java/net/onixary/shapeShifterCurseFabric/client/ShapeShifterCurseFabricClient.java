@@ -360,7 +360,6 @@ public class ShapeShifterCurseFabricClient implements ClientModInitializer {
 		RegCustomBlock.ClientInit();
 		RegCustomItem.registerModelPredicates();
 		PatronUtils.OnClientInit();
-		AuthClient.init();
 		RegMenuScreen.init();
 		NeoForgeConfigEntry.register();
 

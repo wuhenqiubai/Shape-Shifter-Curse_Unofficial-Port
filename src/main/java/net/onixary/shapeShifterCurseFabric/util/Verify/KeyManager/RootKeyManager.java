@@ -5,9 +5,6 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.player.Player;
 import net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric;
-import net.onixary.shapeShifterCurseFabric.util.Verify.AuthUtils;
-import net.onixary.shapeShifterCurseFabric.util.Verify.KeySegment;
-import net.onixary.shapeShifterCurseFabric.util.Verify.VerifyEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
@@ -15,6 +12,7 @@ import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+/*
 public class RootKeyManager extends KeyManager {
     public RootKeyManager() {
         // this.loadFormLocal();
@@ -91,3 +89,4 @@ public class RootKeyManager extends KeyManager {
     //     }
     // }
 }
+*/
