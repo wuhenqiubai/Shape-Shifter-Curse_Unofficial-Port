@@ -6,12 +6,12 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
+import io.netty.buffer.Unpooled;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
-import net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric;
 import net.onixary.shapeShifterCurseFabric.additional_power.VirtualTotemPower;
 import net.onixary.shapeShifterCurseFabric.perk.IPerk;
 import net.onixary.shapeShifterCurseFabric.perk.PerkTree;
@@ -21,7 +21,6 @@ import net.onixary.shapeShifterCurseFabric.player_form.DynamicForm;
 import net.onixary.shapeShifterCurseFabric.player_form.IForm;
 import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
 import net.onixary.shapeShifterCurseFabric.util.PatronUtils;
-import net.onixary.shapeShifterCurseFabric.util.Verify.KeySegment;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
@@ -33,14 +32,14 @@ import static net.onixary.shapeShifterCurseFabric.networking.ModPackets.UPDATE_P
 public class ModPacketsS2CServer {
 
     public static void sendCursedMoonData(ServerPlayer player, boolean isCursedMoon) {
-        FriendlyByteBuf buf = FriendlyByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
         buf.writeBoolean(isCursedMoon);
         ServerPlayNetworking.send(player, new BytePayload(BytePayload.id(ModPackets.SYNC_CURSED_MOON_DATA), buf));
     }
 
     // 发送形态变化同步包
     public static void sendFormChange(ServerPlayer player, Identifier newFormID) {
-        FriendlyByteBuf buf = FriendlyByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
         buf.writeIdentifier(newFormID);
         ServerPlayNetworking.send(player, new BytePayload(BytePayload.id(ModPackets.SYNC_FORM_CHANGE), buf));
     }
@@ -56,7 +55,7 @@ public class ModPacketsS2CServer {
 
     // 发送变身状态同步包
     public static void sendTransformState(ServerPlayer player, boolean isTransforming, Identifier fromForm, Identifier toForm) {
-        FriendlyByteBuf buf = FriendlyByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
         buf.writeUUID(player.getUUID());
         buf.writeBoolean(isTransforming);
         buf.writeUtf(fromForm == null ? "" : fromForm.toString());
@@ -70,7 +69,7 @@ public class ModPacketsS2CServer {
     // 发送蝙蝠吸附状态同步包
     public static void sendBatAttachState(ServerPlayer player, boolean isAttached,
                                           int attachType, BlockPos attachedPos, Direction attachedSide) {
-        FriendlyByteBuf buf = FriendlyByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
         buf.writeBoolean(isAttached);
         buf.writeInt(attachType); // AttachType枚举的ordinal值
 
@@ -109,7 +108,7 @@ public class ModPacketsS2CServer {
     public static void sendOtherPlayerBatAttachState(ServerPlayer receiver, java.util.UUID targetPlayerUuid,
                                                      boolean isAttached, int attachType,
                                                      BlockPos attachedPos, Direction attachedSide) {
-        FriendlyByteBuf buf = FriendlyByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
         buf.writeUUID(targetPlayerUuid);
         buf.writeBoolean(isAttached);
         buf.writeInt(attachType);
@@ -133,13 +132,13 @@ public class ModPacketsS2CServer {
 
     // 发送强制潜行状态同步包
     public static void sendForceSneakState(ServerPlayer player, boolean shouldForceSneak) {
-        FriendlyByteBuf buf = FriendlyByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
         buf.writeBoolean(shouldForceSneak);
         ServerPlayNetworking.send(player, new BytePayload(BytePayload.id(ModPackets.SYNC_FORCE_SNEAK_STATE), buf));
     }
 
     private static void sendRemoveDynamicFormExcept(ServerPlayer player) {
-        FriendlyByteBuf buf = FriendlyByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
         buf.writeInt(RegPlayerForms.dynamicPlayerForms.size());
         for (Identifier formId : RegPlayerForms.dynamicPlayerForms) {
             buf.writeUtf(formId.toString());
@@ -149,7 +148,7 @@ public class ModPacketsS2CServer {
 
     // 发送动态Form同步包 旧的最大32K 本来以为挺多的，结果发现单个就快4K
     public static void sendUpdateDynamicForm(ServerPlayer player, JsonObject forms) {
-        FriendlyByteBuf buf = FriendlyByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
         buf.writeInt(forms.size()); // 发送动态Form数量
         for (String formName : forms.keySet()) {
             buf.writeUtf(formName);
@@ -175,7 +174,7 @@ public class ModPacketsS2CServer {
 
     // 我暂时没找到玩家进入服务去时的Hook，所以暂时由服务器询问来代替
     public static void sendPlayerLogin(ServerPlayer player) {
-        FriendlyByteBuf buf = FriendlyByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
         ServerPlayNetworking.send(player, new BytePayload(BytePayload.id(ModPackets.LOGIN_PACKET), buf));
     }
 
@@ -210,7 +209,7 @@ public class ModPacketsS2CServer {
         HashMap<UUID, Integer> patronLevels = PatronUtils.PatronLevels;
         int PairCount = patronLevels.size();
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            FriendlyByteBuf buf = FriendlyByteBufs.create();
+            FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
             buf.writeInt(PairCount);
             for (Map.Entry<UUID, Integer> entry : patronLevels.entrySet()) {
                 buf.writeUUID(entry.getKey());
@@ -221,12 +220,12 @@ public class ModPacketsS2CServer {
     }
 
     public static void OpenOldPatronFormSelectMenu(ServerPlayer player) {
-        FriendlyByteBuf buf = FriendlyByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
         ServerPlayNetworking.send(player, new BytePayload(BytePayload.id(ModPackets.OLD_OPEN_PATRON_FORM_SELECT_MENU), buf));
     }
 
     public static void OpenFormSelectMenu(ServerPlayer player, Player target) {
-        FriendlyByteBuf buf = FriendlyByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
         buf.writeUtf(target.getScoreboardName());
         buf.writeUUID(target.getUUID());
         ServerPlayNetworking.send(player, new BytePayload(BytePayload.id(ModPackets.OPEN_FORM_SELECT_MENU), buf));
@@ -244,7 +243,7 @@ public class ModPacketsS2CServer {
     }
 
     public static void sendPowerAnimationDataToClient(ServerPlayer player, UUID PlayerUUID, @Nullable Identifier animationId, int animationCount, int animationLength) {
-        FriendlyByteBuf buf = FriendlyByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
         buf.writeUUID(PlayerUUID);
         if (animationId != null) {
             buf.writeBoolean(true);
@@ -264,20 +263,20 @@ public class ModPacketsS2CServer {
     }
 
     public static void sendNoJumpTick(ServerPlayer player, int tick) {
-        FriendlyByteBuf buf = FriendlyByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
         buf.writeInt(tick);
         ServerPlayNetworking.send(player, new BytePayload(BytePayload.id(ModPackets.SET_NO_JUMP_TICK), buf));
     }
 
     public static void sendNoMoveTick(ServerPlayer player, int tick) {
-        FriendlyByteBuf buf = FriendlyByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
         buf.writeInt(tick);
         ServerPlayNetworking.send(player, new BytePayload(BytePayload.id(ModPackets.SET_NO_MOVE_TICK), buf));
     }
 
 
     public static void sendOpenFCSMenu(ServerPlayer player) {
-        FriendlyByteBuf buf = FriendlyByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
         ServerPlayNetworking.send(player, new BytePayload(BytePayload.id(ModPackets.OPEN_FORM_COLOR_SELECT_MENU), buf));
     }
 
@@ -308,7 +307,7 @@ public class ModPacketsS2CServer {
         //     arg2 -> message_type [raw, command]
         //     arg3 -> encode_type [base64, hex]
 
-        FriendlyByteBuf buf = FriendlyByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
         buf.writeUtf(commandType);
         buf.writeIdentifier(formID);
         buf.writeUtf(arg1);
@@ -319,10 +318,28 @@ public class ModPacketsS2CServer {
     }
 
     public static void requestPatronAuthFile(ServerPlayer player, boolean forceReReadFile) {
-        FriendlyByteBuf buf = FriendlyByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
         buf.writeUUID(player.getUUID());
         buf.writeBoolean(forceReReadFile);
         ServerPlayNetworking.send(player,  new BytePayload(BytePayload.id(ModPackets.REQUEST_PATRON_AUTH_FILE), buf));
+    }
+
+/*
+    public static void sendNewSubKey(ServerPlayer player, KeySegment newKey) {
+        if (newKey == null) {
+            ShapeShifterCurseFabric.LOGGER.error("newKey is null");
+            return;
+        }
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+        buf.writeByteArray(newKey.getRaw());
+        ServerPlayNetworking.send(player, new BytePayload(BytePayload.id(ModPackets.MELT_AUTH_SUB_KEY), buf));
+    }
+*/
+
+    public static void sendSetSuperUserLevel(ServerPlayer player, int level) {
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+        buf.writeInt(level);
+        ServerPlayNetworking.send(player, new BytePayload(BytePayload.id(ModPackets.SET_SUPER_USER_LEVEL), buf));
     }
 
     public static void registerServerS2C() {
@@ -354,24 +371,9 @@ public class ModPacketsS2CServer {
         BytePayload.registerS2C(ModPackets.OPEN_SELECT_SUB_FORM_MENU);
     }
 
-    public static void sendNewSubKey(ServerPlayer player, KeySegment newKey) {
-        if (newKey == null) {
-            ShapeShifterCurseFabric.LOGGER.error("newKey is null");
-            return;
-        }
-        FriendlyByteBuf buf = FriendlyByteBufs.create();
-        buf.writeByteArray(newKey.getRaw());
-        ServerPlayNetworking.send(player, new BytePayload(BytePayload.id(ModPackets.MELT_AUTH_SUB_KEY), buf));
-    }
-
-    public static void sendSetSuperUserLevel(ServerPlayer player, int level) {
-        FriendlyByteBuf buf = FriendlyByteBufs.create();
-        buf.writeInt(level);
-        ServerPlayNetworking.send(player, new BytePayload(BytePayload.id(ModPackets.SET_SUPER_USER_LEVEL), buf));
-    }
 
     public static void sendPerkAvailability(ServerPlayer player, boolean fullUpdate, HashMap<Identifier, Boolean> perkAvailability) {
-        FriendlyByteBuf buf = FriendlyByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
         buf.writeBoolean(fullUpdate);
         buf.writeInt(perkAvailability.size());
         for (Map.Entry<Identifier, Boolean> entry : perkAvailability.entrySet()) {
@@ -386,7 +388,7 @@ public class ModPacketsS2CServer {
     }
 
     public static void sendPerkData(ServerPlayer player, boolean fullUpdate, IPerk... perks) {
-        FriendlyByteBuf buf = FriendlyByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
         buf.writeBoolean(fullUpdate);
         buf.writeInt(perks.length);
         for (IPerk perk : perks) {
@@ -408,13 +410,13 @@ public class ModPacketsS2CServer {
     }
 
     public static void sendOpenFormUpgradeMenu(ServerPlayer player, int tier) {
-        FriendlyByteBuf buf = FriendlyByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
         buf.writeInt(tier);
         ServerPlayNetworking.send(player, new BytePayload(BytePayload.id(ModPackets.OPEN_FORM_UPGRADE_MENU), buf));
     }
 
     public static void sendOpenSelectSubFormMenu(ServerPlayer player) {
-        FriendlyByteBuf buf = FriendlyByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
         ServerPlayNetworking.send(player, new BytePayload(BytePayload.id(ModPackets.OPEN_SELECT_SUB_FORM_MENU), buf));
     }
 }

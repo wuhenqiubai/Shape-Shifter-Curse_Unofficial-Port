@@ -6,7 +6,6 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.util.Tuple;
 import net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric;
-import net.onixary.shapeShifterCurseFabric.util.Verify.KeyManager.RootKeyManager;
 // import net.onixary.shapeShifterCurseFabric.util.Verify.PatronDataSegment;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -66,6 +65,7 @@ import java.util.function.Function;
 
 // 赞助者子形态功能被废除了 不过感觉验证系统还有点用(比如OTA系统之类的) 先不彻底删除吧
 
+/*
 public final class AuthUtils {
     public static final int MAX_AUTH_FILE_BYTES = 64 * 1024;
     // 密钥处理部分
@@ -320,4 +320,4 @@ public final class AuthUtils {
     }
 
     public static void init() { }
-}
+}*/
