@@ -41,7 +41,8 @@ public class AnimSystem {
 	public static class AnimSystemData {
 		public IForm playerForm;
 		public boolean IsOnGround = true;
-		public Vec3 LastPosition;
+	    public boolean sprintingAtTakeoff;
+	    public Vec3 LastPosition;
         public long ContinueSwingAnimCounter = 0;  // 持续增长使用long防止溢出 顺便可以不用做最大值判断
         public boolean IsWalking = false;
         public long ContinueIdleStayTickCounter = 0;  // 静止Idle持续tick数 用于Idle停留动画 20tick=1秒
@@ -52,11 +53,11 @@ public class AnimSystem {
         public CompoundTag customData;  // 用于存储其他拓展Mod的数据 在本模组中不使用
 
         public AnimSystemData(Player player) {
-            this.playerForm = RegPlayerForms.ORIGINAL_BEFORE_ENABLE;
-            this.customData = new CompoundTag();
-            this.LastPosition = player.position();
-            this.fallDistanceTemp = LastPosition.y;
-        }
+	    this.playerForm = RegPlayerForms.ORIGINAL_BEFORE_ENABLE;
+	    this.customData = new CompoundTag();
+	    this.LastPosition = player.position();
+	    this.fallDistanceTemp = LastPosition.y;
+	}
     }
     public final Player player;  // 玩家实体 理论上如果当前玩家实体被卸载了 那么这个AnimSystem也应该被卸载
 
@@ -128,7 +129,11 @@ public class AnimSystem {
         else {
             this.data.ContinueSwingAnimCounter = 0;
         }
+        boolean wasOnGround = this.data.IsOnGround;
         this.data.IsOnGround = checkOnGroundSuper(this.player);
+        if (wasOnGround && !this.data.IsOnGround) {
+            this.data.sprintingAtTakeoff = this.player.isSprinting();
+        }
         if (this.data.IsOnGround) {
             this.data.fallDistanceTemp = nowPos.y;
         } else {

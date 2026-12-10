@@ -36,6 +36,8 @@ public class RegTransformativeEntitySpawnEgg {
 
     public static final Item T_SPIDER_SPAWN_EGG = register("custom_spider_spawn_egg", props -> new SpawnEggItem(props.component(DataComponents.ENTITY_DATA, TypedEntityData.<EntityType<?>>of(T_SPIDER, new CompoundTag()))));
 
+    public static final Item T_DEER_SPAWN_EGG = register("custom_deer_spawn_egg", props -> new SpawnEggItem(props.component(DataComponents.ENTITY_DATA, TypedEntityData.<EntityType<?>>of(T_DEER, new CompoundTag()))));
+
     public static <T extends Item> T register(String path, Function<Item.Properties, T> factory) {
         ResourceKey<Item> key = ResourceKey.create(BuiltInRegistries.ITEM.key(), Identifier.fromNamespaceAndPath(ShapeShifterCurseFabric.MOD_ID, path));
         T item = factory.apply(new Item.Properties().setId(key));
@@ -50,6 +52,7 @@ public class RegTransformativeEntitySpawnEgg {
             content.accept(T_OCELOT_SPAWN_EGG);
             content.accept(T_WOLF_SPAWN_EGG);
             content.accept(T_SPIDER_SPAWN_EGG);
+            content.accept(T_DEER_SPAWN_EGG);
         });
     }
 }
