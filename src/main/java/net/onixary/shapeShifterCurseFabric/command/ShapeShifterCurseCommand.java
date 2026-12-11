@@ -252,11 +252,6 @@ public class ShapeShifterCurseCommand {
                                         )
                                 )
                         )
-                        .then(literal("debug_attrs").requires(cs -> cs.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.byId(2))))
-                                .then(argument("target", EntityArgument.player())
-                                        .executes(ShapeShifterCurseCommand::debugAttrs)
-                                )
-                        )
         );
     }
 
@@ -278,58 +273,6 @@ public class ShapeShifterCurseCommand {
         if (!TransformManager.forceTransform(target, form, immediately)) {
             context.getSource().sendFailure(failText);
         }
-        return 1;
-    }
-
-    private static int debugAttrs(CommandContext<CommandSourceStack> commandContext) throws CommandSyntaxException {
-        ServerPlayer target = EntityArgument.getPlayer(commandContext, "target");
-        StringBuilder sb = new StringBuilder();
-        sb.append("[SSC-AttrDiag] player=").append(target.getName().getString());
-        sb.append("\n  air=").append(target.getAirSupply()).append(" / ").append(target.getMaxAirSupply());
-
-        AttributeInstance maxHealth = target.getAttribute(Attributes.MAX_HEALTH);
-        if (maxHealth != null) {
-            sb.append("\n  maxHealth: base=").append(maxHealth.getBaseValue())
-                    .append(" value=").append(maxHealth.getValue())
-                    .append(" getMaxHealth=").append(target.getMaxHealth());
-            sb.append("\n  maxHealth modifiers(").append(maxHealth.getModifiers().size()).append("):");
-            for (AttributeModifier modifier : maxHealth.getModifiers()) {
-                sb.append("\n    ").append(modifier.id())
-                        .append(" = ").append(modifier.amount())
-                        .append(" / ").append(modifier.operation());
-            }
-            Map<String, Long> byBase = maxHealth.getModifiers().stream()
-                    .collect(Collectors.groupingBy(m -> m.id().getPath().replaceAll("_\\d+$", ""), Collectors.counting()));
-            sb.append("\n  duplicateBases: ").append(byBase.entrySet().stream()
-                    .filter(entry -> entry.getValue() > 1)
-                    .map(entry -> entry.getKey() + "x" + entry.getValue())
-                    .toList());
-        }
-
-        AttributeInstance speed = target.getAttribute(Attributes.MOVEMENT_SPEED);
-        if (speed != null) {
-            sb.append("\n  movementSpeed: base=").append(speed.getBaseValue())
-                    .append(" value=").append(speed.getValue())
-                    .append(" modifiers=").append(speed.getModifiers().size());
-        }
-
-        List<CustomWaterBreathingPower> breathPowers = PowerHolderComponent.getPowers(target, CustomWaterBreathingPower.class);
-        sb.append("\n  CustomWaterBreathingPower: count=").append(breathPowers.size());
-        for (CustomWaterBreathingPower power : breathPowers) {
-            sb.append("\n    active=").append(power.isActive())
-                    .append(" landLevel=").append(power.getLandWaterBreathLevel());
-        }
-
-        List<ConditionedAttributePower> conditionedPowers = PowerHolderComponent.getPowers(target, ConditionedAttributePower.class);
-        sb.append("\n  ConditionedAttributePower: count=").append(conditionedPowers.size());
-        for (ConditionedAttributePower power : conditionedPowers) {
-            sb.append("\n    ").append(power.getType().getIdentifier())
-                    .append(" active=").append(power.isActive());
-        }
-
-        String report = sb.toString();
-        ShapeShifterCurseFabric.LOGGER.info(report);
-        commandContext.getSource().sendSuccess(() -> Component.literal(report), false);
         return 1;
     }
 

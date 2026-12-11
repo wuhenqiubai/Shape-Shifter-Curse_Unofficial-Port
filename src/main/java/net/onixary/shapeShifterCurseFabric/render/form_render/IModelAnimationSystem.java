@@ -4,7 +4,10 @@ import com.geckolib.cache.model.GeoBone;
 import com.google.gson.JsonObject;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.animal.parrot.ParrotModel;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
+import net.minecraft.world.entity.animal.parrot.Parrot;
 import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.Nullable;
 
@@ -26,4 +29,7 @@ public interface IModelAnimationSystem {
 
     public default @Nullable GeoBone afterRenderFirstPerson(@Nullable GeoBone geoBone, FormRenderer formRenderer, FormModel model, AvatarRenderer renderer, Player player, ModelPart arm, ModelPart sleeve) { return geoBone; }
 
+    public default boolean shouldModifyParrotRenderer(FormRenderer formRenderer, FormModel model, Player player, boolean leftShoulder) { return false; }
+
+    public default void rendererParrot(FormRenderer formRenderer, FormModel model, Player player, ParrotModel parrotModel, PoseStack matrices, SubmitNodeCollector collector, int light, Parrot.Variant variant, float yRot, float xRot, float limbSwing, float limbSwingAmount, float ageInTicks, boolean leftShoulder) {}
 }
