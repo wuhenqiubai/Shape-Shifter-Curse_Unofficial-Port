@@ -27,3 +27,11 @@ accessible field net/minecraft/world/entity/ai/goal/target/NearestAttackableTarg
 accessible method net/minecraft/world/entity/animal/Ocelot isTrusting ()Z
 accessible method net/minecraft/client/gui/GuiGraphics blit (Lnet/minecraft/resources/ResourceLocation;IIIIIIIFFII)V
 accessible field net/minecraft/client/renderer/PostChain passes Ljava/util/List;
+
+# Use the model layer's actual cutout texture and vanilla fixed-colour outline vertex adapter for the ID pass.
+accessible class net/minecraft/client/render/RenderLayer$MultiPhase
+accessible method net/minecraft/client/render/RenderLayer$MultiPhase getPhases ()Lnet/minecraft/client/render/RenderLayer$MultiPhaseParameters;
+accessible field net/minecraft/client/render/RenderLayer$MultiPhaseParameters texture Lnet/minecraft/client/render/RenderPhase$TextureBase;
+accessible method net/minecraft/client/render/RenderPhase$TextureBase getId ()Ljava/util/Optional;
+accessible class net/minecraft/client/render/OutlineVertexConsumerProvider$OutlineVertexConsumer
+accessible method net/minecraft/client/render/OutlineVertexConsumerProvider$OutlineVertexConsumer <init> (Lnet/minecraft/client/render/VertexConsumer;IIII)V

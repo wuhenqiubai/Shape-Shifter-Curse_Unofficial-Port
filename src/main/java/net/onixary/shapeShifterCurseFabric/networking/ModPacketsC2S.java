@@ -25,6 +25,9 @@ import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.TransformManager;
 import net.onixary.shapeShifterCurseFabric.util.FormTextureUtils;
 
+import net.minecraft.util.Hand;
+import net.onixary.shapeShifterCurseFabric.form_giving_custom_entity.ITMob;
+import net.onixary.shapeShifterCurseFabric.form_giving_custom_entity.deer.TransformativeDeerEntity;
 import java.util.UUID;
 
 import static net.onixary.shapeShifterCurseFabric.networking.ModPackets.*;
@@ -55,27 +58,45 @@ public class ModPacketsC2S {
     public static void register() {
 	    registerClient();
 
-        ServerPlayNetworking.registerGlobalReceiver(BytePayload.id(VALIDATE_START_BOOK_BUTTON), (payload, ctx) -> {
-            ServerPlayer player = ctx.player();
-            if (player != null && RegPlayerForms.ORIGINAL_BEFORE_ENABLE.isPlayerForm(player)) {
-                TransformManager.startTransform(player, RegPlayerForms.ORIGINAL_SHIFTER, null);
-                ShapeShifterCurseFabric.ON_ENABLE_MOD.trigger(player);
-                player.sendSystemMessage(Component.translatable("info.shape-shifter-curse.on_enable_mod").withStyle(ChatFormatting.LIGHT_PURPLE));
-            }
+        ServerPlayNetworking.registerGlobalReceiver(
+                ACCEPT_DEER_OFFER, (payload, ctx) -> {
+            int id = buf.readVarInt();
+            Hand hand = buf.readEnumConstant(Hand.class);
+            ctx.server().execute(() -> {
+                if (player.getWorld().getEntityById(id) instanceof TransformativeDeerEntity deer && deer.canOffer(player, hand)) {
+                    ITMob.applyStatusByChance(deer.getStatusChance(), player, deer.getStatusEffect());
+                }
+            });
         });
-        ServerPlayNetworking.registerGlobalReceiver(BytePayload.id(ResourceLocation.fromNamespaceAndPath(ShapeShifterCurseFabric.MOD_ID, "update_skin_setting")), (payload, ctx) -> {
-            FriendlyByteBuf buf = payload.data();
-            boolean keepOriginalSkin = buf.readBoolean();
-            ServerPlayer player = ctx.player();
-            PlayerSkinComponent skinComp = RegPlayerSkinComponent.SKIN_SETTINGS.get(player);
-            skinComp.setKeepOriginalSkin(keepOriginalSkin);
-            RegPlayerSkinComponent.SKIN_SETTINGS.sync(player);
-        });
-        ServerPlayNetworking.registerGlobalReceiver(BytePayload.id(JUMP_DETACH_REQUEST_ID), (payload, ctx) -> {
-            ServerPlayer player = ctx.player();
-            BatBlockAttachPower attachPower = PowerHolderComponent.getPowers(player, BatBlockAttachPower.class)
-                    .stream().filter(BatBlockAttachPower::isAttached).findFirst().orElse(null);
-            if (attachPower != null) attachPower.handleJump(player);
+        ServerPlayNetworking.registerGlobalReceiver(
+                ModPackets.VALIDATE_START_BOOK_BUTTON,
+                ModPacketsC2S::onPressStartBookButton);
+        ServerPlayNetworking.registerGlobalReceiver(
+                ResourceLocation.fromNamespaceAndPath(ShapeShifterCurseFabric.MOD_ID, "update_skin_setting"),
+                (payload, ctx) -> {
+                    boolean keepOriginalSkin = buf.readBoolean();
+                    ctx.server().execute(() -> {
+                        PlayerSkinComponent skinComp = RegPlayerSkinComponent.SKIN_SETTINGS.get(player);
+                        skinComp.setKeepOriginalSkin(keepOriginalSkin);
+                        // 同步到所有客户端，包括发送者自己
+                        RegPlayerSkinComponent.SKIN_SETTINGS.sync(player);
+                    });
+                }
+        );
+
+        ServerPlayNetworking.registerGlobalReceiver(
+                JUMP_DETACH_REQUEST_ID, (payload, ctx) -> {
+            ctx.server().execute(() -> {
+                BatBlockAttachPower attachPower = PowerHolderComponent.getPowers(player, BatBlockAttachPower.class)
+                        .stream()
+                        .filter(BatBlockAttachPower::isAttached)
+                        .findFirst()
+                        .orElse(null);
+
+                if (attachPower != null) {
+                    attachPower.handleJump(player);
+                }
+            });
         });
 
         // jump_event condition handle
@@ -124,12 +145,6 @@ public class ModPacketsC2S {
                 BytePayload.id(REQUEST_POWER_ANIM_DATA),
                 ModPacketsC2S::onRequestPowerAnimationData
         );
-/*
-        ServerPlayNetworking.registerGlobalReceiver(
-                BytePayload.id(UPLOAD_PATRON_AUTH_FILE),
-                ModPacketsC2S::receivePatronAuthFile
-        );
-*/
         ServerPlayNetworking.registerGlobalReceiver(
                 BytePayload.id(ADD_PERK),
                 ModPacketsC2S::receiveAddPerk
@@ -258,17 +273,6 @@ public class ModPacketsC2S {
             TransformManager.forceTransform(player, form, false);
         }
     }
-
-/*
-    private static void receivePatronAuthFile(BytePayload payload, ServerPlayNetworking.Context ctx) {
-        byte[] data = payload.data().readByteArray(AuthUtils.MAX_AUTH_FILE_BYTES);
-        if (data != null) {
-            ctx.server().execute(() -> {
-                AuthServer.loadAuthFile(ctx.player(), new FriendlyByteBuf(Unpooled.wrappedBuffer(data)));
-            });
-        }
-    }
- */
 
     private static void receiveAddPerk(BytePayload payload, ServerPlayNetworking.Context ctx) {
         ResourceLocation perkTreeId = payload.data().readResourceLocation();

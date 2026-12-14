@@ -4,6 +4,13 @@ import net.minecraft.resources.ResourceLocation;
 import net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric;
 
 public class ModPackets {
+    public static final ResourceLocation SHOW_ENTITY_MARKER = ShapeShifterCurseFabric.identifier("show_entity_marker");
+    public static final ResourceLocation SHOW_TARGET_ENTITY_MARKER = ShapeShifterCurseFabric.identifier("show_target_entity_marker");
+    public static final ResourceLocation START_WORLD_DEPTH_PULSE = ShapeShifterCurseFabric.identifier("start_world_depth_pulse");
+    public static final ResourceLocation DEER_OFFER = ShapeShifterCurseFabric.identifier("deer_offer");
+    public static final ResourceLocation ACCEPT_DEER_OFFER = ShapeShifterCurseFabric.identifier("accept_deer_offer");
+    public static final ResourceLocation CHANNEL = ResourceLocation.fromNamespaceAndPath(ShapeShifterCurseFabric.MOD_ID, "main");
+
     public static final ResourceLocation VALIDATE_START_BOOK_BUTTON = ResourceLocation.fromNamespaceAndPath(ShapeShifterCurseFabric.MOD_ID, "validate_start_book_button");
 
     // 新增服务端到客户端的附件同步包
@@ -61,11 +68,7 @@ public class ModPackets {
     public static final ResourceLocation OPEN_FORM_COLOR_SELECT_MENU = ResourceLocation.fromNamespaceAndPath(ShapeShifterCurseFabric.MOD_ID, "open_form_color_select_menu");
     public static final ResourceLocation MODIFY_FCD_DATA = ResourceLocation.fromNamespaceAndPath(ShapeShifterCurseFabric.MOD_ID, "modify_fcd_data");
 
-    public static final ResourceLocation REQUEST_PATRON_AUTH_FILE = ResourceLocation.fromNamespaceAndPath(ShapeShifterCurseFabric.MOD_ID, "request_patron_auth_file");
-    public static final ResourceLocation UPLOAD_PATRON_AUTH_FILE = ResourceLocation.fromNamespaceAndPath(ShapeShifterCurseFabric.MOD_ID, "upload_patron_auth_file");
-    public static final ResourceLocation MELT_AUTH_SUB_KEY = ResourceLocation.fromNamespaceAndPath(ShapeShifterCurseFabric.MOD_ID, "melt_auth_sub_key");
-
-    public static final ResourceLocation SET_SUPER_USER_LEVEL = ResourceLocation.fromNamespaceAndPath(ShapeShifterCurseFabric.MOD_ID, "set_super_user_level");
+    public static final Identifier SET_SUPER_USER_LEVEL = ResourceLocation.fromNamespaceAndPath(ShapeShifterCurseFabric.MOD_ID, "set_super_user_level");
 
     public static final ResourceLocation ADD_PERK = ResourceLocation.fromNamespaceAndPath(ShapeShifterCurseFabric.MOD_ID, "add_perk");
     public static final ResourceLocation REQUEST_PERK_AVAILABILITY = ResourceLocation.fromNamespaceAndPath(ShapeShifterCurseFabric.MOD_ID, "request_perk_availability");

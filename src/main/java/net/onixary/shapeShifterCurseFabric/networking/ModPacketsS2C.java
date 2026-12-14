@@ -26,6 +26,8 @@ import net.onixary.shapeShifterCurseFabric.perk.PerkUtils;
 import net.onixary.shapeShifterCurseFabric.player_animation.v3.IPlayerAnimController;
 import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.TransformManager;
+import net.onixary.shapeShifterCurseFabric.screen_effect.EntityMarkers;
+import net.onixary.shapeShifterCurseFabric.screen_effect.WorldDepthPulse;
 import net.onixary.shapeShifterCurseFabric.screen_effect.TransformOverlay;
 import net.onixary.shapeShifterCurseFabric.util.FormColorData;
 import net.onixary.shapeShifterCurseFabric.util.FormTextureUtils;
@@ -52,6 +54,44 @@ public class ModPacketsS2C {
 
     public static void register() {
         ModPacketsS2CServer.registerServerS2C();
+        ClientPlayNetworking.registerGlobalReceiver(START_WORLD_DEPTH_PULSE, (client, handler, buf, sender) -> {
+            Identifier shader = buf.readIdentifier();
+            Vec3d origin = new Vec3d(buf.readDouble(), buf.readDouble(), buf.readDouble());
+            int ticks = buf.readVarInt();
+            float range = buf.readFloat();
+            client.execute(() -> {
+                if (client.getNetworkHandler() == handler) WorldDepthPulse.startAt(origin, shader, ticks, range);
+            });
+        });
+        ClientPlayNetworking.registerGlobalReceiver(SHOW_TARGET_ENTITY_MARKER, (client, handler, buf, sender) -> {
+            UUID target = buf.readUuid();
+            int mask = buf.readUnsignedShort(), ticks = buf.readVarInt();
+            client.execute(() -> {
+                if (client.getNetworkHandler() == handler) EntityMarkers.showTarget(client.world, target, mask, ticks);
+            });
+        });
+        ClientPlayNetworking.registerGlobalReceiver(SHOW_ENTITY_MARKER, (client, handler, buf, sender) -> {
+            int slot = buf.readVarInt(), ticks = buf.readVarInt();
+            client.execute(() -> {
+                if (client.getNetworkHandler() == handler) EntityMarkers.show(client.world, slot, ticks);
+            });
+        });
+        ClientPlayNetworking.registerGlobalReceiver(ModPackets.DEER_OFFER, (client, handler, buf, sender) -> {
+            int id = buf.readVarInt();
+            var hand = buf.readEnumConstant(Hand.class);
+            client.execute(() -> client.setScreen(new ConfirmScreen(accepted -> {
+                if (accepted) {
+                    var reply = PacketByteBufs.create();
+                    reply.writeVarInt(id);
+                    reply.writeEnumConstant(hand);
+                    ClientPlayNetworking.send(ModPackets.ACCEPT_DEER_OFFER, reply);
+                }
+                client.setScreen(null);
+            }, Text.translatable("entity.shape-shifter-curse.t_deer"),
+                    Text.translatable("dialog.shape-shifter-curse.deer_offer"),
+                    Text.translatable("dialog.shape-shifter-curse.deer_accept"),
+                    ScreenTexts.CANCEL)));
+        });
         ClientPlayNetworking.registerGlobalReceiver(BytePayload.id(ModPackets.SYNC_CURSED_MOON_DATA), ModPacketsS2C::receiveCursedMoonData);
         ClientPlayNetworking.registerGlobalReceiver(BytePayload.id(ModPackets.SYNC_FORM_CHANGE), ModPacketsS2C::receiveFormChange);
         ClientPlayNetworking.registerGlobalReceiver(BytePayload.id(ModPackets.SYNC_TRANSFORM_STATE), ModPacketsS2C::receiveTransformState);
@@ -71,8 +111,6 @@ public class ModPacketsS2C {
         ClientPlayNetworking.registerGlobalReceiver(BytePayload.id(ModPackets.SET_NO_MOVE_TICK), ModPacketsS2C::receiveSetNoMoveTick);
         ClientPlayNetworking.registerGlobalReceiver(BytePayload.id(ModPackets.OPEN_FORM_COLOR_SELECT_MENU), ModPacketsS2C::receiveOpenFCSMenu);
         ClientPlayNetworking.registerGlobalReceiver(BytePayload.id(ModPackets.MODIFY_FCD_DATA), ModPacketsS2C::receiveModifyFCDData);
-//        ClientPlayNetworking.registerGlobalReceiver(BytePayload.id(ModPackets.REQUEST_PATRON_AUTH_FILE), ModPacketsS2C::receiveRequestPatronAuthFile);
-//        ClientPlayNetworking.registerGlobalReceiver(BytePayload.id(ModPackets.MELT_AUTH_SUB_KEY), ModPacketsS2C::receiveNewSubKey);
         ClientPlayNetworking.registerGlobalReceiver(BytePayload.id(ModPackets.SET_SUPER_USER_LEVEL), ModPacketsS2C::receiveSetSuperUserLevel);
         ClientPlayNetworking.registerGlobalReceiver(BytePayload.id(ModPackets.SYNC_PERK_AVAILABILITY), ModPacketsS2C::receivePerkAvailability);
         ClientPlayNetworking.registerGlobalReceiver(BytePayload.id(ModPackets.SYNC_PERK_DATA), ModPacketsS2C::receivePerkData);
@@ -580,36 +618,11 @@ public class ModPacketsS2C {
         }
     }
 
-/*
-    public static void sendPatronAuthFile(@Nullable AuthFile authFile) {
-        if (authFile == null) {
-            return;
-        }
-        FriendlyByteBuf buf = PacketByteBufs.create();
-        buf.writeByteArray(authFile.getRaw());
-        ClientPlayNetworking.send(new BytePayload(BytePayload.id(ModPackets.UPLOAD_PATRON_AUTH_FILE), buf));
-    }
-
-    private static void receiveRequestPatronAuthFile(BytePayload payload, ClientPlayNetworking.Context ctx) {
-        UUID playerID = payload.data().readUUID();
-        boolean forceReReadFile = payload.data().readBoolean();
-        ctx.client().execute(() -> {
-            ShapeShifterCurseFabricClient.onRequestAuthFile();
-            AuthClient.requestAuthFile(playerID, forceReReadFile);
-        });
-    }
-
-    private static void receiveNewSubKey(BytePayload payload, ClientPlayNetworking.Context ctx) {
-        // PacketByteBuf keyBuf = new PacketByteBuf(Unpooled.wrappedBuffer(buf.readByteArray()));
-        // client.execute(() -> {
-        //     AuthClient.loadServerKey(keyBuf);
-        // });
-    }
-*/
-
     private static void receiveSetSuperUserLevel(BytePayload payload, ClientPlayNetworking.Context ctx) {
         int level = payload.data().readInt();
-        ctx.client().execute(() -> SuperUserUtils.setClientSULevel(level));
+        ctx.client().execute(() -> {
+            SuperUserUtils.setClientSULevel(level);
+        });
     }
 
     public static void sendAddPerk(ResourceLocation perkTreeID, ResourceLocation perkID) {

@@ -9,6 +9,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.onixary.shapeShifterCurseFabric.screen_effect.EntityMarkers;
+import net.onixary.shapeShifterCurseFabric.screen_effect.WorldDepthPulse;
 import net.onixary.shapeShifterCurseFabric.additional_power.DisableHurtCameraPower;
 import net.onixary.shapeShifterCurseFabric.screen_effect.TransformOverlay;
 import org.spongepowered.asm.mixin.Mixin;
@@ -19,6 +21,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Environment(EnvType.CLIENT)
 @Mixin(GameRenderer.class)
 public class GameRendererMixin {
+    @Inject(method = "render", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/render/GameRenderer;renderWorld(FJLnet/minecraft/client/util/math/MatrixStack;)V",
+            shift = At.Shift.AFTER))
+    private void ssc$renderDepthPulse(float tickDelta, long startTime, boolean tick, CallbackInfo ci) {
+        WorldDepthPulse.render(tickDelta);
+        EntityMarkers.render(tickDelta);
+    }
+
     // This point is after vanilla's death tilt and before the hurt camera rotations.
     @Inject(method = "bobHurt", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/entity/LivingEntity;getHurtDir()F"), cancellable = true)
