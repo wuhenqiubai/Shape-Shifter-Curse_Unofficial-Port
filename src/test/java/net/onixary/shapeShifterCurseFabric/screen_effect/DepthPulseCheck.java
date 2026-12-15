@@ -6,68 +6,76 @@ import io.github.apace100.apoli.data.ApoliDataTypes;
 import io.github.apace100.apoli.power.ActiveCooldownPower;
 import io.github.apace100.apoli.power.PowerTypeRegistry;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.network.ClientConnection;
-import net.minecraft.network.NetworkSide;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.s2c.play.CustomPayloadS2CPacket;
-import net.minecraft.server.network.ServerPlayNetworkHandler;
-import net.minecraft.test.GameTest;
-import net.minecraft.test.TestContext;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.phys.Vec3;
 import net.onixary.shapeShifterCurseFabric.networking.ModPackets;
+import net.onixary.shapeShifterCurseFabric.networking.BytePayload;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
 import static net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric.identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.animal.Cow;
+import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.entity.animal.Sheep;
 
 public class DepthPulseCheck {
     private record Reveal(UUID target, long delay, int slots, int ticks) {}
 
-    @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
-    public void deerScanDelaysEachTarget(TestContext c) {
-        var world = c.getWorld();
-        var player = c.createMockCreativeServerPlayerInWorld();
-        var origin = c.getAbsolute(new Vec3d(4.5, 96, 4.5));
-        player.setPosition(origin);
-        var near = c.spawnEntity(EntityType.COW, 4, 96, 4);
-        var far = c.spawnEntity(EntityType.COW, 4, 96, 4);
-        var edge = c.spawnEntity(EntityType.PIG, 4, 96, 4);
-        var outside = c.spawnEntity(EntityType.PIG, 4, 96, 4);
-        var removed = c.spawnEntity(EntityType.SHEEP, 4, 96, 4);
-        near.setPosition(origin.add(6, 0, 0));
-        far.setPosition(origin.add(0, 12, 0));
-        edge.setPosition(origin.add(0, 0, 24));
-        outside.setPosition(origin.add(18, 0, 18));
-        removed.setPosition(origin.add(3, 0, 0));
-        long start = world.getTime();
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void deerScanDelaysEachTarget(GameTestHelper c) {
+        var world = c.getLevel();
+        var player = c.makeMockServerPlayerInLevel();
+        var origin = c.absoluteVec(new Vec3(4.5, 96, 4.5));
+        player.setPos(origin);
+        var near = c.spawn(EntityType.COW, 4, 96, 4);
+        var far = c.spawn(EntityType.COW, 4, 96, 4);
+        var edge = c.spawn(EntityType.PIG, 4, 96, 4);
+        var outside = c.spawn(EntityType.PIG, 4, 96, 4);
+        var removed = c.spawn(EntityType.SHEEP, 4, 96, 4);
+        near.setPos(origin.add(6, 0, 0));
+        far.setPos(origin.add(0, 12, 0));
+        edge.setPos(origin.add(0, 0, 24));
+        outside.setPos(origin.add(18, 0, 18));
+        removed.setPos(origin.add(3, 0, 0));
+        long start = world.getGameTime();
         var hits = new ArrayList<Reveal>();
-        var pulses = new ArrayList<Vec3d>();
-        var originalHandler = player.networkHandler;
-        player.networkHandler = new ServerPlayNetworkHandler(world.getServer(),
-                new ClientConnection(NetworkSide.SERVERBOUND), player) {
-            @Override public void sendPacket(Packet<?> packet) {
-                if (!(packet instanceof CustomPayloadS2CPacket payload)) return;
-                if (payload.getChannel().equals(ModPackets.START_WORLD_DEPTH_PULSE)) {
-                    var buf = payload.getData();
-                    if (!buf.readIdentifier().equals(identifier("depth_scan"))) return;
-                    var pos = new Vec3d(buf.readDouble(), buf.readDouble(), buf.readDouble());
+        var pulses = new ArrayList<Vec3>();
+        var originalHandler = player.connection;
+        player.connection = new ServerGamePacketListenerImpl(world.getServer(),
+                new Connection(PacketFlow.SERVERBOUND), player,
+                CommonListenerCookie.createInitial(player.getGameProfile(), false)) {
+            @Override public void send(Packet<?> packet) {
+                if (!(packet instanceof ClientboundCustomPayloadPacket custom) || !(custom.payload() instanceof BytePayload payload)) return;
+                if (payload.id().id().equals(ModPackets.START_WORLD_DEPTH_PULSE)) {
+                    var buf = payload.data();
+                    if (!buf.readResourceLocation().equals(identifier("depth_scan"))) return;
+                    var pos = new Vec3(buf.readDouble(), buf.readDouble(), buf.readDouble());
                     if (buf.readVarInt() == 32 && buf.readFloat() == 24) pulses.add(pos);
-                } else if (payload.getChannel().equals(ModPackets.SHOW_TARGET_ENTITY_MARKER)) {
-                    var buf = payload.getData();
-                    hits.add(new Reveal(buf.readUuid(), world.getTime() - start, buf.readUnsignedShort(), buf.readVarInt()));
-                } else if (payload.getChannel().equals(ModPackets.SHOW_ENTITY_MARKER)) {
-                    var buf = payload.getData();
-                    hits.add(new Reveal(null, world.getTime() - start, buf.readVarInt(), buf.readVarInt()));
+                } else if (payload.id().id().equals(ModPackets.SHOW_TARGET_ENTITY_MARKER)) {
+                    var buf = payload.data();
+                    hits.add(new Reveal(buf.readUUID(), world.getGameTime() - start, buf.readUnsignedShort(), buf.readVarInt()));
+                } else if (payload.id().id().equals(ModPackets.SHOW_ENTITY_MARKER)) {
+                    var buf = payload.data();
+                    hits.add(new Reveal(null, world.getGameTime() - start, buf.readVarInt(), buf.readVarInt()));
                 }
             }
         };
         ApoliDataTypes.ENTITY_ACTION.read(JsonParser.parseString("""
                 {"type":"shape-shifter-curse:show_entity_marker","slot":1,"ticks":17}
-                """)).accept(player);
+                """), c.getLevel().registryAccess()).accept(player);
         c.assertTrue(hits.equals(List.of(new Reveal(null, 0, 1, 17))), "Standalone markers send their configured ticks");
         hits.clear();
         var type = PowerTypeRegistry.get(identifier("form_sika_deer_3_depth_scan"));
@@ -81,35 +89,35 @@ public class DepthPulseCheck {
         scan.onUse();
         c.assertTrue(pulses.equals(List.of(origin)) && hits.isEmpty(), "One ring, no immediate global markers");
         removed.discard();
-        near.setPosition(origin.add(20, 0, 0));
-        far.setPosition(origin.add(1, 0, 0));
-        outside.setPosition(origin.add(2, 0, 0));
-        player.setPosition(origin.add(0, 0, 6));
-        c.waitAndRun(33, () -> {
+        near.setPos(origin.add(20, 0, 0));
+        far.setPos(origin.add(1, 0, 0));
+        outside.setPos(origin.add(2, 0, 0));
+        player.setPos(origin.add(0, 0, 6));
+        c.runAfterDelay(33, () -> {
             try {
-                var expected = List.of(new Reveal(near.getUuid(), 8, 3, 60),
-                        new Reveal(far.getUuid(), 16, 3, 60), new Reveal(edge.getUuid(), 32, 3, 60));
+                var expected = List.of(new Reveal(near.getUUID(), 8, 3, 60),
+                        new Reveal(far.getUUID(), 16, 3, 60), new Reveal(edge.getUUID(), 32, 3, 60));
                 c.assertTrue(hits.equals(expected), "Expected one reveal per initial distance, got " + hits);
             } finally {
-                player.networkHandler = originalHandler;
+                player.connection = originalHandler;
                 player.discard();
                 near.discard();
                 far.discard();
                 edge.discard();
                 outside.discard();
             }
-            c.complete();
+            c.succeed();
         });
     }
 
-    @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
-    public void recastReplacesPendingActions(TestContext c) {
-        var player = c.createMockCreativeServerPlayerInWorld();
-        var origin = c.getAbsolute(new Vec3d(4.5, 144, 4.5));
-        player.setPosition(origin);
-        var pig = c.spawnEntity(EntityType.PIG, 4, 144, 4);
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void recastReplacesPendingActions(GameTestHelper c) {
+        var player = c.makeMockServerPlayerInLevel();
+        var origin = c.absoluteVec(new Vec3(4.5, 144, 4.5));
+        player.setPos(origin);
+        var pig = c.spawn(EntityType.PIG, 4, 144, 4);
         pig.setNoGravity(true);
-        pig.setAiDisabled(true);
+        pig.setNoAi(true);
         var pulse = ApoliDataTypes.ENTITY_ACTION.read(JsonParser.parseString("""
                 {
                   "type":"shape-shifter-curse:world_depth_pulse",
@@ -120,24 +128,24 @@ public class DepthPulseCheck {
                       "effect":{"effect":"minecraft:slowness","duration":40,"amplifier":0}}}
                   ]}
                 }
-                """));
-        pig.setPosition(origin.add(1, 0, 0));
+                """), c.getLevel().registryAccess());
+        pig.setPos(origin.add(1, 0, 0));
         pulse.accept(player);
-        pig.setPosition(origin.add(2.5, 0, 0));
+        pig.setPos(origin.add(2.5, 0, 0));
         pulse.accept(player);
-        c.waitAndRun(3, () -> c.assertTrue(!pig.hasStatusEffect(StatusEffects.SLOWNESS),
+        c.runAfterDelay(3, () -> c.assertTrue(!pig.hasEffect(MobEffects.MOVEMENT_SLOWDOWN),
                 "Recasting cancels the old 2-tick arrival; 2.5 blocks must round up to 4 ticks"));
-        c.waitAndRun(5, () -> {
-            c.assertTrue(pig.hasStatusEffect(StatusEffects.SLOWNESS) && !player.hasStatusEffect(StatusEffects.SLOWNESS),
+        c.runAfterDelay(5, () -> {
+            c.assertTrue(pig.hasEffect(MobEffects.MOVEMENT_SLOWDOWN) && !player.hasEffect(MobEffects.MOVEMENT_SLOWDOWN),
                     "A custom target action runs on the scanned entity, not the caster");
             pig.discard();
             player.discard();
-            c.complete();
+            c.succeed();
         });
     }
 
-    @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
-    public void markerTicksArePerEntity(TestContext c) {
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void markerTicksArePerEntity(GameTestHelper c) {
         var markers = new EntityMarkerState();
         var a = UUID.randomUUID();
         var b = UUID.randomUUID();
@@ -160,6 +168,6 @@ public class DepthPulseCheck {
         markers.showTarget(a, 2, 20);
         markers.clear();
         c.assertTrue(!markers.active(), "World change clears all reveals");
-        c.complete();
+        c.succeed();
     }
 }

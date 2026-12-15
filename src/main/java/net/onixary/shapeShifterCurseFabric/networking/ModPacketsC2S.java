@@ -25,7 +25,7 @@ import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.TransformManager;
 import net.onixary.shapeShifterCurseFabric.util.FormTextureUtils;
 
-import net.minecraft.util.Hand;
+import net.minecraft.world.InteractionHand;
 import net.onixary.shapeShifterCurseFabric.form_giving_custom_entity.ITMob;
 import net.onixary.shapeShifterCurseFabric.form_giving_custom_entity.deer.TransformativeDeerEntity;
 import java.util.UUID;
@@ -48,53 +48,54 @@ public class ModPacketsC2S {
         BytePayload.registerC2S(SET_FORM);
         BytePayload.registerC2S(UPDATE_POWER_ANIM_DATA_TO_SERVER);
         BytePayload.registerC2S(REQUEST_POWER_ANIM_DATA);
-        BytePayload.registerC2S(ModPackets.UPLOAD_PATRON_AUTH_FILE);
-        BytePayload.registerC2S(ModPackets.ADD_PERK);
+        BytePayload.registerC2S(ADD_PERK);
         BytePayload.registerC2S(REQUEST_PERK_AVAILABILITY);
         BytePayload.registerC2S(REQUEST_PERK_DATA);
         BytePayload.registerC2S(REQUEST_SET_SUB_FORM);
+        BytePayload.registerC2S(ACCEPT_DEER_OFFER);
     }
 
     public static void register() {
 	    registerClient();
 
         ServerPlayNetworking.registerGlobalReceiver(
-                ACCEPT_DEER_OFFER, (payload, ctx) -> {
-            int id = buf.readVarInt();
-            Hand hand = buf.readEnumConstant(Hand.class);
+                BytePayload.id(ACCEPT_DEER_OFFER), (payload, ctx) -> {
+            int id = payload.data().readVarInt();
+            InteractionHand hand = payload.data().readEnum(InteractionHand.class);
             ctx.server().execute(() -> {
-                if (player.getWorld().getEntityById(id) instanceof TransformativeDeerEntity deer && deer.canOffer(player, hand)) {
-                    ITMob.applyStatusByChance(deer.getStatusChance(), player, deer.getStatusEffect());
+                if (ctx.player().level().getEntity(id) instanceof TransformativeDeerEntity deer && deer.canOffer(ctx.player(), hand)) {
+                    ITMob.applyStatusByChance(deer.getStatusChance(), ctx.player(), deer.getStatusEffect());
                 }
             });
         });
         ServerPlayNetworking.registerGlobalReceiver(
-                ModPackets.VALIDATE_START_BOOK_BUTTON,
+                BytePayload.id(ModPackets.VALIDATE_START_BOOK_BUTTON),
                 ModPacketsC2S::onPressStartBookButton);
         ServerPlayNetworking.registerGlobalReceiver(
-                ResourceLocation.fromNamespaceAndPath(ShapeShifterCurseFabric.MOD_ID, "update_skin_setting"),
+                BytePayload.id(ResourceLocation.fromNamespaceAndPath(
+                        ShapeShifterCurseFabric.MOD_ID, "update_skin_setting")),
                 (payload, ctx) -> {
-                    boolean keepOriginalSkin = buf.readBoolean();
+                    boolean keepOriginalSkin = payload.data().readBoolean();
                     ctx.server().execute(() -> {
-                        PlayerSkinComponent skinComp = RegPlayerSkinComponent.SKIN_SETTINGS.get(player);
+                        PlayerSkinComponent skinComp = RegPlayerSkinComponent.SKIN_SETTINGS.get(ctx.player());
                         skinComp.setKeepOriginalSkin(keepOriginalSkin);
                         // 同步到所有客户端，包括发送者自己
-                        RegPlayerSkinComponent.SKIN_SETTINGS.sync(player);
+                        RegPlayerSkinComponent.SKIN_SETTINGS.sync(ctx.player());
                     });
                 }
         );
 
         ServerPlayNetworking.registerGlobalReceiver(
-                JUMP_DETACH_REQUEST_ID, (payload, ctx) -> {
+                BytePayload.id(JUMP_DETACH_REQUEST_ID), (payload, ctx) -> {
             ctx.server().execute(() -> {
-                BatBlockAttachPower attachPower = PowerHolderComponent.getPowers(player, BatBlockAttachPower.class)
+                BatBlockAttachPower attachPower = PowerHolderComponent.getPowers(ctx.player(), BatBlockAttachPower.class)
                         .stream()
                         .filter(BatBlockAttachPower::isAttached)
                         .findFirst()
                         .orElse(null);
 
                 if (attachPower != null) {
-                    attachPower.handleJump(player);
+                    attachPower.handleJump(ctx.player());
                 }
             });
         });

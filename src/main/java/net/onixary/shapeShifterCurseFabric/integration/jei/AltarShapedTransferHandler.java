@@ -6,8 +6,10 @@ import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.transfer.IRecipeTransferError;
 import mezz.jei.api.recipe.transfer.IRecipeTransferHandler;
+import mezz.jei.api.recipe.transfer.IRecipeTransferHandlerHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.MultiPlayerGameMode;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.MenuType;
@@ -57,9 +59,9 @@ public class AltarShapedTransferHandler implements IRecipeTransferHandler<AltarC
             boolean doTransfer) {
 
         List<Ingredient> ingredients = new ArrayList<>();
-        for (int row = 0; row < recipe.height; row++) {
-            for (int col = 0; col < recipe.width; col++) {
-                ingredients.add(recipe.input.get(col + row * recipe.width));
+        for (int row = 0; row < recipe.pattern.height(); row++) {
+            for (int col = 0; col < recipe.pattern.width(); col++) {
+                ingredients.add(recipe.pattern.ingredients().get(col + row * recipe.pattern.width()));
             }
         }
 
@@ -78,9 +80,9 @@ public class AltarShapedTransferHandler implements IRecipeTransferHandler<AltarC
             if (!missingSlots.isEmpty()) {
                 // 坏消息 EMI的JEI兼容的SlotView中的位置固定为0,0 挺抽象的Bug 修复的Mod在1.20.1Fabric环境下没有 在SSC里给EMI修Bug感觉有点多管闲事 还是这么写吧
                 if (JEI_Utils.isEMILoaded) {
-                    return transferHelper.createUserErrorForMissingSlots(Text.translatable("jei.tooltip.error.recipe.transfer.missing"), new ArrayList<>());
+                    return transferHelper.createUserErrorForMissingSlots(Component.translatable("jei.tooltip.error.recipe.transfer.missing"), new ArrayList<>());
                 }
-                return transferHelper.createUserErrorForMissingSlots(Text.translatable("jei.tooltip.error.recipe.transfer.missing"), missingSlots);
+                return transferHelper.createUserErrorForMissingSlots(Component.translatable("jei.tooltip.error.recipe.transfer.missing"), missingSlots);
             }
             return null;
         }
@@ -91,12 +93,12 @@ public class AltarShapedTransferHandler implements IRecipeTransferHandler<AltarC
             return transferHelper.createInternalError();
         }
 
-        int syncId = container.syncId;
+        int syncId = container.containerId;
         clearAltarSlots(container, im, player, syncId);
 
         List<Integer> targetSlots = new ArrayList<>();
-        for (int row = 0; row < recipe.height; row++) {
-            for (int col = 0; col < recipe.width; col++) {
+        for (int row = 0; row < recipe.pattern.height(); row++) {
+            for (int col = 0; col < recipe.pattern.width(); col++) {
                 targetSlots.add(col + row * 3);
             }
         }

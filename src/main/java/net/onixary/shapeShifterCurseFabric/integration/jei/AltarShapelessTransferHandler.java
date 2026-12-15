@@ -8,6 +8,7 @@ import mezz.jei.api.recipe.transfer.IRecipeTransferError;
 import mezz.jei.api.recipe.transfer.IRecipeTransferHandler;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.MultiPlayerGameMode;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.MenuType;
@@ -15,7 +16,6 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import mezz.jei.api.recipe.transfer.IRecipeTransferHandlerHelper;
-import net.minecraft.text.Text;
 import net.onixary.shapeShifterCurseFabric.custom_ui.AltarCraftUIHandler;
 import net.onixary.shapeShifterCurseFabric.custom_ui.RegMenuType;
 import net.onixary.shapeShifterCurseFabric.recipes.altar.AltarShapelessRecipe;
@@ -77,9 +77,9 @@ public class AltarShapelessTransferHandler implements IRecipeTransferHandler<Alt
             }
             if (!missingSlots.isEmpty()) {
                 if (JEI_Utils.isEMILoaded) {
-                    return transferHelper.createUserErrorForMissingSlots(Text.translatable("jei.tooltip.error.recipe.transfer.missing"), new ArrayList<>());
+                    return transferHelper.createUserErrorForMissingSlots(Component.translatable("jei.tooltip.error.recipe.transfer.missing"), new ArrayList<>());
                 }
-                return transferHelper.createUserErrorForMissingSlots(Text.translatable("jei.tooltip.error.recipe.transfer.missing"), missingSlots);
+                return transferHelper.createUserErrorForMissingSlots(Component.translatable("jei.tooltip.error.recipe.transfer.missing"), missingSlots);
             }
             return null;
         }

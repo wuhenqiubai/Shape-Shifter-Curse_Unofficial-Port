@@ -7,7 +7,7 @@
       "predicate": {
         "type_specific": {
           "type": "player",
-          "gamemode": "survival"
+          "gamemode": ["survival"]
         }
       }
     },
@@ -17,7 +17,7 @@
       "predicate": {
         "type_specific": {
           "type": "player",
-          "gamemode": "creative"
+          "gamemode": ["creative"]
         }
       }
     }

@@ -68,7 +68,7 @@ public class ModPackets {
     public static final ResourceLocation OPEN_FORM_COLOR_SELECT_MENU = ResourceLocation.fromNamespaceAndPath(ShapeShifterCurseFabric.MOD_ID, "open_form_color_select_menu");
     public static final ResourceLocation MODIFY_FCD_DATA = ResourceLocation.fromNamespaceAndPath(ShapeShifterCurseFabric.MOD_ID, "modify_fcd_data");
 
-    public static final Identifier SET_SUPER_USER_LEVEL = ResourceLocation.fromNamespaceAndPath(ShapeShifterCurseFabric.MOD_ID, "set_super_user_level");
+    public static final ResourceLocation SET_SUPER_USER_LEVEL = ResourceLocation.fromNamespaceAndPath(ShapeShifterCurseFabric.MOD_ID, "set_super_user_level");
 
     public static final ResourceLocation ADD_PERK = ResourceLocation.fromNamespaceAndPath(ShapeShifterCurseFabric.MOD_ID, "add_perk");
     public static final ResourceLocation REQUEST_PERK_AVAILABILITY = ResourceLocation.fromNamespaceAndPath(ShapeShifterCurseFabric.MOD_ID, "request_perk_availability");

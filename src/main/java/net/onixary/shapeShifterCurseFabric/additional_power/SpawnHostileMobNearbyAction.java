@@ -6,24 +6,24 @@ import io.github.apace100.apoli.power.factory.condition.ConditionFactory;
 import io.github.apace100.calio.data.SerializableData;
 import io.github.apace100.calio.data.SerializableDataType;
 import io.github.apace100.calio.data.SerializableDataTypes;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.SpawnReason;
-import net.minecraft.entity.SpawnRestriction;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.mob.Angerable;
-import net.minecraft.entity.mob.MobEntity;
-import net.minecraft.entity.passive.TameableEntity;
-import net.minecraft.registry.tag.TagKey;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.TypeFilter;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.entity.Entity;
+import	net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.SpawnPlacements;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.NeutralMob;
+import net.minecraft.world.entity.Mob;
+import 	net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.tags.TagKey;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.entity.EntityTypeTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.Difficulty;
-import net.minecraft.world.GameRules;
-import net.minecraft.world.SpawnHelper;
+import net.minecraft.world.level.GameRules;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -32,26 +32,26 @@ import java.util.function.Consumer;
 import static net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric.identifier;
 
 public final class SpawnHostileMobNearbyAction {
-    private static final TypeFilter<Entity, MobEntity> MOBS = TypeFilter.instanceOf(MobEntity.class);
+    private static final EntityTypeTest<Entity, Mob> MOBS = EntityTypeTest.forClass(Mob.class);
 
     // Used as TimerPower.tick_condition: a failed check resets elapsed time, not just the next roll.
     public static ConditionFactory<Entity> createConditionFactory() {
         return new ConditionFactory<>(identifier("can_spawn_hostile_nearby"), new SerializableData()
                 .add("blocking_tag", SerializableDataTypes.ENTITY_TAG)
                 .add("radius", SerializableDataTypes.DOUBLE), (data, actor) -> {
-            if (!(actor instanceof ServerPlayerEntity player) || !player.isAlive()
+            if (!(actor instanceof ServerPlayer player) || !player.isAlive()
                     || player.isCreative() || player.isSpectator()) return false;
-            ServerWorld world = player.getServerWorld();
+            ServerLevel world = player.serverLevel();
             if (world.getDifficulty() == Difficulty.PEACEFUL
-                    || !world.getGameRules().getBoolean(GameRules.DO_MOB_SPAWNING)) return false;
+                    || !world.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)) return false;
 
             double radius = data.getDouble("radius");
             TagKey<EntityType<?>> tag = data.get("blocking_tag");
-            var found = new ArrayList<MobEntity>(1);
-            world.collectEntitiesByType(MOBS, player.getBoundingBox().expand(radius),
-                    mob -> mob.isAlive() && mob.getType().isIn(tag)
-                            && !(mob instanceof TameableEntity tameable && tameable.isTamed())
-                            && mob.squaredDistanceTo(player) <= radius * radius, found, 1);
+            var found = new ArrayList<Mob>(1);
+            world.getEntities(MOBS, player.getBoundingBox().inflate(radius),
+                    mob -> mob.isAlive() && mob.getType().is(tag)
+                            && !(mob instanceof TamableAnimal tameable && tameable.isTame())
+                            && mob.distanceToSqr(player) <= radius * radius, found, 1);
             return found.isEmpty();
         });
     }
@@ -73,7 +73,7 @@ public final class SpawnHostileMobNearbyAction {
     }
 
     private static void execute(SerializableData.Instance data, Entity actor) {
-        if (!(actor instanceof ServerPlayerEntity player)) return;
+        if (!(actor instanceof ServerPlayer player)) return;
         TimerPower timer = TimerPower.getTimerPower(player, data.getId("timer_id"));
         int step = data.getInt("step_ticks");
         if (timer == null || step <= 0 || timer.getTime() < step) return;
@@ -88,11 +88,11 @@ public final class SpawnHostileMobNearbyAction {
         }
 
         List<EntityType<?>> types = data.get("entity_types");
-        List<StatusEffectInstance> effects = data.get("status_effects");
+        List<MobEffectInstance> effects = data.get("status_effects");
         int minCount = data.getInt("min_count"), maxCount = data.getInt("max_count");
         double min = data.getDouble("min_distance"), max = data.getDouble("max_distance");
         if (types.isEmpty() || minCount < 1 || maxCount < minCount || min < 0 || max < min) return;
-        int count = random.nextBetween(minCount, maxCount);
+        int count = random.nextIntBetweenInclusive(minCount, maxCount);
         boolean spawned = false;
         for (int i = 0; i < count; i++) {
             var type = types.get(random.nextInt(types.size()));
@@ -105,41 +105,41 @@ public final class SpawnHostileMobNearbyAction {
         }
     }
 
-    private static boolean spawn(ServerPlayerEntity player, EntityType<?> type, double min, double max,
-                                 boolean targetActor, List<StatusEffectInstance> effects) {
-        ServerWorld world = player.getServerWorld();
-        if (!(type.create(world) instanceof MobEntity mob) || (targetActor && !mob.canTarget(player))) return false;
+    private static boolean spawn(ServerPlayer player, EntityType<?> type, double min, double max,
+                                 boolean targetActor, List<MobEffectInstance> effects) {
+        ServerLevel world = player.serverLevel();
+        if (!(type.create(world) instanceof Mob mob) || (targetActor && !mob.canAttackType(player.getType()))) return false;
         var random = player.getRandom();
         // Search near the player's elevation rather than the heightmap, including inside caves.
         for (int attempt = 0; attempt < 16; attempt++) {
             double angle = random.nextDouble() * Math.PI * 2;
             double radius = min + random.nextDouble() * (max - min);
-            BlockPos column = BlockPos.ofFloored(player.getX() + Math.cos(angle) * radius,
+            BlockPos column = BlockPos.containing(player.getX() + Math.cos(angle) * radius,
                     player.getY(), player.getZ() + Math.sin(angle) * radius);
-            if (!world.isChunkLoaded(column)) continue;
-            for (BlockPos pos : BlockPos.iterateOutwards(column, 0, 6, 0)) {
-                Vec3d feet = Vec3d.ofBottomCenter(pos);
-                double distance = player.squaredDistanceTo(feet);
-                if (distance < min * min || distance > max * max || !world.isInBuildLimit(pos)) continue;
-                BlockPos floor = pos.down();
-                if (!world.getBlockState(floor).isSideSolidFullSquare(world, floor, Direction.UP)
-                        || !SpawnHelper.canSpawn(SpawnRestriction.Location.ON_GROUND, world, pos, type)) continue;
-                mob.refreshPositionAndAngles(feet.x, feet.y, feet.z, random.nextFloat() * 360, 0);
-                if (!world.isSpaceEmpty(mob, mob.getBoundingBox()) || !mob.canSee(player)
-                        || !world.getOtherEntities(mob, mob.getBoundingBox(), Entity::isAlive).isEmpty()) continue;
+            if (!world.areEntitiesLoaded(ChunkPos.asLong(column))) continue;
+            for (BlockPos pos : BlockPos.withinManhattan(column, 0, 6, 0)) {
+                Vec3 feet = Vec3.atBottomCenterOf(pos);
+                double distance = player.distanceToSqr(feet);
+                if (distance < min * min || distance > max * max || !world.isInWorldBounds(pos)) continue;
+                BlockPos floor = pos.below();
+                if (!world.getBlockState(floor).isFaceSturdy(world, floor, Direction.UP)
+                        || !SpawnPlacements.isSpawnPositionOk(type, world, pos)) continue;
+                mob.moveTo(feet.x, feet.y, feet.z, random.nextFloat() * 360, 0);
+                if (!world.noCollision(mob, mob.getBoundingBox()) || !mob.hasLineOfSight(player)
+                        || !world.getEntities(mob, mob.getBoundingBox(), Entity::isAlive).isEmpty()) continue;
 
-                mob.initialize(world, world.getLocalDifficulty(pos), SpawnReason.EVENT, null, null);
-                for (StatusEffectInstance effect : effects) {
-                    mob.addStatusEffect(new StatusEffectInstance(effect));
+                mob.finalizeSpawn(world, world.getCurrentDifficultyAt(pos), MobSpawnType.EVENT, null);
+                for (MobEffectInstance effect : effects) {
+                    mob.addEffect(new MobEffectInstance(effect));
                 }
                 if (targetActor) {
                     mob.setTarget(player);
-                    if (mob instanceof Angerable angry) {
-                        angry.setAngryAt(player.getUuid());
-                        angry.chooseRandomAngerTime();
+                    if (mob instanceof NeutralMob angry) {
+                        angry.setPersistentAngerTarget(player.getUUID());
+                        angry.startPersistentAngerTimer();
                     }
                 }
-                return world.spawnEntity(mob);
+                return world.addFreshEntity(mob);
             }
         }
         return false;

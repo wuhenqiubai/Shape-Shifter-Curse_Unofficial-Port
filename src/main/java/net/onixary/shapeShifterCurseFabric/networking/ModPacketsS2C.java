@@ -4,16 +4,21 @@ import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
+import net.minecraft.client.gui.screens.ConfirmScreen;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric;
 import net.onixary.shapeShifterCurseFabric.additional_power.BatBlockAttachPower;
 import net.onixary.shapeShifterCurseFabric.additional_power.VirtualTotemPower;
@@ -54,43 +59,46 @@ public class ModPacketsS2C {
 
     public static void register() {
         ModPacketsS2CServer.registerServerS2C();
-        ClientPlayNetworking.registerGlobalReceiver(START_WORLD_DEPTH_PULSE, (client, handler, buf, sender) -> {
-            Identifier shader = buf.readIdentifier();
-            Vec3d origin = new Vec3d(buf.readDouble(), buf.readDouble(), buf.readDouble());
-            int ticks = buf.readVarInt();
-            float range = buf.readFloat();
-            client.execute(() -> {
-                if (client.getNetworkHandler() == handler) WorldDepthPulse.startAt(origin, shader, ticks, range);
+        ClientPlayNetworking.registerGlobalReceiver(BytePayload.id(START_WORLD_DEPTH_PULSE), (BytePayload payload, ClientPlayNetworking.Context ctx) -> {
+            ResourceLocation shader = payload.data().readResourceLocation();
+            Vec3 origin = new Vec3(payload.data().readDouble(), payload.data().readDouble(), payload.data().readDouble());
+            int ticks = payload.data().readVarInt();
+            float range = payload.data().readFloat();
+            ctx.client().execute(() -> {
+                if (ctx.player() instanceof LocalPlayer player && ctx.client().getConnection() == player.connection)
+                    WorldDepthPulse.startAt(origin, shader, ticks, range);
             });
         });
-        ClientPlayNetworking.registerGlobalReceiver(SHOW_TARGET_ENTITY_MARKER, (client, handler, buf, sender) -> {
-            UUID target = buf.readUuid();
-            int mask = buf.readUnsignedShort(), ticks = buf.readVarInt();
-            client.execute(() -> {
-                if (client.getNetworkHandler() == handler) EntityMarkers.showTarget(client.world, target, mask, ticks);
+        ClientPlayNetworking.registerGlobalReceiver(BytePayload.id(SHOW_TARGET_ENTITY_MARKER), (BytePayload payload, ClientPlayNetworking.Context ctx) -> {
+            UUID target = payload.data().readUUID();
+            int mask = payload.data().readUnsignedShort(), ticks = payload.data().readVarInt();
+            ctx.client().execute(() -> {
+                if (ctx.player() instanceof LocalPlayer player && ctx.client().getConnection() == player.connection)
+                    EntityMarkers.showTarget(ctx.client().level, target, mask, ticks);
             });
         });
-        ClientPlayNetworking.registerGlobalReceiver(SHOW_ENTITY_MARKER, (client, handler, buf, sender) -> {
-            int slot = buf.readVarInt(), ticks = buf.readVarInt();
-            client.execute(() -> {
-                if (client.getNetworkHandler() == handler) EntityMarkers.show(client.world, slot, ticks);
+        ClientPlayNetworking.registerGlobalReceiver(BytePayload.id(SHOW_ENTITY_MARKER), (BytePayload payload, ClientPlayNetworking.Context ctx) -> {
+            int slot = payload.data().readVarInt(), ticks = payload.data().readVarInt();
+            ctx.client().execute(() -> {
+                if (ctx.player() instanceof LocalPlayer player && ctx.client().getConnection() == player.connection)
+                    EntityMarkers.show(ctx.client().level, slot, ticks);
             });
         });
-        ClientPlayNetworking.registerGlobalReceiver(ModPackets.DEER_OFFER, (client, handler, buf, sender) -> {
-            int id = buf.readVarInt();
-            var hand = buf.readEnumConstant(Hand.class);
-            client.execute(() -> client.setScreen(new ConfirmScreen(accepted -> {
+        ClientPlayNetworking.registerGlobalReceiver(BytePayload.id(DEER_OFFER), (BytePayload payload, ClientPlayNetworking.Context ctx) -> {
+            int id = payload.data().readVarInt();
+            var hand = payload.data().readEnum(InteractionHand.class);
+            ctx.client().execute(() -> ctx.client().setScreen(new ConfirmScreen(accepted -> {
                 if (accepted) {
                     var reply = PacketByteBufs.create();
                     reply.writeVarInt(id);
-                    reply.writeEnumConstant(hand);
-                    ClientPlayNetworking.send(ModPackets.ACCEPT_DEER_OFFER, reply);
+                    reply.writeEnum(hand);
+                    ClientPlayNetworking.send(new BytePayload(BytePayload.id(ACCEPT_DEER_OFFER), reply));
                 }
-                client.setScreen(null);
-            }, Text.translatable("entity.shape-shifter-curse.t_deer"),
-                    Text.translatable("dialog.shape-shifter-curse.deer_offer"),
-                    Text.translatable("dialog.shape-shifter-curse.deer_accept"),
-                    ScreenTexts.CANCEL)));
+                ctx.client().setScreen(null);
+            }, Component.translatable("entity.shape-shifter-curse.t_deer"),
+                    Component.translatable("dialog.shape-shifter-curse.deer_offer"),
+                    Component.translatable("dialog.shape-shifter-curse.deer_accept"),
+                    CommonComponents.GUI_CANCEL)));
         });
         ClientPlayNetworking.registerGlobalReceiver(BytePayload.id(ModPackets.SYNC_CURSED_MOON_DATA), ModPacketsS2C::receiveCursedMoonData);
         ClientPlayNetworking.registerGlobalReceiver(BytePayload.id(ModPackets.SYNC_FORM_CHANGE), ModPacketsS2C::receiveFormChange);

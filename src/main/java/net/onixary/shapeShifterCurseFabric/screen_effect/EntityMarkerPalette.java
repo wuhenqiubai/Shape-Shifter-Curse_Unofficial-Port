@@ -3,11 +3,11 @@ package net.onixary.shapeShifterCurseFabric.screen_effect;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
-import net.minecraft.client.texture.NativeImageBackedTexture;
-import net.minecraft.entity.EntityType;
-import net.minecraft.registry.Registries;
-import net.minecraft.resource.ResourceManager;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.resources.ResourceLocation;
 import net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric;
 
 import java.util.HashMap;
@@ -17,19 +17,19 @@ import static net.onixary.shapeShifterCurseFabric.additional_power.EntityMarkerA
 
 /** The topmost resource pack supplies one complete palette. Bit n selects slot n+1. */
 final class EntityMarkerPalette implements SimpleSynchronousResourceReloadListener {
-    private static final Identifier FILE = ShapeShifterCurseFabric.identifier("entity_markers.json");
+    private static final ResourceLocation FILE = ShapeShifterCurseFabric.identifier("entity_markers.json");
     private Map<EntityType<?>, Integer> memberships = Map.of();
     private int[] colors = new int[MAX_SLOT];
-    private NativeImageBackedTexture texture;
+    private DynamicTexture texture;
     private boolean dirty = true;
 
-    @Override public Identifier getFabricId() { return FILE; }
+    @Override public ResourceLocation getFabricId() { return FILE; }
 
-    @Override public void reload(ResourceManager resources) {
+    @Override public void onResourceManagerReload(ResourceManager resources) {
         Map<EntityType<?>, Integer> next = new HashMap<>();
         int[] rgba = new int[MAX_SLOT];
         int used = 0;
-        try (var reader = resources.getResourceOrThrow(FILE).getReader()) {
+        try (var reader = resources.getResourceOrThrow(FILE).openAsReader()) {
             for (JsonElement entry : JsonParser.parseReader(reader).getAsJsonObject().getAsJsonArray("slots")) {
                 var obj = entry.getAsJsonObject();
                 int slot = obj.get("id").getAsBigDecimal().intValueExact();
@@ -49,7 +49,7 @@ final class EntityMarkerPalette implements SimpleSynchronousResourceReloadListen
                 // NativeImage stores the bytes in ABGR order.
                 rgba[slot - 1] = Integer.reverseBytes(rgb << 8 | alpha);
                 for (var name : obj.getAsJsonArray("entities")) {
-                    var type = Registries.ENTITY_TYPE.getOrEmpty(new Identifier(name.getAsString()));
+                    var type = BuiltInRegistries.ENTITY_TYPE.getOptional(ResourceLocation.parse(name.getAsString()));
                     // Allows a shared resource pack to list entities from optional mods.
                     type.ifPresent(t -> next.merge(t, bit, (a,b) -> a | b));
                 }
@@ -66,12 +66,12 @@ final class EntityMarkerPalette implements SimpleSynchronousResourceReloadListen
     int slots(EntityType<?> type) { return memberships.getOrDefault(type, 0); }
 
     int textureId() {
-        if (texture == null) texture = new NativeImageBackedTexture(MAX_SLOT, 1, false);
+        if (texture == null) texture = new DynamicTexture(MAX_SLOT, 1, false);
         if (dirty) {
-            for (int i = 0; i < MAX_SLOT; i++) texture.getImage().setColor(i, 0, colors[i]);
+            for (int i = 0; i < MAX_SLOT; i++) texture.getPixels().setPixelRGBA(i, 0, colors[i]);
             texture.upload();
             dirty = false;
         }
-        return texture.getGlId();
+        return texture.getId();
     }
 }

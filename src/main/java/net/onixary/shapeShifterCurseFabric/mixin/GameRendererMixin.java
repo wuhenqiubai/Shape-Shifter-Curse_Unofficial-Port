@@ -6,6 +6,7 @@ import io.github.apace100.apoli.component.PowerHolderComponent;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -22,9 +23,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(GameRenderer.class)
 public class GameRendererMixin {
     @Inject(method = "render", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/render/GameRenderer;renderWorld(FJLnet/minecraft/client/util/math/MatrixStack;)V",
+            target = "Lnet/minecraft/client/renderer/GameRenderer;renderLevel(Lnet/minecraft/client/DeltaTracker;)V",
             shift = At.Shift.AFTER))
-    private void ssc$renderDepthPulse(float tickDelta, long startTime, boolean tick, CallbackInfo ci) {
+    private void ssc$renderDepthPulse(DeltaTracker deltaTracker, boolean tick, CallbackInfo ci) {
+        float tickDelta = deltaTracker.getGameTimeDeltaPartialTick(false);
         WorldDepthPulse.render(tickDelta);
         EntityMarkers.render(tickDelta);
     }

@@ -76,7 +76,7 @@ public class RegCustomPotions {
             builder.addMix(holder(MOONDUST_POTION), Items.POINTED_DRIPSTONE, holder(BAT_FORM_POTION));
             builder.addMix(holder(MOONDUST_POTION), Items.BIG_DRIPLEAF, holder(AXOLOTL_FORM_POTION));
             builder.addMix(holder(MOONDUST_POTION), Items.CHICKEN, holder(OCELOT_FORM_POTION));
-            builder.addMix(holder(MOONDUST_POTION), Items.GRASS, holder(SIKA_DEER_FORM_POTION));
+            builder.addMix(holder(MOONDUST_POTION), Items.SHORT_GRASS, holder(SIKA_DEER_FORM_POTION));
             // familiar fox只能通过女巫发射或掉落的溅射药水给与，没有配方
             // The familiar fox can only be obtained via splash potions thrown or drop by witches, no recipe available
             builder.addMix(holder(MOONDUST_POTION), RegCustomItem.ECTOPLASM_RAG, holder(ANUBIS_WOLF_FORM_POTION));

@@ -323,6 +323,10 @@ public class ModPacketsS2CServer {
     }
 
     public static void registerServerS2C() {
+        BytePayload.registerS2C(ModPackets.SHOW_ENTITY_MARKER);
+        BytePayload.registerS2C(ModPackets.SHOW_TARGET_ENTITY_MARKER);
+        BytePayload.registerS2C(ModPackets.START_WORLD_DEPTH_PULSE);
+        BytePayload.registerS2C(ModPackets.DEER_OFFER);
         BytePayload.registerS2C(ModPackets.SYNC_CURSED_MOON_DATA);
         BytePayload.registerS2C(ModPackets.SYNC_FORM_CHANGE);
         BytePayload.registerS2C(ModPackets.SYNC_TRANSFORM_STATE);
@@ -342,8 +346,6 @@ public class ModPacketsS2CServer {
         BytePayload.registerS2C(ModPackets.SET_NO_MOVE_TICK);
         BytePayload.registerS2C(ModPackets.OPEN_FORM_COLOR_SELECT_MENU);
         BytePayload.registerS2C(ModPackets.MODIFY_FCD_DATA);
-        BytePayload.registerS2C(ModPackets.MELT_AUTH_SUB_KEY);
-        BytePayload.registerS2C(ModPackets.REQUEST_PATRON_AUTH_FILE);
         BytePayload.registerS2C(ModPackets.SET_SUPER_USER_LEVEL);
         BytePayload.registerS2C(ModPackets.SYNC_PERK_AVAILABILITY);
         BytePayload.registerS2C(ModPackets.SYNC_PERK_DATA);

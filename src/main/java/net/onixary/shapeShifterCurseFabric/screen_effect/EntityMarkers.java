@@ -6,18 +6,17 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.CoreShaderRegistrationCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.Framebuffer;
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.gl.SimpleFramebuffer;
-import net.minecraft.client.render.*;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.entity.Entity;
-import net.minecraft.resource.ResourceType;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Minecraft;
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import net.minecraft.client.renderer.ShaderInstance;
+import com.mojang.blaze3d.pipeline.TextureTarget;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 import net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric;
 import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL11;
@@ -28,24 +27,41 @@ import java.util.Map;
 import java.util.UUID;
 
 import static net.onixary.shapeShifterCurseFabric.additional_power.EntityMarkerAction.MAX_SLOT;
+import net.minecraft.client.renderer.culling.Frustum;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.ByteBufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.RenderType.CompositeRenderType;
+import com.mojang.blaze3d.vertex.VertexFormat.Mode;
+import net.minecraft.client.renderer.OutlineBufferSource.EntityOutlineGenerator;
+import net.minecraft.client.renderer.LightTexture;
+import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 /** Render model IDs against a private depth buffer: marked models occlude each other, terrain never does. */
 public final class EntityMarkers {
     private static final EntityMarkerPalette palette = new EntityMarkerPalette();
     private static final EntityMarkerState markers = new EntityMarkerState();
-    private static ClientWorld world;
+    private static ClientLevel world;
     private static final Matrix4f vp = new Matrix4f();
     private static Frustum frustum;
-    private static ShaderProgram ids, overlay;
-    private static Framebuffer mask;
-    private static final Map<Identifier, BufferBuilder> batches = new LinkedHashMap<>();
-    private static final ArrayList<BufferBuilder> pool = new ArrayList<>();
+    private static ShaderInstance ids, overlay;
+    private static RenderTarget mask;
+    private record Batch(ByteBufferBuilder memory, BufferBuilder builder) {}
+    private static final Map<ResourceLocation, Batch> batches = new LinkedHashMap<>();
+    private static final ArrayList<ByteBufferBuilder> pool = new ArrayList<>();
 
     public static void register() {
-        ResourceManagerHelper.get(ResourceType.CLIENT_RESOURCES).registerReloadListener(palette);
+        ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(palette);
         CoreShaderRegistrationCallback.EVENT.register(ctx -> {
-            ctx.register(ShapeShifterCurseFabric.identifier("entity_marker_id"), VertexFormats.POSITION_COLOR_TEXTURE, p -> ids = p);
-            ctx.register(ShapeShifterCurseFabric.identifier("entity_marker_overlay"), VertexFormats.POSITION, p -> overlay = p);
+            ctx.register(ShapeShifterCurseFabric.identifier("entity_marker_id"), DefaultVertexFormat.POSITION_TEX_COLOR, p -> ids = p);
+            ctx.register(ShapeShifterCurseFabric.identifier("entity_marker_overlay"), DefaultVertexFormat.POSITION, p -> overlay = p);
         });
         ClientTickEvents.END_WORLD_TICK.register(current -> {
             if (current == world && markers.active()) markers.tick();
@@ -53,16 +69,17 @@ public final class EntityMarkers {
         WorldRenderEvents.START.register(ctx -> {
             if (world != null && world != ctx.world()) reset();
             if (!markers.active()) return;
-            var view = ctx.matrixStack().peek().getPositionMatrix();
+            var view = ctx.matrixStack().last().pose();
             vp.set(ctx.projectionMatrix()).mul(view);
             frustum = new Frustum(view, ctx.projectionMatrix());
-            var eye = ctx.camera().getPos();
-            frustum.setPosition(eye.x, eye.y, eye.z);
+            var eye = ctx.camera().getPosition();
+            frustum.prepare(eye.x, eye.y, eye.z);
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             reset();
-            if (mask != null) mask.delete();
+            if (mask != null) mask.destroyBuffers();
             mask = null;
+            pool.forEach(ByteBufferBuilder::close);
             pool.clear();
         });
     }
@@ -73,14 +90,14 @@ public final class EntityMarkers {
         frustum = null;
     }
 
-    public static void show(ClientWorld current, int slot, int ticks) {
+    public static void show(ClientLevel current, int slot, int ticks) {
         if (current == null || slot < 1 || slot > MAX_SLOT || ticks <= 0) return;
         if (current != world) reset();
         world = current;
         markers.show(slot, ticks);
     }
 
-    public static void showTarget(ClientWorld current, UUID target, int mask, int ticks) {
+    public static void showTarget(ClientLevel current, UUID target, int mask, int ticks) {
         if (current == null || mask <= 0 || mask >= (1 << MAX_SLOT) || ticks <= 0) return;
         if (current != world) reset();
         world = current;
@@ -89,12 +106,12 @@ public final class EntityMarkers {
 
     public static void render(float delta) {
         if (!markers.active() || frustum == null) return;
-        var client = MinecraftClient.getInstance();
-        var eye = client.gameRenderer.getCamera().getPos();
+        var client = Minecraft.getInstance();
+        var eye = client.gameRenderer.getMainCamera().getPosition();
         var dispatcher = client.getEntityRenderDispatcher();
-        for (Entity e : world.getEntities()) {
-            int matches = markers.matches(e.getUuid(), palette.slots(e.getType()));
-            if (matches == 0 || (e == client.getCameraEntity() && client.options.getPerspective().isFirstPerson())) continue;
+        for (Entity e : world.entitiesForRendering()) {
+            int matches = markers.matches(e.getUUID(), palette.slots(e.getType()));
+            if (matches == 0 || (e == client.getCameraEntity() && client.options.getCameraType().isFirstPerson())) continue;
             if (!dispatcher.shouldRender(e, frustum, eye.x, eye.y, eye.z)) continue;
             collect(client, e, eye, delta, Integer.numberOfTrailingZeros(matches) + 1);
         }
@@ -102,69 +119,73 @@ public final class EntityMarkers {
         frustum = null;
     }
 
-    private static void collect(MinecraftClient client, Entity e, Vec3d eye, float delta, int slot) {
+    private static void collect(Minecraft client, Entity e, Vec3 eye, float delta, int slot) {
         var renderer = client.getEntityRenderDispatcher().getRenderer(e);
-        var pos = e.getLerpedPos(delta).subtract(eye).add(renderer.getPositionOffset(e, delta));
-        MatrixStack matrices = new MatrixStack();
+        var pos = e.getPosition(delta).subtract(eye).add(renderer.getRenderOffset(e, delta));
+        PoseStack matrices = new PoseStack();
         matrices.translate(pos.x, pos.y, pos.z);
-        renderer.render(e, MathHelper.lerp(delta, e.prevYaw, e.getYaw()), delta, matrices, layer -> {
+        renderer.render(e, Mth.lerp(delta, e.yRotO, e.getYRot()), delta, matrices, layer -> {
             // Like vanilla glowing, only model layers with an outline contribute; not labels, shadows or glint.
-            if (!(layer instanceof RenderLayer.MultiPhase model) || (!layer.isOutline() && layer.getAffectedOutline().isEmpty())
-                    || layer.getDrawMode() != VertexFormat.DrawMode.QUADS) return DiscardVertices.INSTANCE;
-            var texture = model.getPhases().texture.getId();
+            if (!(layer instanceof CompositeRenderType model) || (!layer.isOutline() && layer.outline().isEmpty())
+                    || layer.mode() != Mode.QUADS) return DiscardVertices.INSTANCE;
+            var texture = model.state().textureState.cutoutTexture();
             if (texture.isEmpty()) return DiscardVertices.INSTANCE;
             var buffer = batches.computeIfAbsent(texture.get(), key -> {
                 int index = batches.size();
-                if (index == pool.size()) pool.add(new BufferBuilder(4096));
-                BufferBuilder b = pool.get(index);
-                b.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR_TEXTURE);
-                return b;
+                ByteBufferBuilder memory;
+                if (index == pool.size()) {
+                    memory = new ByteBufferBuilder(4096);
+                    pool.add(memory);
+                } else {
+                    memory = pool.get(index);
+                }
+                return new Batch(memory, new BufferBuilder(memory, Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR));
             });
-            return new OutlineVertexConsumerProvider.OutlineVertexConsumer(buffer, slot, 0, 0, 255);
-        }, LightmapTextureManager.MAX_LIGHT_COORDINATE);
+            return new EntityOutlineGenerator(buffer.builder(), slot, 0, 0, 255);
+        }, LightTexture.FULL_BRIGHT);
     }
 
-    private static void draw(MinecraftClient client) {
-        Framebuffer main = client.getFramebuffer();
-        ShaderProgram previous = RenderSystem.getShader();
+    private static void draw(Minecraft client) {
+        RenderTarget main = client.getMainRenderTarget();
+        ShaderInstance previous = RenderSystem.getShader();
         int texture0 = RenderSystem.getShaderTexture(0), texture1 = RenderSystem.getShaderTexture(1);
         try {
-            if (mask == null) mask = new SimpleFramebuffer(main.textureWidth, main.textureHeight, true, MinecraftClient.IS_SYSTEM_MAC);
-            else if (mask.textureWidth != main.textureWidth || mask.textureHeight != main.textureHeight)
-                mask.resize(main.textureWidth, main.textureHeight, MinecraftClient.IS_SYSTEM_MAC);
+            if (mask == null) mask = new TextureTarget(main.width, main.height, true, Minecraft.ON_OSX);
+            else if (mask.width != main.width || mask.height != main.height)
+                mask.resize(main.width, main.height, Minecraft.ON_OSX);
             RenderSystem.depthMask(true);
             mask.setClearColor(0, 0, 0, 0);
-            mask.clear(MinecraftClient.IS_SYSTEM_MAC);
-            mask.beginWrite(true);
+            mask.clear(Minecraft.ON_OSX);
+            mask.bindWrite(true);
             RenderSystem.enableDepthTest();
             RenderSystem.depthFunc(GL11.GL_LEQUAL);
             RenderSystem.disableCull();
             RenderSystem.disableBlend();
             RenderSystem.setShader(() -> ids);
             ids.getUniform("WorldVP").set(vp);
-            batches.forEach((texture, builder) -> {
-                var data = builder.endNullable();
-                if (data != null) {
-                    RenderSystem.setShaderTexture(0, texture);
-                    BufferRenderer.drawWithGlobalProgram(data);
+            batches.forEach((texture, batch) -> {
+                try (MeshData data = batch.builder().build()) {
+                    if (data != null) {
+                        RenderSystem.setShaderTexture(0, texture);
+                        BufferUploader.drawWithShader(data);
+                    }
                 }
             });
 
-            main.beginWrite(true);
+            main.bindWrite(true);
             RenderSystem.disableDepthTest();
             RenderSystem.depthMask(false);
             RenderSystem.enableBlend();
             RenderSystem.defaultBlendFunc();
             RenderSystem.setShader(() -> overlay);
-            RenderSystem.setShaderTexture(0, mask.getColorAttachment());
+            RenderSystem.setShaderTexture(0, mask.getColorTextureId());
             RenderSystem.setShaderTexture(1, palette.textureId());
-            var b = Tessellator.getInstance().getBuffer();
-            b.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION);
-            b.vertex(-1, -1, 0).next(); b.vertex(3, -1, 0).next(); b.vertex(-1, 3, 0).next();
-            BufferRenderer.drawWithGlobalProgram(b.end());
+            var b = Tesselator.getInstance().begin(Mode.TRIANGLES, DefaultVertexFormat.POSITION);
+            b.addVertex(-1, -1, 0); b.addVertex(3, -1, 0); b.addVertex(-1, 3, 0);
+            BufferUploader.drawWithShader(b.buildOrThrow());
         } finally {
             batches.clear();
-            main.beginWrite(true);
+            main.bindWrite(true);
             RenderSystem.setShaderTexture(0, texture0);
             RenderSystem.setShaderTexture(1, texture1);
             RenderSystem.setShader(() -> previous);
@@ -177,14 +198,11 @@ public final class EntityMarkers {
 
     private enum DiscardVertices implements VertexConsumer {
         INSTANCE;
-        public VertexConsumer vertex(double x,double y,double z) { return this; }
-        public VertexConsumer color(int r,int g,int b,int a) { return this; }
-        public VertexConsumer texture(float u,float v) { return this; }
-        public VertexConsumer overlay(int u,int v) { return this; }
-        public VertexConsumer light(int u,int v) { return this; }
-        public VertexConsumer normal(float x,float y,float z) { return this; }
-        public void next() {}
-        public void fixedColor(int r,int g,int b,int a) {}
-        public void unfixColor() {}
+        public VertexConsumer addVertex(float x,float y,float z) { return this; }
+        public VertexConsumer setColor(int r,int g,int b,int a) { return this; }
+        public VertexConsumer setUv(float u,float v) { return this; }
+        public VertexConsumer setUv1(int u,int v) { return this; }
+        public VertexConsumer setUv2(int u,int v) { return this; }
+        public VertexConsumer setNormal(float x,float y,float z) { return this; }
     }
 }
