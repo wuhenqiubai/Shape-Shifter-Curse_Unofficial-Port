@@ -59,7 +59,6 @@ import net.onixary.shapeShifterCurseFabric.minion.MinionRegister;
 import net.onixary.shapeShifterCurseFabric.networking.ModPacketsC2S;
 import net.onixary.shapeShifterCurseFabric.networking.ModPacketsS2CServer;
 import net.onixary.shapeShifterCurseFabric.networking.NetworkRegistrationSelfCheck;
-import net.onixary.shapeShifterCurseFabric.player_animation.form_animation.AnimationTransform;
 import net.onixary.shapeShifterCurseFabric.player_form.FormDataPackReloadListener;
 import net.onixary.shapeShifterCurseFabric.player_form.IForm;
 import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
@@ -188,20 +187,6 @@ public class ShapeShifterCurseFabric implements ModInitializer {
     }
 
 
-    /**
-     * 注册动画系统
-     * 这个方法需要在服务端也执行，以确保变换动画能够正确同步
-     */
-    private static void registerAnimations() {
-        try {
-            // 注册变换动画
-            AnimationTransform.registerAnims();
-            LOGGER.info("Transform animations registered successfully");
-        } catch (Exception e) {
-            LOGGER.warn("Failed to register transform animations: " + e.getMessage());
-        }
-    }
-
     @Override
     public void onInitialize() {
         // PlayerDataStorage.initialize(); // 移除这行，因为这里还没有服务器实例
@@ -217,8 +202,6 @@ public class ShapeShifterCurseFabric implements ModInitializer {
         BatAttachEventHandler.register();
         RegCustomEntity.init();
         RegCustomSound.init();
-        // 注册动画（需要在服务端也执行以支持变换动画的同步）
-        registerAnimations();
 
         AdditionalEntityConditions.register();
         AdditionalItemCondition.register();

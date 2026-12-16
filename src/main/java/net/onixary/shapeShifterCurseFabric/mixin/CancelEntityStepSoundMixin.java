@@ -13,20 +13,23 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Entity.class)
 public class CancelEntityStepSoundMixin {
-    /**
-     * 拦截脚步声播放逻辑
-     */
-    @Inject(
-            method = "playStepSound",
-            at = @At("HEAD"),
-            cancellable = true
-    )
-    private void disablePlayerStepSound(BlockPos pos, BlockState state, CallbackInfo ci) {
-        // 类型检查确保是玩家实体
-        if ((Object)this instanceof Player) {
-            if (PowerHolderComponent.hasPower((Player) (Object)this, NoStepSoundPower.class)) {
+    @Inject(method = "playStepSound", at = @At("HEAD"), cancellable = true)
+    private void shapeShifter$playerStepSound(CallbackInfo ci) {
+        if ((Object) this instanceof PlayerEntity player) {
+            var power = NoStepSoundPower.getActive(player);
+            if (power != null) {
+                power.playReplacement();
                 ci.cancel();
             }
+        }
+    }
+
+    // PlayerEntity bypasses playStepSound for layered surfaces. Replace both layers with one step.
+    @Inject(method = "playCombinationStepSounds", at = @At("HEAD"), cancellable = true)
+    private void shapeShifter$combinedStepSound(CallbackInfo ci) {
+        if ((Object) this instanceof PlayerEntity player) {
+            var power = NoStepSoundPower.getActive(player);
+            if (power != null && power.playReplacement()) ci.cancel();
         }
     }
 }

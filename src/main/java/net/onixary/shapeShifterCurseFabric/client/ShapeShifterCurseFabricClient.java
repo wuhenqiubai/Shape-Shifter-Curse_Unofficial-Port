@@ -72,6 +72,8 @@ public class ShapeShifterCurseFabricClient implements ClientModInitializer {
 
 	public static final FormColorData formColorData = new FormColorData();
 
+	public static long ticker = 0;
+  
 	public static Minecraft getClient() {
 		return Minecraft.getInstance();
 	}
@@ -132,6 +134,7 @@ public class ShapeShifterCurseFabricClient implements ClientModInitializer {
 		CursedMoonClient.clientTick(minecraftClient.level);
 		InstinctUtils.clientTick();
 		if (!Minecraft.getInstance().isPaused()) {
+			ticker++;
 			ManaUtils.manaTick(minecraftClient.player);
 		}
 		PowerHolderComponent.getPowers(clientPlayer, ItemStorePower.class).forEach(ItemStorePower::clientTick);
@@ -191,6 +194,7 @@ public class ShapeShifterCurseFabricClient implements ClientModInitializer {
 	// 原先的仅考虑到当前玩家变身动作 其他玩家变身动作不会更新
 	public static class TransformingStage {
 		public boolean IsTransforming = false;
+		public long transformStartTime = 0;
         public String TransformFromForm = null;
         public String TransformToForm = null;
 	}
@@ -212,6 +216,7 @@ public class ShapeShifterCurseFabricClient implements ClientModInitializer {
 		stage.IsTransforming = isTransforming;
 		stage.TransformFromForm = fromForm;
 		stage.TransformToForm = toForm;
+		stage.transformStartTime = ticker;
 		ShapeShifterCurseFabric.LOGGER.info("Updated client transform state: {}, from: {}, to: {}", isTransforming, fromForm, toForm);
 	}
 
@@ -226,6 +231,10 @@ public class ShapeShifterCurseFabricClient implements ClientModInitializer {
 
 	public static String getClientTransformToForm(UUID playerUuid) {
 		return getClientTransformState(playerUuid).TransformToForm;
+	}
+
+	public static long getClientTransformAnimPassTime(UUID playerUuid) {
+		return ticker - getClientTransformState(playerUuid).transformStartTime;
 	}
 
 	private void registerShaderResource()

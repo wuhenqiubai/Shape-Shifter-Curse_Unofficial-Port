@@ -22,7 +22,10 @@ public enum AnimStateEnum {
     ANIM_STATE_WALK,
     ANIM_STATE_SPRINT,
     ANIM_STATE_IDLE,
-    ANIM_STATE_CRAWL;
+    ANIM_STATE_CRAWL,
+    ANIM_STATE_TRANSFORM_IN,
+    ANIM_STATE_TRANSFORM_OUT;
+
 
     public static final HashMap <ResourceLocation, AnimStateEnum> stateMap = new HashMap<>();
 
@@ -43,6 +46,13 @@ public enum AnimStateEnum {
         stateMap.put(AnimRegistries.ANIM_STATE_SPRINT, ANIM_STATE_SPRINT);
         stateMap.put(AnimRegistries.ANIM_STATE_IDLE, ANIM_STATE_IDLE);
         stateMap.put(AnimRegistries.ANIM_STATE_CRAWL, ANIM_STATE_CRAWL);
+        stateMap.put(AnimRegistries.ANIM_STATE_TRANSFORM_IN, ANIM_STATE_TRANSFORM_IN);
+        stateMap.put(AnimRegistries.ANIM_STATE_TRANSFORM_OUT, ANIM_STATE_TRANSFORM_OUT);
+    }
+
+    // 变形状态未单独配置时，交给体型默认动作，不能套用待机、行走或手持物品的兜底逻辑。
+    public static boolean isTransformState(Identifier stateID) {
+        return AnimRegistries.ANIM_STATE_TRANSFORM_IN.equals(stateID) || AnimRegistries.ANIM_STATE_TRANSFORM_OUT.equals(stateID);
     }
 
     public static @Nullable AnimStateEnum getStateEnum(ResourceLocation stateID) {
