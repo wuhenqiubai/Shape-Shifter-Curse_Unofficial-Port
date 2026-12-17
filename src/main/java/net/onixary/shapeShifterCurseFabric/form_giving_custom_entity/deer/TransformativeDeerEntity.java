@@ -136,7 +136,7 @@ public class TransformativeDeerEntity extends Animal implements ITMob, GeoEntity
     }
 
     public static Builder createAttributes() {
-        return Mob.createMobAttributes()
+        return Animal.createAnimalAttributes()
                 .add(Attributes.MAX_HEALTH, 20.0)
                 .add(Attributes.ATTACK_DAMAGE, StaticParams.CUSTOM_MOB_DEFAULT_DAMAGE)
                 .add(Attributes.MOVEMENT_SPEED, 0.3);
