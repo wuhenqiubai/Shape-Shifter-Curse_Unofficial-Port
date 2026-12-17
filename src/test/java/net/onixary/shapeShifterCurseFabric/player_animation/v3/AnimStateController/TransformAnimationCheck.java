@@ -1,8 +1,7 @@
 package net.onixary.shapeShifterCurseFabric.player_animation.v3.AnimStateController;
 
 import com.google.gson.JsonParser;
-import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
-import net.minecraft.gametest.framework.GameTest;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.onixary.shapeShifterCurseFabric.data.StaticParams;
 import net.onixary.shapeShifterCurseFabric.player_animation.v3.AbstractAnimStateController;
@@ -22,7 +21,7 @@ import static net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric.identi
 
 @SuppressWarnings("removal")
 public class TransformAnimationCheck {
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest
     public void clipsMatchTransformDurations(GameTestHelper c) throws IOException {
         checkClip(c, IForm.DEFAULT_TRANSFORM_ANIM_NORMAL_IN, "player_on_transform_normal_before", StaticParams.TRANSFORM_FX_DURATION_IN);
         checkClip(c, IForm.DEFAULT_TRANSFORM_ANIM_NORMAL_OUT, "player_on_transform_normal_after", StaticParams.TRANSFORM_FX_DURATION_OUT);
@@ -47,7 +46,7 @@ public class TransformAnimationCheck {
         }
     }
 
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest
     public void formSwitchUsesBothSides(GameTestHelper c) {
         var player = c.makeMockServerPlayerInLevel();
         try {

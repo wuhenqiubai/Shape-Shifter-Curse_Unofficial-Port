@@ -6,15 +6,9 @@
     " A "
   ],
   "key": {
-    "S": {
-      "item": "minecraft:string"
-    },
-    "M": {
-      "item": "shape-shifter-curse:moondust_crystal_shard"
-    },
-    "A": {
-      "item": "minecraft:vine"
-    }
+    "S": "minecraft:string",
+    "M": "shape-shifter-curse:moondust_crystal_shard",
+    "A": "minecraft:vine"
   },
   "result": {
     "id": "shape-shifter-curse:thorn_antler_ring",

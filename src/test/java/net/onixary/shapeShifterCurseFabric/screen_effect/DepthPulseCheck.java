@@ -7,8 +7,8 @@ import io.github.apace100.apoli.power.ActionOverTimePower;
 import io.github.apace100.apoli.power.CooldownPower;
 import io.github.apace100.apoli.power.PowerTypeRegistry;
 import io.github.apace100.apoli.power.TogglePower;
-import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
-import net.minecraft.gametest.framework.GameTest;
+import io.netty.channel.ChannelFutureListener;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.Packet;
@@ -30,12 +30,21 @@ import static net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric.identi
 
 @SuppressWarnings("removal")
 public class DepthPulseCheck {
+    private static net.minecraft.server.level.ServerPlayer joinPlayer(GameTestHelper c) {
+        var player = net.onixary.shapeShifterCurseFabric.additional_power.TestPlayers.spawn(c);
+        for (int i = 0; i < 61; i++) player.tick();
+        player.getAbilities().invulnerable = false;
+        player.getAbilities().flying = false;
+        player.setInvulnerable(false);
+        return player;
+    }
+
     private record Reveal(UUID target, long delay, int slots, int ticks) {}
 
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void deerScanDelaysEachTarget(GameTestHelper c) {
         var world = c.getLevel();
-        var player = c.makeMockServerPlayerInLevel();
+        var player = joinPlayer(c);
         var origin = c.absoluteVec(new Vec3(4.5, 96, 4.5));
         player.setPos(origin);
         var near = c.spawn(EntityType.COW, 4, 96, 4);
@@ -56,14 +65,19 @@ public class DepthPulseCheck {
         var hits = new ArrayList<Reveal>();
         var pulses = new ArrayList<Vec3>();
         var originalHandler = player.connection;
+        Connection spyConnection = new Connection(PacketFlow.SERVERBOUND);
+        ((net.fabricmc.fabric.impl.networking.ChannelInfoHolder) spyConnection)
+                .fabric_getPendingChannelsNames(net.minecraft.network.ConnectionProtocol.PLAY)
+                .add(net.minecraft.resources.Identifier.fromNamespaceAndPath("cardinal-components", "entity_sync"));
+        new io.netty.channel.embedded.EmbeddedChannel(spyConnection);
         player.connection = new ServerGamePacketListenerImpl(world.getServer(),
-                new Connection(PacketFlow.SERVERBOUND), player,
+                spyConnection, player,
                 CommonListenerCookie.createInitial(player.getGameProfile(), false)) {
-            @Override public void send(Packet<?> packet) {
+            @Override public void send(Packet<?> packet, ChannelFutureListener channelFutureListener) {
                 if (!(packet instanceof ClientboundCustomPayloadPacket custom) || !(custom.payload() instanceof BytePayload payload)) return;
                 if (payload.id().id().equals(ModPackets.START_WORLD_DEPTH_PULSE)) {
                     var buf = payload.data();
-                    if (!buf.readResourceLocation().equals(identifier("depth_scan"))) return;
+                    if (!buf.readIdentifier().equals(identifier("depth_scan"))) return;
                     var pos = new Vec3(buf.readDouble(), buf.readDouble(), buf.readDouble());
                     if (buf.readVarInt() == 32 && buf.readFloat() == 24) pulses.add(pos);
                 } else if (payload.id().id().equals(ModPackets.SHOW_TARGET_ENTITY_MARKER)) {
@@ -138,9 +152,9 @@ public class DepthPulseCheck {
         });
     }
 
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 40)
     public void recastReplacesPendingActions(GameTestHelper c) {
-        var player = c.makeMockServerPlayerInLevel();
+        var player = joinPlayer(c);
         var origin = c.absoluteVec(new Vec3(4.5, 144, 4.5));
         player.setPos(origin);
         var pig = c.spawn(EntityType.PIG, 4, 144, 4);
@@ -161,10 +175,10 @@ public class DepthPulseCheck {
         pulse.accept(player);
         pig.setPos(origin.add(2.5, 0, 0));
         pulse.accept(player);
-        c.runAfterDelay(3, () -> c.assertTrue(!pig.hasEffect(MobEffects.MOVEMENT_SLOWDOWN),
+        c.runAfterDelay(3, () -> c.assertTrue(!pig.hasEffect(MobEffects.SLOWNESS),
                 "Recasting cancels the old 2-tick arrival; 2.5 blocks must round up to 4 ticks"));
         c.runAfterDelay(5, () -> {
-            c.assertTrue(pig.hasEffect(MobEffects.MOVEMENT_SLOWDOWN) && !player.hasEffect(MobEffects.MOVEMENT_SLOWDOWN),
+            c.assertTrue(pig.hasEffect(MobEffects.SLOWNESS) && !player.hasEffect(MobEffects.SLOWNESS),
                     "A custom target action runs on the scanned entity, not the caster");
             pig.discard();
             player.discard();
@@ -172,7 +186,7 @@ public class DepthPulseCheck {
         });
     }
 
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest
     public void markerTicksArePerEntity(GameTestHelper c) {
         var markers = new EntityMarkerState();
         var a = UUID.randomUUID();

@@ -6,12 +6,8 @@
     "AAA"
   ],
   "key": {
-    "M": {
-      "item": "shape-shifter-curse:moondust_crystal_shard"
-    },
-    "A": {
-      "tag": "minecraft:flowers"
-    }
+    "M": "shape-shifter-curse:moondust_crystal_shard",
+    "A": "#minecraft:flowers"
   },
   "result": {
     "id": "shape-shifter-curse:fragrant_knot",

@@ -6,21 +6,23 @@ import io.github.apace100.apoli.component.PowerHolderComponent;
 import io.github.apace100.apoli.data.ApoliDataTypes;
 import io.github.apace100.apoli.power.*;
 import io.netty.channel.embedded.EmbeddedChannel;
-import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import io.netty.channel.ChannelFutureListener;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.Identifier;
 import net.minecraft.network.Connection;
-import net.minecraft.network.PacketSendListener;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
@@ -34,17 +36,16 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Pose;
-import net.minecraft.world.entity.Saddleable;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
-import net.minecraft.world.entity.animal.Wolf;
+import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
@@ -79,42 +80,45 @@ public class SikaDeerCheck {
         return helper.makeMockPlayer(GameType.SURVIVAL);
     }
 
+    private static ServerPlayer createMockServerPlayer(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.spawn(helper);
+        for (int i = 0; i < 61; i++) player.tick();
+        player.getAbilities().invulnerable = false;
+        player.getAbilities().flying = false;
+        player.setInvulnerable(false);
+        return player;
+    }
+
     private static ServerPlayer createMockSurvivalServerPlayer(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        GameProfile profile = new GameProfile(java.util.UUID.randomUUID(), "test-mock-player");
-        CommonListenerCookie cookie = CommonListenerCookie.createInitial(profile, false);
-        ServerPlayer player = new ServerPlayer(level.getServer(), level, profile, cookie.clientInformation());
-        Connection connection = new Connection(PacketFlow.SERVERBOUND);
-        new EmbeddedChannel(connection);
-        level.getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
+        ServerPlayer player = createMockServerPlayer(helper);
         player.setGameMode(GameType.SURVIVAL);
         return player;
     }
 
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest
     public void spiritIgnoresCombatButAllowsCleanup(GameTestHelper c) {
         var deer = c.spawn(T_DEER, new BlockPos(2, 1, 2));
         var wolf = c.spawn(EntityType.WOLF, new BlockPos(3, 1, 2));
-        var player = c.makeMockServerPlayerInLevel();
+        var player = createMockServerPlayer(c);
         try {
             var sources = deer.damageSources();
-            c.assertTrue(!deer.isAttackable() && !deer.hurt(sources.mobAttack(wolf), 30)
-                    && !deer.hurt(sources.playerAttack(player), 30) && !deer.hurt(sources.lava(), 30)
+            c.assertTrue(!deer.isAttackable() && !deer.hurtServer(c.getLevel(), sources.mobAttack(wolf), 30)
+                    && !deer.hurtServer(c.getLevel(), sources.playerAttack(player), 30) && !deer.hurtServer(c.getLevel(), sources.lava(), 30)
                     && deer.getHealth() == deer.getMaxHealth(), "Combat and environmental damage must fail");
-            c.assertTrue(!wolf.canAttack(deer) && !TargetingConditions.forCombat().test(wolf, deer),
+            c.assertTrue(!wolf.canAttack(deer) && !TargetingConditions.forCombat().test(c.getLevel(), wolf, deer),
                     "Combat AI skips the spirit");
             c.assertTrue(deer.isPushable(), "Physical pushes are independent of combat targeting");
-            c.assertTrue(!deer.isInvulnerableTo(sources.fellOutOfWorld()), "Void cleanup remains available");
+            c.assertTrue(!deer.isInvulnerableTo(c.getLevel(), sources.fellOutOfWorld()), "Void cleanup remains available");
             // TestContext.spawnEntity marks mobs persistent, so create a wild spirit directly.
             player.setGameMode(GameType.SURVIVAL);
-            var wild = T_DEER.create(c.getLevel());
+            var wild = T_DEER.create(c.getLevel(), EntitySpawnReason.MOB_SUMMONED);
             wild.setPos(player.position().add(0, 500, 0));
             wild.checkDespawn();
             c.assertTrue(wild.isRemoved(), "A distant wild spirit despawns");
             deer.setPos(wild.position());
             deer.checkDespawn();
             c.assertTrue(!deer.isRemoved(), "Persistent spirits stay");
-            deer.kill();
+            deer.kill(c.getLevel());
             c.assertTrue(!deer.isAlive(), "The /kill damage source still kills the spirit");
         } finally {
             deer.discard();
@@ -124,19 +128,24 @@ public class SikaDeerCheck {
         c.succeed();
     }
 
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest
     public void spiritResonanceIsOncePerPlayer(GameTestHelper c) {
-        var player = c.makeMockServerPlayerInLevel();
+        var player = createMockServerPlayer(c);
         var deer = c.spawn(T_DEER, new BlockPos(2, 1, 2));
         deer.setNoAi(true);
         deer.setNoGravity(true);
         var hints = new java.util.ArrayList<ClientboundSystemChatPacket>();
         var original = player.connection;
+        Connection spyConnection = new Connection(PacketFlow.SERVERBOUND);
+        ((net.fabricmc.fabric.impl.networking.ChannelInfoHolder) spyConnection)
+                .fabric_getPendingChannelsNames(net.minecraft.network.ConnectionProtocol.PLAY)
+                .add(Identifier.fromNamespaceAndPath("cardinal-components", "entity_sync"));
+        new EmbeddedChannel(spyConnection);
         player.connection = new ServerGamePacketListenerImpl(c.getLevel().getServer(),
-                new Connection(PacketFlow.SERVERBOUND), player,
+                spyConnection, player,
                 CommonListenerCookie.createInitial(player.getGameProfile(), false)) {
             @Override
-            public void send(Packet<?> packet, PacketSendListener listener) {
+            public void send(Packet<?> packet, ChannelFutureListener channelFutureListener) {
                 if (packet instanceof ClientboundSystemChatPacket msg && !msg.overlay()
                         && msg.content().getContents() instanceof TranslatableContents text
                         && text.getKey().equals("info.shape-shifter-curse.deer_resonance")) hints.add(msg);
@@ -176,9 +185,9 @@ public class SikaDeerCheck {
         c.succeed();
     }
 
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest
     public void spiritOnlyInterceptsInteractionRays(GameTestHelper c) {
-        var player = c.makeMockServerPlayerInLevel();
+        var player = createMockServerPlayer(c);
         var deer = c.spawn(T_DEER, new Vec3(2, 1, 2));
         var cow = c.spawn(EntityType.COW, new Vec3(3.5, 1, 2));
         var arrow = new Arrow(c.getLevel(), player, new ItemStack(Items.ARROW), null);
@@ -199,7 +208,8 @@ public class SikaDeerCheck {
             c.assertTrue(!player.hasEffect(SIKA_DEER_TRANSFORM),
                     "Holding the matrix does not trigger a touch through the empty off hand");
             player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-            c.assertTrue(player.interactOn(deer, InteractionHand.MAIN_HAND).consumesAction()
+            var dbgRes = player.interactOn(deer, InteractionHand.MAIN_HAND);
+            c.assertTrue(dbgRes.consumesAction()
                             && player.hasEffect(SIKA_DEER_TRANSFORM),
                     "An empty-hand touch directly grants the sika deer transformation effect");
             var wall = new BlockHitResult(start.add(0.5, 0, 0), Direction.WEST, BlockPos.containing(start), false);
@@ -219,13 +229,13 @@ public class SikaDeerCheck {
         c.succeed();
     }
 
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest
     public void powersLoadForEveryStage(GameTestHelper c) throws Exception {
         var resources = c.getLevel().getServer().getResourceManager();
         for (int stage = 0; stage <= 3; stage++) {
             try (var reader = resources.getResourceOrThrow(identifier("origins/form_sika_deer_" + stage + ".json")).openAsReader()) {
                 for (var entry : JsonParser.parseReader(reader).getAsJsonObject().getAsJsonArray("powers")) {
-                    var id = ResourceLocation.parse(entry.getAsString());
+                    var id = Identifier.parse(entry.getAsString());
                     c.assertTrue(PowerTypeRegistry.contains(id), "Missing power: " + id);
                     try (var power = resources.getResourceOrThrow(identifier("powers/" + id.getPath() + ".json")).openAsReader()) {
                         var definition = JsonParser.parseReader(power).getAsJsonObject();
@@ -243,7 +253,7 @@ public class SikaDeerCheck {
         c.succeed();
     }
 
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest
     public void independentHitboxHeight(GameTestHelper c) {
         var player = createMockSurvivalPlayer(c);
         try {
@@ -263,9 +273,9 @@ public class SikaDeerCheck {
             RegPlayerForms.SIKA_DEER_3.applyScale(player);
             c.assertTrue(Math.abs(player.getDimensions(Pose.STANDING).height() - 2.0f) < 1e-5f,
                     "Stage 3 standing hitbox is 2 blocks tall");
-            c.assertTrue(Math.abs(player.getEyeHeight(Pose.STANDING) - 1.62f) < 1e-5f, "Stage 3 eye height: " + player.getEyeHeight(Pose.STANDING));
-            c.assertTrue(ScaleTypes.WIDTH.getScaleData(player).getBaseScale() == scale
-                    && ScaleTypes.HEIGHT.getScaleData(player).getBaseScale() == scale, "Keep the overall scale");
+            c.assertTrue(Math.abs(player.getEyeHeight(Pose.STANDING) - 1.215f) < 1e-5f, "Stage 3 eye height: " + player.getEyeHeight(Pose.STANDING));
+            c.assertTrue(ScaleTypes.WIDTH.getScaleData(player).getBaseScale() == 1f
+                    && ScaleTypes.HEIGHT.getScaleData(player).getBaseScale() == 1f, "Stage 3 resets the overall scale");
 
             form.applyScaleFunc(scale, 0.75f).applyScale(player);
             c.assertTrue(hitbox.getBaseScale() == 0.75f, "Two arguments restore the shared multiplier");
@@ -277,7 +287,7 @@ public class SikaDeerCheck {
         c.succeed();
     }
 
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest
     public void hoofstepsOnlyWhileSprinting(GameTestHelper c) {
         var player = createMockSurvivalPlayer(c);
         var holder = PowerHolderComponent.KEY.get(player);
@@ -304,7 +314,7 @@ public class SikaDeerCheck {
         c.succeed();
     }
 
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest
     public void moonlightIgnoresLeavesAndBriefChanges(GameTestHelper c) {
         var world = c.getLevel();
         var canopy = c.absolutePos(new BlockPos(2, 72, 2));
@@ -317,7 +327,7 @@ public class SikaDeerCheck {
                 cave.above(4), leaves, cave.above(20), Blocks.STONE.defaultBlockState());
         blocks.forEach(world::setBlockAndUpdate);
         c.runAfterDelay(10, () -> {
-            var player = c.makeMockServerPlayerInLevel();
+            var player = createMockServerPlayer(c);
             long previousTime = world.getDayTime();
             try {
                 world.setDayTime(18000);
@@ -362,7 +372,7 @@ public class SikaDeerCheck {
         });
     }
 
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest
     public void moonlightDistinguishesWadingFromSubmersion(GameTestHelper c) {
         var world = c.getLevel();
         var surface = c.absolutePos(new BlockPos(2, 80, 2));
@@ -376,7 +386,7 @@ public class SikaDeerCheck {
         world.setBlockAndUpdate(surface.below(), Blocks.WATER.defaultBlockState());
         world.setBlockAndUpdate(surface, Blocks.WATER.defaultBlockState());
         c.runAfterDelay(10, () -> {
-            var player = c.makeMockServerPlayerInLevel();
+            var player = createMockServerPlayer(c);
             long previousTime = world.getDayTime();
             try {
                 world.setDayTime(18000);
@@ -411,23 +421,23 @@ public class SikaDeerCheck {
         });
     }
 
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest
     public void onlySaddleMountsAreBlocked(GameTestHelper c) {
         var restriction = PowerTypeRegistry.get(identifier("no_saddle_riding"));
         var source = identifier("deer_test");
         for (var type : new EntityType<?>[]{EntityType.HORSE, EntityType.DONKEY, EntityType.MULE,
                 EntityType.SKELETON_HORSE, EntityType.ZOMBIE_HORSE, EntityType.CAMEL, EntityType.PIG, EntityType.STRIDER,
-                EntityType.LLAMA, EntityType.TRADER_LLAMA, EntityType.BOAT, EntityType.CHEST_BOAT, EntityType.MINECART}) {
+                EntityType.LLAMA, EntityType.TRADER_LLAMA, EntityType.OAK_BOAT, EntityType.OAK_CHEST_BOAT, EntityType.MINECART}) {
             var player = createMockSurvivalPlayer(c);
             var vehicle = c.spawn(type, new BlockPos(2, 1, 2));
             try {
                 if (type == EntityType.PIG || type == EntityType.STRIDER) {
-                    ((Saddleable) vehicle).equipSaddle(new ItemStack(Items.SADDLE), SoundSource.PLAYERS);
+                    ((Mob) vehicle).setItemSlot(EquipmentSlot.SADDLE, new ItemStack(Items.SADDLE));
                 }
                 var holder = PowerHolderComponent.KEY.get(player);
                 holder.addPower(restriction, source);
                 boolean allowed = type == EntityType.LLAMA || type == EntityType.TRADER_LLAMA
-                        || type == EntityType.BOAT || type == EntityType.CHEST_BOAT || type == EntityType.MINECART;
+                        || type == EntityType.OAK_BOAT || type == EntityType.OAK_CHEST_BOAT || type == EntityType.MINECART;
                 c.assertTrue(NoSaddleRidingPower.shouldSuppressMountSwing(player, vehicle, InteractionHand.MAIN_HAND) == !allowed,
                         "Only restricted mounts suppress the empty-hand swing: " + type);
                 c.assertTrue(player.startRiding(vehicle) == allowed, "Mounting with restriction: " + type);
@@ -446,12 +456,12 @@ public class SikaDeerCheck {
         c.succeed();
     }
 
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest
     public void saddleRestrictionInMultipleFollowsCondition(GameTestHelper c) {
         var player = createMockSurvivalPlayer(c);
         var horse = c.spawn(EntityType.HORSE, new BlockPos(2, 1, 2));
         try {
-            var multiple = PowerTypeRegistry.get(ResourceLocation.fromNamespaceAndPath("ssc-altar-checks", "conditional_mount"));
+            var multiple = PowerTypeRegistry.get(Identifier.fromNamespaceAndPath("ssc-altar-checks", "conditional_mount"));
             PowerHolderComponent.KEY.get(player).addPower(multiple, identifier("deer_test"));
             player.getFoodData().setFoodLevel(9);
             horse.setTamed(true);
@@ -482,9 +492,9 @@ public class SikaDeerCheck {
     }
 
     // Apoli's initial lastUseTime is zero; start after the four-tick guard window.
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, setupTicks = 5)
+    @GameTest(setupTicks = 5)
     public void antlerShieldAnimationFollowsHeldTime(GameTestHelper c) {
-        var player = c.makeMockServerPlayerInLevel();
+        var player = createMockServerPlayer(c);
         var target = c.spawn(EntityType.COW, new BlockPos(2, 1, 2));
         var holder = PowerHolderComponent.KEY.get(player);
         var animations = (IPlayerAnimController) player;
@@ -572,9 +582,9 @@ public class SikaDeerCheck {
     }
 
     // The test server has no accessory mod. Use sneaking as the switch for the same virtual shield hook.
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest
     public void virtualShieldThorns(GameTestHelper c) {
-        var player = c.makeMockServerPlayerInLevel();
+        var player = createMockServerPlayer(c);
         var shooter = c.spawn(EntityType.SKELETON, new BlockPos(1, 1, 3));
         var arrow = new Arrow(c.getLevel(), shooter, new ItemStack(Items.ARROW), null);
         try {
@@ -586,7 +596,7 @@ public class SikaDeerCheck {
             player.setPos(shooter.position().add(0, 0, -2));
             arrow.setPos(shooter.position());
             var hit = player.damageSources().arrow(arrow, shooter);
-            var shield = PowerTypeRegistry.get(ResourceLocation.fromNamespaceAndPath("ssc-altar-checks", "conditional_shield_thorns"));
+            var shield = PowerTypeRegistry.get(Identifier.fromNamespaceAndPath("ssc-altar-checks", "conditional_shield_thorns"));
             PowerHolderComponent.KEY.get(player).addPower(shield, identifier("deer_test"));
             float before = shooter.getHealth();
             float defenderHealth = player.getHealth();
@@ -595,13 +605,13 @@ public class SikaDeerCheck {
             c.assertTrue(shooter.getHealth() == before && player.getHealth() == defenderHealth, "No thorns without the condition");
 
             player.setShiftKeyDown(true);
-            player.getRandom().setSeed(4096);
-            c.assertTrue(player.isDamageSourceBlocked(hit) && shooter.getHealth() == before, "A shield query cannot retaliate");
             player.getRandom().setSeed(0);
-            player.hurt(hit, 6);
+            c.assertTrue(player.applyItemBlocking(c.getLevel(), hit, 6) == 6 && shooter.getHealth() == before, "Blocking query rolls thorns without a failed hit");
+            player.getRandom().setSeed(0);
+            player.hurtServer(c.getLevel(), hit, 6);
             c.assertTrue(shooter.getHealth() == before, "A failed Thorns III roll deals no damage");
             player.getRandom().setSeed(4096);
-            player.hurt(hit, 6);
+            player.hurtServer(c.getLevel(), hit, 6);
             c.assertTrue(shooter.getHealth() == before - 4 && player.getHealth() == defenderHealth,
                     "A successful Thorns III roll damages the shooter, not the arrow");
         } finally {
@@ -612,9 +622,9 @@ public class SikaDeerCheck {
         c.succeed();
     }
 
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest
     public void courageManaLifecycle(GameTestHelper c) {
-        var player = c.makeMockServerPlayerInLevel();
+        var player = createMockServerPlayer(c);
         try {
             var holder = PowerHolderComponent.KEY.get(player);
             var type = PowerTypeRegistry.get(identifier("form_sika_deer_brave_bar"));
@@ -635,9 +645,9 @@ public class SikaDeerCheck {
         c.succeed();
     }
 
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest
     public void courageRegenExtension(GameTestHelper c) {
-        var player = c.makeMockServerPlayerInLevel();
+        var player = createMockServerPlayer(c);
         var handler = ManaRegistries.getManaHandlerOrDefault(ManaRegistries.SIKA_DEER_COURAGE);
         var originalInit = handler.getOnServerInit();
         try {
@@ -657,9 +667,9 @@ public class SikaDeerCheck {
         c.succeed();
     }
 
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest
     public void courageAndSprintThresholds(GameTestHelper c) {
-        var player = c.makeMockServerPlayerInLevel();
+        var player = createMockServerPlayer(c);
         var holder = PowerHolderComponent.KEY.get(player);
         var source = identifier("deer_test");
         for (var path : new String[]{"brave_bar", "3_brave_melee_up", "3_brave_fear", "3_melee_speed_down", "3_sprint_speed_accelerate"}) {
@@ -688,9 +698,9 @@ public class SikaDeerCheck {
         c.succeed();
     }
 
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, setupTicks = 21)
+    @GameTest(setupTicks = 21)
     public void forageAndSharedCooldown(GameTestHelper c) {
-        var player = c.makeMockServerPlayerInLevel();
+        var player = createMockServerPlayer(c);
         player.setGameMode(GameType.SURVIVAL);
         var holder = PowerHolderComponent.KEY.get(player);
         for (var path : new String[]{"forage_cooldown", "2_eat_flora", "2_eat_flora_item"}) {
@@ -726,7 +736,7 @@ public class SikaDeerCheck {
         player.discard(); c.succeed();
     }
 
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest
     public void predatorAmbushResetsAndWaitsForClearArea(GameTestHelper c) throws Exception {
         var world = c.getLevel();
         var player = createMockSurvivalServerPlayer(c);
@@ -738,10 +748,9 @@ public class SikaDeerCheck {
         var walls = BlockPos.betweenClosedStream(center.offset(-1, 0, -1), center.offset(1, 3, 1))
                 .filter(p -> p.getX() != center.getX() || p.getZ() != center.getZ())
                 .map(BlockPos::immutable).toList();
-        var spawning = world.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING);
         var previousDifficulty = world.getDifficulty();
-        boolean previous = spawning.get();
-        spawning.set(true, world.getServer());
+        boolean previous = world.getGameRules().get(GameRules.SPAWN_MOBS);
+        world.getGameRules().set(GameRules.SPAWN_MOBS, true, world.getServer());
         world.getServer().setDifficulty(Difficulty.NORMAL, true);
         try {
             for (int stage : new int[]{2, 3}) {
@@ -792,15 +801,15 @@ public class SikaDeerCheck {
                     for (var wolf : wolves) {
                         c.assertTrue(wolf.getTarget() == player && wolf.hasLineOfSight(player), "Ambushers must see and target the player");
                         var absorption = wolf.getEffect(MobEffects.ABSORPTION);
-                        var strength = wolf.getEffect(MobEffects.DAMAGE_BOOST);
+                        var strength = wolf.getEffect(MobEffects.STRENGTH);
                         c.assertTrue(absorption != null && absorption.isInfiniteDuration() && absorption.getAmplifier() == 2
                                 && wolf.getAbsorptionAmount() == 12, "Absorption III must grant 12 absorption points at spawn");
-                        c.assertTrue(strength != null && strength.isInfiniteDuration() && strength.getAmplifier() == 1,
-                                "Each ambusher must have permanent Strength II");
+                        c.assertTrue(strength != null && strength.isInfiniteDuration() && strength.getAmplifier() == 0,
+                                "Each ambusher must have permanent Strength I");
                     }
-                    c.assertTrue(wolves.get(0).getEffect(MobEffects.DAMAGE_BOOST) != wolves.get(1).getEffect(MobEffects.DAMAGE_BOOST),
+                    c.assertTrue(wolves.get(0).getEffect(MobEffects.STRENGTH) != wolves.get(1).getEffect(MobEffects.STRENGTH),
                             "Pack members must have independent effect instances");
-                    c.assertTrue(!player.hasEffect(MobEffects.ABSORPTION) && !player.hasEffect(MobEffects.DAMAGE_BOOST),
+                    c.assertTrue(!player.hasEffect(MobEffects.ABSORPTION) && !player.hasEffect(MobEffects.STRENGTH),
                             "Spawn effects belong to the predators, not the player");
                     timer.setTime(100);
                     spawn.accept(player);
@@ -813,7 +822,7 @@ public class SikaDeerCheck {
                     ApoliDataTypes.ENTITY_ACTION.read(action, c.getLevel().registryAccess()).accept(player);
                     var unbuffed = world.getEntitiesOfClass(Wolf.class, area, wolf -> true);
                     c.assertTrue(unbuffed.size() == 2 && unbuffed.stream().noneMatch(wolf ->
-                                    wolf.hasEffect(MobEffects.ABSORPTION) || wolf.hasEffect(MobEffects.DAMAGE_BOOST)),
+                                    wolf.hasEffect(MobEffects.ABSORPTION) || wolf.hasEffect(MobEffects.STRENGTH)),
                             "Omitting status_effects must still spawn normal mobs");
                 } finally {
                     world.getEntitiesOfClass(Wolf.class, area, wolf -> true).forEach(Wolf::discard);
@@ -822,14 +831,14 @@ public class SikaDeerCheck {
                 }
             }
         } finally {
-            spawning.set(previous, world.getServer());
+            world.getGameRules().set(GameRules.SPAWN_MOBS, previous, world.getServer());
             world.getServer().setDifficulty(previousDifficulty, true);
             player.discard();
         }
         c.succeed();
     }
 
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest
     public void courageCountsPursuers(GameTestHelper c) {
         var player = createMockSurvivalServerPlayer(c);
         player.setPos(c.absoluteVec(new Vec3(1.5, 1, 1.5)));

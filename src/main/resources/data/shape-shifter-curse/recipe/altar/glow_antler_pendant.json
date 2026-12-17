@@ -6,15 +6,9 @@
     " A "
   ],
   "key": {
-    "S": {
-      "item": "minecraft:string"
-    },
-    "M": {
-      "item": "shape-shifter-curse:moondust_crystal_shard"
-    },
-    "A": {
-      "item": "minecraft:glowstone_dust"
-    }
+    "S": "minecraft:string",
+    "M": "shape-shifter-curse:moondust_crystal_shard",
+    "A": "minecraft:glowstone_dust"
   },
   "result": {
     "id": "shape-shifter-curse:glow_antler_pendant",
