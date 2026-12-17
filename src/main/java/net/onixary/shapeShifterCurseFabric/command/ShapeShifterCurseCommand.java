@@ -186,7 +186,7 @@ public class ShapeShifterCurseCommand {
                                 .executes(ShapeShifterCurseCommand::logPatronInfo)
                         )
                          */
-                        .then(literal("form_color").requires(cs -> cs.hasPermission(0))
+                        .then(literal("form_color").requires(cs -> cs.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.byId(0))))
                                 .then(literal("menu").executes(ShapeShifterCurseCommand::FC_Menu))
                                 .then(literal("save")
                                         .then(argument("type", new MiscArgumentType.Enum_ArgumentType("form", "global", "form_default"))

@@ -17,6 +17,7 @@ import java.util.function.Function;
 
 import static net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric.T_AXOLOTL;
 import static net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric.T_BAT;
+import static net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric.T_DEER;
 import static net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric.T_OCELOT;
 import static net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric.T_SPIDER;
 import static net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric.T_WOLF;
@@ -39,9 +40,7 @@ public class RegTransformativeEntitySpawnEgg {
 
     public static final Item T_SPIDER_SPAWN_EGG = register("custom_spider_spawn_egg", props -> new SpawnEggItem(props.component(DataComponents.ENTITY_DATA, TypedEntityData.<EntityType<?>>of(T_SPIDER, new CompoundTag()))));
 
-    public static final Item T_DEER_SPAWN_EGG = register("custom_deer_spawn_egg", new SpawnEggItem(
-            ShapeShifterCurseFabric.T_DEER, 0x905930, 0xF4DFB9, new Item.Properties()
-    ));
+    public static final Item T_DEER_SPAWN_EGG = register("custom_deer_spawn_egg", props -> new SpawnEggItem(props.component(DataComponents.ENTITY_DATA, TypedEntityData.<EntityType<?>>of(T_DEER, new CompoundTag()))));
 
     public static <T extends Item> T register(String path, Function<Item.Properties, T> factory) {
         ResourceKey<Item> key = ResourceKey.create(BuiltInRegistries.ITEM.key(), Identifier.fromNamespaceAndPath(ShapeShifterCurseFabric.MOD_ID, path));

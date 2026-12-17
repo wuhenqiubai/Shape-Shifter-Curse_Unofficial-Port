@@ -51,7 +51,7 @@ public abstract class MinecraftClientMixin {
             if (camera == null || client.gameMode == null) return original;
             double reach = player != null ? player.entityInteractionRange() : 3.0;
             useTarget.set(TransformativeDeerEntity.interactionTarget(camera,
-                    camera.getEyePosition(client.getTimer().getGameTimeDeltaPartialTick(true)), original, reach));
+                    camera.getEyePosition(client.getDeltaTracker().getGameTimeDeltaPartialTick(true)), original, reach));
         }
         return useTarget.get();
     }
@@ -63,7 +63,7 @@ public abstract class MinecraftClientMixin {
         boolean blockedMount = NoSaddleRidingPower.shouldSuppressMountSwing(player, target, hand);
         InteractionResult result = original.call(manager, player, target, hand);
         // 保留原版交互结果的消耗语义，避免继续使用手中物品或触发副手。
-        return blockedMount && result.shouldSwing() ? InteractionResult.CONSUME : result;
+        return blockedMount && result instanceof InteractionResult.Success success && success.swingSource() == InteractionResult.SwingSource.CLIENT ? InteractionResult.CONSUME : result;
     }
 
     @ModifyVariable(method = "continueAttack", at = @At("HEAD"), argsOnly = true)

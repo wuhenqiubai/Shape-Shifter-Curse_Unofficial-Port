@@ -61,16 +61,17 @@ public class AltarShapedTransferHandler implements IRecipeTransferHandler<AltarC
         List<Ingredient> ingredients = new ArrayList<>();
         for (int row = 0; row < recipe.pattern.height(); row++) {
             for (int col = 0; col < recipe.pattern.width(); col++) {
-                ingredients.add(recipe.pattern.ingredients().get(col + row * recipe.pattern.width()));
+                recipe.pattern.ingredients().get(col + row * recipe.pattern.width()).ifPresent(ingredients::add);
             }
         }
 
         if (!doTransfer) {
             List<IRecipeSlotView> inputSlotViews = recipeSlots.getSlotViews(RecipeIngredientRole.INPUT);
             List<IRecipeSlotView> missingSlots = new ArrayList<>();
-            for (int i = 0; i < ingredients.size(); i++) {
-                Ingredient ing = ingredients.get(i);
-                if (!ing.isEmpty() && countInPlayer(container, ing) <= 0 && i < inputSlotViews.size()) {
+            int cells = recipe.pattern.width() * recipe.pattern.height();
+            for (int i = 0; i < cells; i++) {
+                Optional<Ingredient> optional = recipe.pattern.ingredients().get(i);
+                if (optional.isPresent() && !optional.get().isEmpty() && countInPlayer(container, optional.get()) <= 0 && i < inputSlotViews.size()) {
                     missingSlots.add(inputSlotViews.get(i));
                 }
             }

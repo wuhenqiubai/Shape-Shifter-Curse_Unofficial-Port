@@ -2,12 +2,14 @@ package net.onixary.shapeShifterCurseFabric.screen_effect;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
+import com.mojang.blaze3d.textures.GpuSampler;
+import com.mojang.blaze3d.textures.GpuTextureView;
 import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
 import net.minecraft.client.renderer.texture.DynamicTexture;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.world.entity.EntityType;
 import net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric;
 
 import java.util.HashMap;
@@ -15,7 +17,6 @@ import java.util.Map;
 
 import static net.onixary.shapeShifterCurseFabric.additional_power.EntityMarkerAction.MAX_SLOT;
 
-/** The topmost resource pack supplies one complete palette. Bit n selects slot n+1. */
 final class EntityMarkerPalette implements SimpleSynchronousResourceReloadListener {
     private static final Identifier FILE = ShapeShifterCurseFabric.identifier("entity_markers.json");
     private Map<EntityType<?>, Integer> memberships = Map.of();
@@ -27,7 +28,7 @@ final class EntityMarkerPalette implements SimpleSynchronousResourceReloadListen
 
     @Override public void onResourceManagerReload(ResourceManager resources) {
         Map<EntityType<?>, Integer> next = new HashMap<>();
-        int[] rgba = new int[MAX_SLOT];
+        int[] argb = new int[MAX_SLOT];
         int used = 0;
         try (var reader = resources.getResourceOrThrow(FILE).openAsReader()) {
             for (JsonElement entry : JsonParser.parseReader(reader).getAsJsonObject().getAsJsonArray("slots")) {
@@ -46,11 +47,9 @@ final class EntityMarkerPalette implements SimpleSynchronousResourceReloadListen
                     if (!(opacity >= 0 && opacity <= 1)) throw new IllegalArgumentException("Slot " + slot + ": opacity must be 0..1");
                     alpha = (int) Math.round(opacity * 255);
                 }
-                // NativeImage stores the bytes in ABGR order.
-                rgba[slot - 1] = Integer.reverseBytes(rgb << 8 | alpha);
+                argb[slot - 1] = alpha << 24 | rgb;
                 for (var name : obj.getAsJsonArray("entities")) {
                     var type = BuiltInRegistries.ENTITY_TYPE.getOptional(Identifier.parse(name.getAsString()));
-                    // Allows a shared resource pack to list entities from optional mods.
                     type.ifPresent(t -> next.merge(t, bit, (a,b) -> a | b));
                 }
             }
@@ -59,19 +58,23 @@ final class EntityMarkerPalette implements SimpleSynchronousResourceReloadListen
             return;
         }
         memberships = next;
-        colors = rgba;
+        colors = argb;
         dirty = true;
     }
 
     int slots(EntityType<?> type) { return memberships.getOrDefault(type, 0); }
 
-    int textureId() {
-        if (texture == null) texture = new DynamicTexture(MAX_SLOT, 1, false);
+    private DynamicTexture texture() {
+        if (texture == null) texture = new DynamicTexture("SSC entity marker palette", MAX_SLOT, 1, false);
         if (dirty) {
-            for (int i = 0; i < MAX_SLOT; i++) texture.getPixels().setPixelRGBA(i, 0, colors[i]);
+            for (int i = 0; i < MAX_SLOT; i++) texture.getPixels().setPixel(i, 0, colors[i]);
             texture.upload();
             dirty = false;
         }
-        return texture.getId();
+        return texture;
     }
+
+    GpuTextureView textureView() { return texture().getTextureView(); }
+
+    GpuSampler sampler() { return texture().getSampler(); }
 }

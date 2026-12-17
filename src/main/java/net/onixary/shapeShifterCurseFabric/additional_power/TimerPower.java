@@ -87,7 +87,7 @@ public class TimerPower extends Power {
     @Override
     public void fromTag(Tag nbt) {
         if (nbt instanceof CompoundTag) {
-            this.time = ((CompoundTag) nbt).getInt("Time");
+            this.time = ((CompoundTag) nbt).getInt("Time").orElse(0);
         }
     }
 

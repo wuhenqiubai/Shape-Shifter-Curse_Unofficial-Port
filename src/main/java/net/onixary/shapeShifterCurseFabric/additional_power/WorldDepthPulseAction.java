@@ -79,7 +79,7 @@ public final class WorldDepthPulseAction {
         buf.writeFloat(range);
         ServerPlayNetworking.send(owner, new BytePayload(BytePayload.id(ModPackets.START_WORLD_DEPTH_PULSE), buf));
 
-        ServerLevel world = owner.serverLevel();
+        ServerLevel world = owner.level();
         long start = world.getGameTime();
         double speed = (double) range / ticks;
         Predicate<Tuple<Entity, Entity>> condition = data.get("bientity_condition");

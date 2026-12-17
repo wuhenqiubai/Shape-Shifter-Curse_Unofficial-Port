@@ -2,12 +2,12 @@ package net.onixary.shapeShifterCurseFabric.render.form_render;
 
 import com.google.gson.JsonObject;
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.model.ParrotModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix4f;
 import software.bernie.geckolib.cache.model.GeoBone;
 
 @SuppressWarnings("removal")
@@ -28,8 +28,9 @@ public interface IModelAnimationSystem {
 
     public default @Nullable GeoBone afterRenderFirstPerson(@Nullable GeoBone geoBone, FormRenderer formRenderer, FormModel model, AvatarRenderer renderer, Player player, ModelPart arm, ModelPart sleeve) { return geoBone; }
 
-    // 功能比较少 目前只有修改鹦鹉位置的 先不拆成接口了
-    public default boolean shouldModifyParrotRenderer(FormRenderer formRenderer, FormModel model, PlayerRenderer renderer, Player player, boolean leftShoulder) { return false; }
+    public default boolean shouldModifyParrotRenderer(FormRenderer formRenderer, FormModel model, Player player, boolean leftShoulder) { return false; }
 
-    public default void rendererParrot(FormRenderer formRenderer, FormModel model, PlayerRenderer renderer, Player player, ParrotModel parrotModel, PoseStack matrices, MultiBufferSource vertexConsumers, int light, float limbAngle, float limbDistance, float headYaw, float headPitch, boolean leftShoulder) {}
+    public default @Nullable Matrix4f getParrotTransform(Player player, boolean leftShoulder) { return null; }
+
+    public default boolean shouldParrotFollowHeadRot(boolean leftShoulder) { return true; }
 }

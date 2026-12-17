@@ -105,13 +105,8 @@ public class PlayerFormComponent implements AutoSyncedComponent {
     }
 
     public void readFromNbt(CompoundTag tag, HolderLookup.Provider registryLookup) {
-        seenDeerResonance = tag.getBooleanOr("seenDeerResonance");
-        freePerkForms.clear();
-        for (Tag entry : tag.getList("free_perk_forms", Tag.TAG_STRING)) {
-            Identifier form = Identifier.tryParse(entry.getAsString());
-            if (form != null) freePerkForms.add(form);
-        }
-        if (tag.contains("no_form_id") && tag.getBooleanOr("no_form_id")) {
+        seenDeerResonance = tag.getBooleanOr("seenDeerResonance", false);
+        if (tag.contains("no_form_id") && tag.getBooleanOr("no_form_id", false)) {
             nowFormID = null;
             nowForm = RegPlayerForms.ORIGINAL_BEFORE_ENABLE;
         } else {

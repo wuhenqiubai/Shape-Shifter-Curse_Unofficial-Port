@@ -9,6 +9,7 @@ import net.fabricmc.fabric.api.entity.event.v1.EntitySleepEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityTypeBuilder;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
@@ -23,6 +24,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.PackType;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobCategory;
@@ -181,9 +183,9 @@ public class ShapeShifterCurseFabric implements ModInitializer {
     public static final EntityType<TransformativeDeerEntity> T_DEER = Registry.register(
             BuiltInRegistries.ENTITY_TYPE,
             Identifier.fromNamespaceAndPath(ShapeShifterCurseFabric.MOD_ID, "t_deer"),
-            FabricEntityTypeBuilder.create(MobCategory.CREATURE, TransformativeDeerEntity::new)
-                    .dimensions(EntityDimensions.fixed(0.7f, 1.4f))
-                    .build()
+            EntityType.Builder.of(TransformativeDeerEntity::new, MobCategory.CREATURE)
+                    .sized(0.7F, 1.4F)
+                    .build(entityKey("t_deer"))
     );
 
 

@@ -1,36 +1,63 @@
 package net.onixary.shapeShifterCurseFabric.screen_effect;
 
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.systems.RenderSystem;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.CoreShaderRegistrationCallback;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
-import net.minecraft.client.Minecraft;
+import com.mojang.blaze3d.buffers.GpuBufferSlice;
+import com.mojang.blaze3d.buffers.Std140Builder;
+import com.mojang.blaze3d.buffers.Std140SizeCalculator;
+import com.mojang.blaze3d.pipeline.BlendFunction;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import net.minecraft.client.renderer.ShaderInstance;
 import com.mojang.blaze3d.pipeline.TextureTarget;
+import com.mojang.blaze3d.platform.DepthTestFunction;
+import com.mojang.blaze3d.shaders.UniformType;
+import com.mojang.blaze3d.systems.RenderPass;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.textures.FilterMode;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.world.entity.Entity;
+import net.minecraft.client.renderer.DynamicUniformStorage;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric;
 import org.joml.Matrix4f;
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL30;
 
+import java.nio.ByteBuffer;
 import java.util.HashMap;
 import java.util.Map;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import net.minecraft.client.multiplayer.ClientPacketListener;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexFormat.Mode;
-import com.mojang.blaze3d.vertex.BufferUploader;
+import java.util.OptionalDouble;
+import java.util.OptionalInt;
 
-/** A one-shot world-space pulse. Shaders share a depth snapshot, inverse view-projection,
- * camera-relative origin and growing radius; only the surface shading is effect-specific. */
 public final class WorldDepthPulse {
-    private static final Map<Identifier, ShaderInstance> shaders = new HashMap<>();
+    private static final Identifier DEPTH_SCAN_ID = ShapeShifterCurseFabric.identifier("depth_scan");
+    private static final Map<Identifier, Boolean> shaders = new HashMap<>(Map.of(DEPTH_SCAN_ID, true));
+    private static final RenderPipeline SCAN_PIPELINE = RenderPipelines.register(RenderPipeline.builder()
+            .withLocation(ShapeShifterCurseFabric.identifier("pipeline/depth_scan"))
+            .withVertexShader(ShapeShifterCurseFabric.identifier("core/world_depth_pulse"))
+            .withFragmentShader(ShapeShifterCurseFabric.identifier("core/depth_scan"))
+            .withSampler("Sampler0")
+            .withUniform("DepthScanUniforms", UniformType.UNIFORM_BUFFER)
+            .withVertexFormat(DefaultVertexFormat.EMPTY, VertexFormat.Mode.TRIANGLES)
+            .withBlend(BlendFunction.TRANSLUCENT)
+            .withDepthTestFunction(DepthTestFunction.LEQUAL_DEPTH_TEST)
+            .withDepthWrite(false)
+            .withCull(false)
+            .build());
+    private static final int UNIFORM_SIZE = new Std140SizeCalculator().putMat4f().putVec4().get();
+
+    private record ScanUniforms(Matrix4f invViewProjection, float originX, float originY, float originZ, float radius) implements DynamicUniformStorage.DynamicUniform {
+        @Override
+        public void write(ByteBuffer buffer) {
+            Std140Builder.intoBuffer(buffer)
+                    .putMat4f(invViewProjection)
+                    .putVec4(originX, originY, originZ, radius);
+        }
+    }
+
+    private static DynamicUniformStorage<ScanUniforms> uniformStorage;
     private static final Matrix4f inverseViewProjection = new Matrix4f();
     private static RenderTarget depth;
     private static boolean captured;
@@ -39,22 +66,6 @@ public final class WorldDepthPulse {
     private record Pulse(ClientLevel world, Vec3 origin, Identifier shader, long start, int ticks, float range) {}
 
     public static void register() {
-        CoreShaderRegistrationCallback.EVENT.register(ctx -> {
-            Identifier scan = ShapeShifterCurseFabric.identifier("depth_scan");
-            ctx.register(scan, DefaultVertexFormat.POSITION, shader -> shaders.put(scan, shader));
-        });
-        WorldRenderEvents.START.register(ctx -> {
-            captured = false;
-            if (pulse == null) return;
-            if (pulse.world != ctx.world() || ctx.world().getGameTime() - pulse.start >= pulse.ticks) {
-                pulse = null;
-                return;
-            }
-            inverseViewProjection.set(ctx.projectionMatrix()).mul(ctx.matrixStack().last().pose()).invert();
-        });
-        WorldRenderEvents.END.register(ctx -> {
-            if (pulse != null) capture(Minecraft.getInstance().getMainRenderTarget());
-        });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             pulse = null;
             captured = false;
@@ -73,55 +84,50 @@ public final class WorldDepthPulse {
         pulse = new Pulse(client.level, origin, shader, client.level.getGameTime(), ticks, range);
     }
 
-    private static void capture(RenderTarget main) {
-        int read = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
-        int draw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
-        try {
-            if (depth == null) {
-                depth = new TextureTarget(main.width, main.height, true, Minecraft.ON_OSX);
-            } else if (depth.width != main.width || depth.height != main.height) {
-                depth.resize(main.width, main.height, Minecraft.ON_OSX);
-            }
-            depth.copyDepthFrom(main);
-            captured = true;
-        } finally {
-            GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
-            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, draw);
+    public static void onWorldRenderStart(ClientLevel world, Matrix4f view, Matrix4f projection) {
+        captured = false;
+        if (pulse == null) return;
+        if (pulse.world != world || world.getGameTime() - pulse.start >= pulse.ticks) {
+            pulse = null;
+            return;
         }
+        inverseViewProjection.set(projection).mul(view).invert();
     }
 
-    /** Called after GameRenderer.renderWorld, before the HUD. Never sample an attached draw texture. */
+    public static void captureWorldDepth() {
+        if (pulse == null) return;
+        RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
+        if (depth == null) {
+            depth = new TextureTarget("SSC depth pulse", main.width, main.height, true);
+        } else if (depth.width != main.width || depth.height != main.height) {
+            depth.resize(main.width, main.height);
+        }
+        depth.copyDepthFrom(main);
+        captured = true;
+    }
+
     public static void render(float delta) {
         if (!captured || pulse == null) return;
         captured = false;
         Minecraft client = Minecraft.getInstance();
-        ShaderInstance shader = shaders.get(pulse.shader);
-        Vec3 origin = pulse.origin.subtract(client.gameRenderer.getMainCamera().getPosition());
-        shader.getUniform("InvViewProj").set(inverseViewProjection);
-        shader.getUniform("Origin").set((float) origin.x, (float) origin.y, (float) origin.z);
-        shader.getUniform("Radius").set(pulse.range * ((client.level.getGameTime() - pulse.start) + delta) / pulse.ticks);
+        if (client.level == null) return;
+        Vec3 origin = pulse.origin.subtract(client.gameRenderer.getMainCamera().position());
+        float radius = pulse.range * ((client.level.getGameTime() - pulse.start) + delta) / pulse.ticks;
 
-        client.getMainRenderTarget().bindWrite(true);
-        var previousShader = RenderSystem.getShader();
-        int previousTexture = RenderSystem.getShaderTexture(0);
-        RenderSystem.setShader(() -> shader);
-        RenderSystem.setShaderTexture(0, depth.getDepthTextureId());
-        RenderSystem.enableDepthTest();
-        RenderSystem.depthFunc(GL11.GL_LEQUAL);
-        RenderSystem.depthMask(false);
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        try {
-            BufferBuilder b = Tesselator.getInstance().begin(Mode.TRIANGLES, DefaultVertexFormat.POSITION);
-            b.addVertex(-1, -1, 0);
-            b.addVertex(3, -1, 0);
-            b.addVertex(-1, 3, 0);
-            BufferUploader.drawWithShader(b.buildOrThrow());
-        } finally {
-            RenderSystem.disableBlend();
-            RenderSystem.depthMask(true);
-            RenderSystem.setShaderTexture(0, previousTexture);
-            RenderSystem.setShader(() -> previousShader);
+        if (uniformStorage == null) {
+            uniformStorage = new DynamicUniformStorage<>("SSC depth scan uniform", UNIFORM_SIZE, 2);
         }
+        GpuBufferSlice slice = uniformStorage.writeUniform(new ScanUniforms(
+                new Matrix4f(inverseViewProjection), (float) origin.x, (float) origin.y, (float) origin.z, radius));
+
+        RenderTarget main = client.getMainRenderTarget();
+        try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
+                () -> "SSC depth scan", main.getColorTextureView(), OptionalInt.empty(), main.getDepthTextureView(), OptionalDouble.empty())) {
+            renderPass.setPipeline(SCAN_PIPELINE);
+            renderPass.setUniform("DepthScanUniforms", slice);
+            renderPass.bindTexture("Sampler0", depth.getDepthTextureView(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
+            renderPass.draw(0, 3);
+        }
+        uniformStorage.endFrame();
     }
 }

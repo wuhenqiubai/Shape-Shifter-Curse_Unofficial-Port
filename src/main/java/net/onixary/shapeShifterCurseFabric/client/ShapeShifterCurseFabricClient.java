@@ -6,7 +6,6 @@ import io.github.apace100.apoli.component.PowerHolderComponent;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
-import net.fabricmc.fabric.api.client.rendering.v1.CoreShaderRegistrationCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -49,7 +48,6 @@ import net.onixary.shapeShifterCurseFabric.player_form.utils.InstinctUtils;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.TransformManager;
 import net.onixary.shapeShifterCurseFabric.render.form_render.FormRenderUtils;
 import net.onixary.shapeShifterCurseFabric.screen_effect.EntityMarkers;
-import net.onixary.shapeShifterCurseFabric.screen_effect.TransformFX_V2;
 import net.onixary.shapeShifterCurseFabric.screen_effect.WorldDepthPulse;
 import net.onixary.shapeShifterCurseFabric.util.ClientTicker;
 import net.onixary.shapeShifterCurseFabric.util.FormColorData;
@@ -236,21 +234,6 @@ public class ShapeShifterCurseFabricClient implements ClientModInitializer {
 		return ticker - getClientTransformState(playerUuid).transformStartTime;
 	}
 
-	private void registerShaderResource()
-	{
-		CoreShaderRegistrationCallback.EVENT.register(context -> {
-			// 1. 定义着色器的 Identifier
-			Identifier shaderId = Identifier.fromNamespaceAndPath(ShapeShifterCurseFabric.MOD_ID, "fur_gradient_remap");
-
-			// 2. 使用 context.register 方法注册
-			//    这个方法会处理底层的加载逻辑
-			context.register(shaderId, DefaultVertexFormat.NEW_ENTITY, program -> {
-				// 3. 将加载好的 ShaderProgram 实例保存到我们的静态变量中
-				ShapeShifterCurseFabricClient.furGradientShader = program;
-			});
-		});
-	}
-
 	@Override
 	public void onInitializeClient() {
 		ItemTooltipWrapping.register();
@@ -354,14 +337,12 @@ public class ShapeShifterCurseFabricClient implements ClientModInitializer {
 		});
 
 		RegCustomBlock.ClientInit();
-		RegCustomItem.registerModelPredicates();
 		// PatronUtils.OnClientInit();
 		RegMenuScreen.init();
 		NeoForgeConfigEntry.register();
 
 		BlockEntityRenderers.register(RegCustomBlock.FORM_ATTUNER_BLOCK_ENTITY, FormAttunerBeamRenderer::new);
 
-		TransformFX_V2.INSTANCE.registerCallbacks();
 		WorldDepthPulse.register();
 		EntityMarkers.register();
 

@@ -50,7 +50,7 @@ public final class DelayedNightVisionPower extends NightVisionPower {
     @Override
     public void fromTag(Tag tag) {
         // The original apoli:night_vision power saved an empty compound.
-        active = tag instanceof ByteTag value && value.getAsByte() != 0;
+        active = tag instanceof ByteTag value && value.value() != 0;
         remainingTicks = 0;
     }
 

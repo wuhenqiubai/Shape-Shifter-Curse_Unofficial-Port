@@ -35,7 +35,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.animatable.manager.AnimatableManager;
 import software.bernie.geckolib.animation.AnimationController;
 import software.bernie.geckolib.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
@@ -55,7 +55,7 @@ public class TransformativeDeerEntity extends Animal implements ITMob, GeoEntity
     }
 
     @Override
-    public boolean isInvulnerableTo(DamageSource source) {
+    public boolean isInvulnerableTo(ServerLevel serverLevel, DamageSource source) {
         // LivingEntity uses damage for both /kill and void cleanup.
         return !source.is(DamageTypes.GENERIC_KILL) && !source.is(DamageTypes.FELL_OUT_OF_WORLD);
     }
@@ -172,7 +172,7 @@ public class TransformativeDeerEntity extends Animal implements ITMob, GeoEntity
             return super.mobInteract(player, hand);
         }
         ITMob.applyStatusByChance(getStatusChance(), player, getStatusEffect());
-        return InteractionResult.sidedSuccess(level().isClientSide);
+        return level().isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
     }
 
     private static final RawAnimation WALK = RawAnimation.begin().thenLoop("sika_deer_3_walk");
@@ -180,7 +180,7 @@ public class TransformativeDeerEntity extends Animal implements ITMob, GeoEntity
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "locomotion", 3,
+        controllers.add(new AnimationController<TransformativeDeerEntity>("locomotion", 3,
                 state -> state.setAndContinue(state.isMoving() ? WALK : IDLE)));
     }
 

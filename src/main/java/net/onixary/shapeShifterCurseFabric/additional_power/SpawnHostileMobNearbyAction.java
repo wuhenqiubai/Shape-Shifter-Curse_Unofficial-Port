@@ -8,7 +8,8 @@ import io.github.apace100.calio.data.SerializableDataType;
 import io.github.apace100.calio.data.SerializableDataTypes;
 import net.minecraft.world.entity.Entity;
 import	net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntityReference;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.NeutralMob;
@@ -23,7 +24,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.Difficulty;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -41,9 +42,9 @@ public final class SpawnHostileMobNearbyAction {
                 .add("radius", SerializableDataTypes.DOUBLE), (data, actor) -> {
             if (!(actor instanceof ServerPlayer player) || !player.isAlive()
                     || player.isCreative() || player.isSpectator()) return false;
-            ServerLevel world = player.serverLevel();
+            ServerLevel world = player.level();
             if (world.getDifficulty() == Difficulty.PEACEFUL
-                    || !world.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)) return false;
+                    || !world.getGameRules().get(GameRules.SPAWN_MOBS)) return false;
 
             double radius = data.getDouble("radius");
             TagKey<EntityType<?>> tag = data.get("blocking_tag");
@@ -107,8 +108,8 @@ public final class SpawnHostileMobNearbyAction {
 
     private static boolean spawn(ServerPlayer player, EntityType<?> type, double min, double max,
                                  boolean targetActor, List<MobEffectInstance> effects) {
-        ServerLevel world = player.serverLevel();
-        if (!(type.create(world) instanceof Mob mob) || (targetActor && !mob.canAttackType(player.getType()))) return false;
+        ServerLevel world = player.level();
+        if (!(type.create(world, EntitySpawnReason.EVENT) instanceof Mob mob) || (targetActor && !mob.canAttackType(player.getType()))) return false;
         var random = player.getRandom();
         // Search near the player's elevation rather than the heightmap, including inside caves.
         for (int attempt = 0; attempt < 16; attempt++) {
@@ -124,18 +125,18 @@ public final class SpawnHostileMobNearbyAction {
                 BlockPos floor = pos.below();
                 if (!world.getBlockState(floor).isFaceSturdy(world, floor, Direction.UP)
                         || !SpawnPlacements.isSpawnPositionOk(type, world, pos)) continue;
-                mob.moveTo(feet.x, feet.y, feet.z, random.nextFloat() * 360, 0);
+                mob.snapTo(feet.x, feet.y, feet.z, random.nextFloat() * 360, 0);
                 if (!world.noCollision(mob, mob.getBoundingBox()) || !mob.hasLineOfSight(player)
                         || !world.getEntities(mob, mob.getBoundingBox(), Entity::isAlive).isEmpty()) continue;
 
-                mob.finalizeSpawn(world, world.getCurrentDifficultyAt(pos), MobSpawnType.EVENT, null);
+                mob.finalizeSpawn(world, world.getCurrentDifficultyAt(pos), EntitySpawnReason.EVENT, null);
                 for (MobEffectInstance effect : effects) {
                     mob.addEffect(new MobEffectInstance(effect));
                 }
                 if (targetActor) {
                     mob.setTarget(player);
                     if (mob instanceof NeutralMob angry) {
-                        angry.setPersistentAngerTarget(player.getUUID());
+                        angry.setPersistentAngerTarget(EntityReference.of(player));
                         angry.startPersistentAngerTimer();
                     }
                 }

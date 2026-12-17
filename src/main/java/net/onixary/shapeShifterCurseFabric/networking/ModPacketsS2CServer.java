@@ -349,16 +349,6 @@ public class ModPacketsS2CServer {
         BytePayload.registerS2C(ModPackets.OPEN_SELECT_SUB_FORM_MENU);
     }
 
-    public static void sendNewSubKey(ServerPlayer player, KeySegment newKey) {
-        if (newKey == null) {
-            ShapeShifterCurseFabric.LOGGER.error("newKey is null");
-            return;
-        }
-        FriendlyByteBuf buf = PacketByteBufs.create();
-        buf.writeByteArray(newKey.getRaw());
-        ServerPlayNetworking.send(player, new BytePayload(BytePayload.id(ModPackets.MELT_AUTH_SUB_KEY), buf));
-    }
-
     public static void sendSetSuperUserLevel(ServerPlayer player, int level) {
         FriendlyByteBuf buf = PacketByteBufs.create();
         buf.writeInt(level);

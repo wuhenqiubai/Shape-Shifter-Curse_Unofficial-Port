@@ -3,7 +3,6 @@ package net.onixary.shapeShifterCurseFabric.mixin.test;
 import net.fabricmc.fabric.impl.networking.AbstractChanneledNetworkAddon;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
-import net.onixary.shapeShifterCurseFabric.util.test.NetWorkTest;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;

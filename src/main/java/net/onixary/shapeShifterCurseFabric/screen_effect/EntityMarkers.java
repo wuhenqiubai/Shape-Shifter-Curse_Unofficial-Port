@@ -1,75 +1,124 @@
 package net.onixary.shapeShifterCurseFabric.screen_effect;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.CoreShaderRegistrationCallback;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
-import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
-import net.minecraft.client.Minecraft;
+import com.mojang.blaze3d.buffers.GpuBuffer;
+import com.mojang.blaze3d.buffers.GpuBufferSlice;
+import com.mojang.blaze3d.buffers.Std140Builder;
+import com.mojang.blaze3d.buffers.Std140SizeCalculator;
+import com.mojang.blaze3d.pipeline.BlendFunction;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import net.minecraft.client.renderer.ShaderInstance;
 import com.mojang.blaze3d.pipeline.TextureTarget;
-import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.server.packs.PackType;
-import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
-import net.minecraft.world.phys.Vec3;
-import net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric;
-import org.joml.Matrix4f;
-import org.lwjgl.opengl.GL11;
-
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.Map;
-import java.util.UUID;
-
-import static net.onixary.shapeShifterCurseFabric.additional_power.EntityMarkerAction.MAX_SLOT;
-import net.minecraft.client.renderer.culling.Frustum;
+import com.mojang.blaze3d.platform.DepthTestFunction;
+import com.mojang.blaze3d.shaders.UniformType;
+import com.mojang.blaze3d.systems.RenderPass;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.textures.FilterMode;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import net.minecraft.client.renderer.RenderType.CompositeRenderType;
-import com.mojang.blaze3d.vertex.VertexFormat.Mode;
-import net.minecraft.client.renderer.OutlineBufferSource.EntityOutlineGenerator;
-import net.minecraft.client.renderer.LightTexture;
 import com.mojang.blaze3d.vertex.MeshData;
-import com.mojang.blaze3d.vertex.BufferUploader;
-import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.model.Model;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.DynamicUniformStorage;
+import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.block.MovingBlockRenderState;
+import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.block.model.BlockStateModel;
+import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.state.CameraRenderState;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric;
+import net.onixary.shapeShifterCurseFabric.mixin.accessor.RenderTypeAccessor;
+import org.joml.Matrix4f;
+import org.joml.Quaternionf;
+import org.jspecify.annotations.Nullable;
 
-/** Render model IDs against a private depth buffer: marked models occlude each other, terrain never does. */
+import java.nio.ByteBuffer;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.OptionalDouble;
+import java.util.OptionalInt;
+import java.util.UUID;
+
+import static net.onixary.shapeShifterCurseFabric.additional_power.EntityMarkerAction.MAX_SLOT;
+
 public final class EntityMarkers {
+    private static final RenderPipeline ID_PIPELINE = RenderPipelines.register(RenderPipeline.builder()
+            .withLocation(ShapeShifterCurseFabric.identifier("pipeline/entity_marker_id"))
+            .withVertexShader(ShapeShifterCurseFabric.identifier("core/entity_marker_id"))
+            .withFragmentShader(ShapeShifterCurseFabric.identifier("core/entity_marker_id"))
+            .withSampler("Sampler0")
+            .withUniform("MarkerUniforms", UniformType.UNIFORM_BUFFER)
+            .withVertexFormat(DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS)
+            .withDepthTestFunction(DepthTestFunction.LEQUAL_DEPTH_TEST)
+            .withDepthWrite(true)
+            .withCull(false)
+            .withoutBlend()
+            .build());
+    private static final RenderPipeline OVERLAY_PIPELINE = RenderPipelines.register(RenderPipeline.builder()
+            .withLocation(ShapeShifterCurseFabric.identifier("pipeline/entity_marker_overlay"))
+            .withVertexShader(ShapeShifterCurseFabric.identifier("core/world_depth_pulse"))
+            .withFragmentShader(ShapeShifterCurseFabric.identifier("core/entity_marker_overlay"))
+            .withSampler("Sampler0")
+            .withSampler("Sampler1")
+            .withVertexFormat(DefaultVertexFormat.EMPTY, VertexFormat.Mode.TRIANGLES)
+            .withBlend(BlendFunction.TRANSLUCENT)
+            .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
+            .withDepthWrite(false)
+            .withCull(false)
+            .build());
+    private static final int UNIFORM_SIZE = new Std140SizeCalculator().putMat4f().get();
+
+    private record MarkerUniforms(Matrix4f worldVP) implements DynamicUniformStorage.DynamicUniform {
+        @Override
+        public void write(ByteBuffer buffer) {
+            Std140Builder.intoBuffer(buffer).putMat4f(worldVP);
+        }
+    }
+
+    private static DynamicUniformStorage<MarkerUniforms> uniformStorage;
     private static final EntityMarkerPalette palette = new EntityMarkerPalette();
     private static final EntityMarkerState markers = new EntityMarkerState();
     private static ClientLevel world;
     private static final Matrix4f vp = new Matrix4f();
     private static Frustum frustum;
-    private static ShaderInstance ids, overlay;
     private static RenderTarget mask;
     private record Batch(ByteBufferBuilder memory, BufferBuilder builder) {}
-    private static final Map<Identifier, Batch> batches = new LinkedHashMap<>();
+    private static final Map<RenderSetup.TextureAndSampler, Batch> batches = new LinkedHashMap<>();
     private static final ArrayList<ByteBufferBuilder> pool = new ArrayList<>();
 
     public static void register() {
         ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(palette);
-        CoreShaderRegistrationCallback.EVENT.register(ctx -> {
-            ctx.register(ShapeShifterCurseFabric.identifier("entity_marker_id"), DefaultVertexFormat.POSITION_TEX_COLOR, p -> ids = p);
-            ctx.register(ShapeShifterCurseFabric.identifier("entity_marker_overlay"), DefaultVertexFormat.POSITION, p -> overlay = p);
-        });
         ClientTickEvents.END_WORLD_TICK.register(current -> {
             if (current == world && markers.active()) markers.tick();
-        });
-        WorldRenderEvents.START.register(ctx -> {
-            if (world != null && world != ctx.world()) reset();
-            if (!markers.active()) return;
-            var view = ctx.matrixStack().last().pose();
-            vp.set(ctx.projectionMatrix()).mul(view);
-            frustum = new Frustum(view, ctx.projectionMatrix());
-            var eye = ctx.camera().getPosition();
-            frustum.prepare(eye.x, eye.y, eye.z);
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             reset();
@@ -78,6 +127,15 @@ public final class EntityMarkers {
             pool.forEach(ByteBufferBuilder::close);
             pool.clear();
         });
+    }
+
+    public static void onWorldRenderStart(ClientLevel current, Matrix4f view, Matrix4f projection) {
+        if (world != null && world != current) reset();
+        if (!markers.active()) return;
+        vp.set(projection).mul(view);
+        frustum = new Frustum(view, projection);
+        Vec3 eye = Minecraft.getInstance().gameRenderer.getMainCamera().position();
+        frustum.prepare(eye.x, eye.y, eye.z);
     }
 
     private static void reset() {
@@ -103,7 +161,7 @@ public final class EntityMarkers {
     public static void render(float delta) {
         if (!markers.active() || frustum == null) return;
         var client = Minecraft.getInstance();
-        var eye = client.gameRenderer.getMainCamera().getPosition();
+        var eye = client.gameRenderer.getMainCamera().position();
         var dispatcher = client.getEntityRenderDispatcher();
         for (Entity e : world.entitiesForRendering()) {
             int matches = markers.matches(e.getUUID(), palette.slots(e.getType()));
@@ -116,89 +174,141 @@ public final class EntityMarkers {
     }
 
     private static void collect(Minecraft client, Entity e, Vec3 eye, float delta, int slot) {
-        var renderer = client.getEntityRenderDispatcher().getRenderer(e);
-        var pos = e.getPosition(delta).subtract(eye).add(renderer.getRenderOffset(e, delta));
+        EntityRenderDispatcher dispatcher = client.getEntityRenderDispatcher();
+        EntityRenderState state = dispatcher.extractEntity(e, delta);
+        Vec3 pos = e.getPosition(delta).subtract(eye);
         PoseStack matrices = new PoseStack();
-        matrices.translate(pos.x, pos.y, pos.z);
-        renderer.render(e, Mth.lerp(delta, e.yRotO, e.getYRot()), delta, matrices, layer -> {
-            // Like vanilla glowing, only model layers with an outline contribute; not labels, shadows or glint.
-            if (!(layer instanceof CompositeRenderType model) || (!layer.isOutline() && layer.outline().isEmpty())
-                    || layer.mode() != Mode.QUADS) return DiscardVertices.INSTANCE;
-            var texture = model.state().textureState.cutoutTexture();
-            if (texture.isEmpty()) return DiscardVertices.INSTANCE;
-            var buffer = batches.computeIfAbsent(texture.get(), key -> {
-                int index = batches.size();
-                ByteBufferBuilder memory;
-                if (index == pool.size()) {
-                    memory = new ByteBufferBuilder(4096);
-                    pool.add(memory);
-                } else {
-                    memory = pool.get(index);
-                }
-                return new Batch(memory, new BufferBuilder(memory, Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR));
-            });
-            return new EntityOutlineGenerator(buffer.builder(), slot, 0, 0, 255);
-        }, LightTexture.FULL_BRIGHT);
+        CameraRenderState cameraState = client.gameRenderer.getLevelRenderState().cameraRenderState;
+        MarkerCollector collector = new MarkerCollector(slot);
+        dispatcher.submit(state, cameraState, pos.x, pos.y, pos.z, matrices, collector);
     }
 
     private static void draw(Minecraft client) {
         RenderTarget main = client.getMainRenderTarget();
-        ShaderInstance previous = RenderSystem.getShader();
-        int texture0 = RenderSystem.getShaderTexture(0), texture1 = RenderSystem.getShaderTexture(1);
         try {
-            if (mask == null) mask = new TextureTarget(main.width, main.height, true, Minecraft.ON_OSX);
-            else if (mask.width != main.width || mask.height != main.height)
-                mask.resize(main.width, main.height, Minecraft.ON_OSX);
-            RenderSystem.depthMask(true);
-            mask.setClearColor(0, 0, 0, 0);
-            mask.clear(Minecraft.ON_OSX);
-            mask.bindWrite(true);
-            RenderSystem.enableDepthTest();
-            RenderSystem.depthFunc(GL11.GL_LEQUAL);
-            RenderSystem.disableCull();
-            RenderSystem.disableBlend();
-            RenderSystem.setShader(() -> ids);
-            ids.getUniform("WorldVP").set(vp);
-            batches.forEach((texture, batch) -> {
-                try (MeshData data = batch.builder().build()) {
-                    if (data != null) {
-                        RenderSystem.setShaderTexture(0, texture);
-                        BufferUploader.drawWithShader(data);
+            if (mask == null) mask = new TextureTarget("SSC entity markers", main.width, main.height, true);
+            else if (mask.width != main.width || mask.height != main.height) mask.resize(main.width, main.height);
+            if (uniformStorage == null) {
+                uniformStorage = new DynamicUniformStorage<>("SSC entity marker uniform", UNIFORM_SIZE, 2);
+            }
+            GpuBufferSlice slice = uniformStorage.writeUniform(new MarkerUniforms(new Matrix4f(vp)));
+            try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
+                    () -> "SSC entity marker ids", mask.getColorTextureView(), OptionalInt.of(0), mask.getDepthTextureView(), OptionalDouble.of(1.0))) {
+                renderPass.setPipeline(ID_PIPELINE);
+                renderPass.setUniform("MarkerUniforms", slice);
+                for (Map.Entry<RenderSetup.TextureAndSampler, Batch> entry : batches.entrySet()) {
+                    try (MeshData data = entry.getValue().builder().build()) {
+                        if (data == null) continue;
+                        GpuBuffer vertexBuffer = ID_PIPELINE.getVertexFormat().uploadImmediateVertexBuffer(data.vertexBuffer());
+                        RenderSystem.AutoStorageIndexBuffer indexBuffer = RenderSystem.getSequentialBuffer(data.drawState().mode());
+                        int indexCount = data.drawState().indexCount();
+                        renderPass.bindTexture("Sampler0", entry.getKey().textureView(), entry.getKey().sampler());
+                        renderPass.setVertexBuffer(0, vertexBuffer);
+                        renderPass.setIndexBuffer(indexBuffer.getBuffer(indexCount), indexBuffer.type());
+                        renderPass.drawIndexed(0, 0, indexCount, 1);
                     }
                 }
-            });
-
-            main.bindWrite(true);
-            RenderSystem.disableDepthTest();
-            RenderSystem.depthMask(false);
-            RenderSystem.enableBlend();
-            RenderSystem.defaultBlendFunc();
-            RenderSystem.setShader(() -> overlay);
-            RenderSystem.setShaderTexture(0, mask.getColorTextureId());
-            RenderSystem.setShaderTexture(1, palette.textureId());
-            var b = Tesselator.getInstance().begin(Mode.TRIANGLES, DefaultVertexFormat.POSITION);
-            b.addVertex(-1, -1, 0); b.addVertex(3, -1, 0); b.addVertex(-1, 3, 0);
-            BufferUploader.drawWithShader(b.buildOrThrow());
+            }
+            try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
+                    () -> "SSC entity marker overlay", main.getColorTextureView(), OptionalInt.empty())) {
+                renderPass.setPipeline(OVERLAY_PIPELINE);
+                renderPass.bindTexture("Sampler0", mask.getColorTextureView(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
+                renderPass.bindTexture("Sampler1", palette.textureView(), palette.sampler());
+                renderPass.draw(0, 3);
+            }
+            uniformStorage.endFrame();
         } finally {
             batches.clear();
-            main.bindWrite(true);
-            RenderSystem.setShaderTexture(0, texture0);
-            RenderSystem.setShaderTexture(1, texture1);
-            RenderSystem.setShader(() -> previous);
-            RenderSystem.depthMask(true);
-            RenderSystem.enableDepthTest();
-            RenderSystem.enableCull();
-            RenderSystem.disableBlend();
         }
     }
 
-    private enum DiscardVertices implements VertexConsumer {
-        INSTANCE;
-        public VertexConsumer addVertex(float x,float y,float z) { return this; }
-        public VertexConsumer setColor(int r,int g,int b,int a) { return this; }
-        public VertexConsumer setUv(float u,float v) { return this; }
-        public VertexConsumer setUv1(int u,int v) { return this; }
-        public VertexConsumer setUv2(int u,int v) { return this; }
-        public VertexConsumer setNormal(float x,float y,float z) { return this; }
+    private static RenderSetup.@Nullable TextureAndSampler markerTexture(RenderType renderType) {
+        if (renderType == null || renderType.mode() != VertexFormat.Mode.QUADS) return null;
+        RenderSetup setup = ((RenderTypeAccessor) (Object) renderType).ssc$getState();
+        return setup.getTextures().get("Sampler0");
+    }
+
+    private static IdVertexConsumer idConsumer(RenderType renderType, int slot) {
+        RenderSetup.TextureAndSampler texture = markerTexture(renderType);
+        if (texture == null) return null;
+        Batch batch = batches.computeIfAbsent(texture, key -> {
+            int index = batches.size();
+            ByteBufferBuilder memory;
+            if (index == pool.size()) {
+                memory = new ByteBufferBuilder(4096);
+                pool.add(memory);
+            } else {
+                memory = pool.get(index);
+            }
+            return new Batch(memory, new BufferBuilder(memory, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR));
+        });
+        return new IdVertexConsumer(batch.builder(), slot);
+    }
+
+    private static final class MarkerCollector implements SubmitNodeCollector {
+        private final int slot;
+
+        private MarkerCollector(int slot) {
+            this.slot = slot;
+        }
+
+        @Override
+        public OrderedSubmitNodeCollector order(int i) {
+            return this;
+        }
+
+        @Override
+        public <S> void submitModel(Model<? super S> model, S object, PoseStack poseStack, RenderType renderType, int light, int overlay, int color, @Nullable TextureAtlasSprite sprite, int outlineColor, ModelFeatureRenderer.@Nullable CrumblingOverlay crumblingOverlay) {
+            IdVertexConsumer consumer = idConsumer(renderType, this.slot);
+            if (consumer == null) return;
+            PoseStack local = new PoseStack();
+            local.last().set(poseStack.last());
+            model.setupAnim(object);
+            model.renderToBuffer(local, consumer, light, overlay, color);
+        }
+
+        @Override
+        public void submitModelPart(ModelPart modelPart, PoseStack poseStack, RenderType renderType, int light, int overlay, @Nullable TextureAtlasSprite sprite, boolean bl, boolean bl2, int color, ModelFeatureRenderer.@Nullable CrumblingOverlay crumblingOverlay, int outlineColor) {
+            IdVertexConsumer consumer = idConsumer(renderType, this.slot);
+            if (consumer == null) return;
+            modelPart.render(poseStack, consumer, light, overlay, color);
+        }
+
+        @Override
+        public void submitCustomGeometry(PoseStack poseStack, RenderType renderType, SubmitNodeCollector.CustomGeometryRenderer customGeometryRenderer) {
+            IdVertexConsumer consumer = idConsumer(renderType, this.slot);
+            if (consumer == null) return;
+            customGeometryRenderer.render(poseStack.last().copy(), consumer);
+        }
+
+        @Override public void submitShadow(PoseStack poseStack, float f, List<EntityRenderState.ShadowPiece> list) {}
+        @Override public void submitNameTag(PoseStack poseStack, @Nullable Vec3 vec3, int i, Component component, boolean bl, int j, double d, CameraRenderState cameraRenderState) {}
+        @Override public void submitText(PoseStack poseStack, float f, float g, FormattedCharSequence formattedCharSequence, boolean bl, Font.DisplayMode displayMode, int i, int j, int k, int l) {}
+        @Override public void submitFlame(PoseStack poseStack, EntityRenderState entityRenderState, Quaternionf quaternionf) {}
+        @Override public void submitLeash(PoseStack poseStack, EntityRenderState.LeashState leashState) {}
+        @Override public void submitBlock(PoseStack poseStack, BlockState blockState, int i, int j, int k) {}
+        @Override public void submitMovingBlock(PoseStack poseStack, MovingBlockRenderState movingBlockRenderState) {}
+        @Override public void submitBlockModel(PoseStack poseStack, RenderType renderType, BlockStateModel blockStateModel, float f, float g, float h, int i, int j, int k) {}
+        @Override public void submitItem(PoseStack poseStack, ItemDisplayContext itemDisplayContext, int i, int j, int k, int[] is, List<BakedQuad> list, RenderType renderType, ItemStackRenderState.FoilType foilType) {}
+        @Override public void submitParticleGroup(SubmitNodeCollector.ParticleGroupRenderer particleGroupRenderer) {}
+    }
+
+    private static final class IdVertexConsumer implements VertexConsumer {
+        private final BufferBuilder builder;
+        private final int slot;
+
+        private IdVertexConsumer(BufferBuilder builder, int slot) {
+            this.builder = builder;
+            this.slot = slot;
+        }
+
+        @Override public VertexConsumer addVertex(float x, float y, float z) { this.builder.addVertex(x, y, z); return this; }
+        @Override public VertexConsumer setColor(int r, int g, int b, int a) { this.builder.setColor(this.slot, 0, 0, 255); return this; }
+        @Override public VertexConsumer setColor(int color) { this.builder.setColor(this.slot, 0, 0, 255); return this; }
+        @Override public VertexConsumer setUv(float u, float v) { this.builder.setUv(u, v); return this; }
+        @Override public VertexConsumer setUv1(int u, int v) { return this; }
+        @Override public VertexConsumer setUv2(int u, int v) { return this; }
+        @Override public VertexConsumer setNormal(float x, float y, float z) { return this; }
+        @Override public VertexConsumer setLineWidth(float width) { return this; }
     }
 }

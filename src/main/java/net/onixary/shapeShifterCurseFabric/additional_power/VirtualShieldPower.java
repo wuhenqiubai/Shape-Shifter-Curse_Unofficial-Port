@@ -12,7 +12,6 @@ import io.github.apace100.calio.data.SerializableDataTypes;
 import net.fabricmc.fabric.api.event.player.*;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
@@ -61,8 +60,7 @@ public class VirtualShieldPower extends Power {
         PlayerBlockBreakEvents.BEFORE.register((world, player, pos, state, blockEntity) -> !blocksInteractions(player));
         UseEntityCallback.EVENT.register((player, world, hand, target, hit) -> checkInteraction(player));
         UseBlockCallback.EVENT.register((player, world, hand, hit) -> checkInteraction(player));
-        UseItemCallback.EVENT.register((player, world, hand) ->
-                new InteractionResultHolder<>(checkInteraction(player), player.getItemInHand(hand)));
+        UseItemCallback.EVENT.register((player, world, hand) -> checkInteraction(player));
     }
 
     public boolean blockDamage(DamageSource source) {
@@ -98,7 +96,7 @@ public class VirtualShieldPower extends Power {
     }
 
     public static void applyThorns(LivingEntity defender, DamageSource source, int level) {
-        if (level <= 0 || defender.level().isClientSide || source.is(DamageTypes.THORNS)) return;
+        if (level <= 0 || defender.level().isClientSide() || source.is(DamageTypes.THORNS)) return;
         // 远程攻击反伤射手而非弹射物。只复用荆棘判定，不消耗玩家身上其他附魔装备的耐久。
         Entity attacker = source.getEntity();
         if (attacker == null || attacker == defender) return;
