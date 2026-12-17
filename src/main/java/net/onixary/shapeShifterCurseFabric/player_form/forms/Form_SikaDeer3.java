@@ -1,17 +1,13 @@
 package net.onixary.shapeShifterCurseFabric.player_form.forms;
 
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Tuple;
+import net.minecraft.world.entity.player.Player;
 import net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric;
 import net.onixary.shapeShifterCurseFabric.player_animation.AnimationHolder;
-import net.onixary.shapeShifterCurseFabric.player_animation.v3.AbstractAnimStateController;
-import net.onixary.shapeShifterCurseFabric.player_animation.v3.AnimRegistries;
+import net.onixary.shapeShifterCurseFabric.player_animation.v3.*;
 import net.onixary.shapeShifterCurseFabric.player_animation.v3.AnimStateController.ConditionAnimController;
 import net.onixary.shapeShifterCurseFabric.player_animation.v3.AnimStateControllerDP.*;
-import net.onixary.shapeShifterCurseFabric.player_animation.v3.AnimStateEnum;
-import net.onixary.shapeShifterCurseFabric.player_animation.v3.AnimSystem;
-import net.onixary.shapeShifterCurseFabric.player_animation.v3.AnimUtils;
 import net.onixary.shapeShifterCurseFabric.player_form.NormalForm;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -63,7 +59,7 @@ public class Form_SikaDeer3 extends NormalForm {
     public static final AbstractAnimStateController TRANSFORM_AFTER_CONTROLLER = new OneAnimController(ANIM_TRANSFORM_AFTER);
 
     @Override
-    public @NotNull AbstractAnimStateController getTransformAnim(PlayerEntity player, AnimSystem.AnimSystemData animSystemData, boolean isTo) {
+    public @NotNull AbstractAnimStateController getTransformAnim(Player player, AnimSystem.AnimSystemData animSystemData, boolean isTo) {
         return isTo ? TRANSFORM_AFTER_CONTROLLER : TRANSFORM_BEFORE_CONTROLLER;
     }
 

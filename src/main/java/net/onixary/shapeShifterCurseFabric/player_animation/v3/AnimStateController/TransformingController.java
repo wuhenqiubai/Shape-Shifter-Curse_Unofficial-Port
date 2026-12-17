@@ -1,8 +1,6 @@
 package net.onixary.shapeShifterCurseFabric.player_animation.v3.AnimStateController;
 
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
-import net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric;
 import net.onixary.shapeShifterCurseFabric.client.ShapeShifterCurseFabricClient;
 import net.onixary.shapeShifterCurseFabric.data.StaticParams;
 import net.onixary.shapeShifterCurseFabric.player_animation.AnimationHolder;
@@ -13,13 +11,13 @@ import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
 import org.jetbrains.annotations.Nullable;
 
 public class TransformingController extends AbstractAnimStateController {
-    public @Nullable AbstractAnimStateController getNowPlayerTransformController(PlayerEntity player, AnimSystem.AnimSystemData data) {
-        var stage = ShapeShifterCurseFabricClient.getClientTransformState(player.getUuid());
-        return resolve(player, data, ShapeShifterCurseFabricClient.getClientTransformAnimPassTime(player.getUuid()),
+    public @Nullable AbstractAnimStateController getNowPlayerTransformController(Player player, AnimSystem.AnimSystemData data) {
+        var stage = ShapeShifterCurseFabricClient.getClientTransformState(player.getUUID());
+        return resolve(player, data, ShapeShifterCurseFabricClient.getClientTransformAnimPassTime(player.getUUID()),
                 stage.TransformFromForm, stage.TransformToForm);
     }
 
-    static @Nullable AbstractAnimStateController resolve(PlayerEntity player, AnimSystem.AnimSystemData data,
+    static @Nullable AbstractAnimStateController resolve(Player player, AnimSystem.AnimSystemData data,
                                                         long elapsed, @Nullable String fromForm, @Nullable String toForm) {
         if (elapsed >= StaticParams.TRANSFORM_FX_DURATION_TOTAL) {
             return null;

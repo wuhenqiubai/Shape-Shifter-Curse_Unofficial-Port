@@ -5,10 +5,10 @@ import io.github.apace100.apoli.power.Power;
 import io.github.apace100.apoli.power.PowerType;
 import io.github.apace100.apoli.power.factory.PowerFactory;
 import io.github.apace100.calio.data.SerializableData;
-import net.minecraft.world.entity.LivingEntity;
 import io.github.apace100.calio.data.SerializableDataTypes;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.sound.SoundEvent;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric;
 import org.jetbrains.annotations.Nullable;
 
@@ -27,7 +27,7 @@ public class NoStepSoundPower extends Power {
         this.replacementVolume = volume;
     }
 
-    public static @Nullable NoStepSoundPower getActive(PlayerEntity player) {
+    public static @Nullable NoStepSoundPower getActive(Player player) {
         NoStepSoundPower replacement = null;
         for (var power : PowerHolderComponent.getPowers(player, NoStepSoundPower.class)) {
             // An explicit mute takes precedence over a replacement from another power.

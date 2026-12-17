@@ -51,7 +51,7 @@ public enum AnimStateEnum {
     }
 
     // 变形状态未单独配置时，交给体型默认动作，不能套用待机、行走或手持物品的兜底逻辑。
-    public static boolean isTransformState(Identifier stateID) {
+    public static boolean isTransformState(ResourceLocation stateID) {
         return AnimRegistries.ANIM_STATE_TRANSFORM_IN.equals(stateID) || AnimRegistries.ANIM_STATE_TRANSFORM_OUT.equals(stateID);
     }
 

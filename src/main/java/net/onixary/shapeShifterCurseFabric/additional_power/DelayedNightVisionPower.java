@@ -6,9 +6,10 @@ import io.github.apace100.apoli.power.PowerType;
 import io.github.apace100.apoli.power.factory.PowerFactory;
 import io.github.apace100.calio.data.SerializableData;
 import io.github.apace100.calio.data.SerializableDataTypes;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.nbt.NbtByte;
-import net.minecraft.nbt.NbtElement;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.ByteTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.world.entity.LivingEntity;
 import net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric;
 
 /** Sample conditions on server ticks, not on each lightmap render. */
@@ -42,14 +43,14 @@ public final class DelayedNightVisionPower extends NightVisionPower {
     }
 
     @Override
-    public NbtElement toTag() {
-        return NbtByte.of(active);
+    public Tag toTag(HolderLookup.Provider provider) {
+        return ByteTag.valueOf(active);
     }
 
     @Override
-    public void fromTag(NbtElement tag) {
+    public void fromTag(Tag tag, HolderLookup.Provider provider) {
         // The original apoli:night_vision power saved an empty compound.
-        active = tag instanceof NbtByte value && value.byteValue() != 0;
+        active = tag instanceof ByteTag value && value.getAsByte() != 0;
         remainingTicks = 0;
     }
 

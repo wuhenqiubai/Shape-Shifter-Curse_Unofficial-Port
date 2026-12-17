@@ -8,12 +8,12 @@ import io.github.apace100.calio.data.SerializableData;
 import io.github.apace100.calio.data.SerializableDataTypes;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.registry.tag.BlockTags;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
 import net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric;
 import net.onixary.shapeShifterCurseFabric.player_form.skin.PlayerSkinComponent;
 import net.onixary.shapeShifterCurseFabric.player_form.skin.RegPlayerSkinComponent;
@@ -121,17 +121,17 @@ public class AdditionalEntityConditions {
     }
 
     private static boolean skyVisibleThroughLeaves(Entity entity, int maxHeight) {
-        var world = entity.getWorld();
-        if (world.isSkyVisible(entity.getBlockPos())) return true;
+        var world = entity.level();
+        if (world.canSeeSkyFromBelowWater(entity.blockPosition())) return true;
 
-        var pos = BlockPos.ofFloored(entity.getEyePos()).mutableCopy();
+        var pos = BlockPos.containing(entity.getEyePosition()).mutable();
         // A leaf below a roof or inside a cave must not count as open sky.
-        if (!world.isSkyVisible(pos.up(maxHeight + 1))) return false;
+        if (!world.canSeeSkyFromBelowWater(pos.above(maxHeight + 1))) return false;
         boolean foundLeaves = false;
         for (int i = 0; i < maxHeight; i++) {
             var state = world.getBlockState(pos.move(Direction.UP));
             if (state.isAir()) continue;
-            if (!state.isIn(BlockTags.LEAVES)) return false;
+            if (!state.is(BlockTags.LEAVES)) return false;
             foundLeaves = true;
         }
         return foundLeaves;

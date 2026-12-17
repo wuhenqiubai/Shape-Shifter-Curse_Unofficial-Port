@@ -34,7 +34,7 @@ public abstract class PresenceFootstepsStepSpeedMixin {
             remap = false),
         remap = false)
     private Association shapeShifter$replaceStepSound(Association original) {
-        if (!original.isSilent() && entity instanceof PlayerEntity player && !player.isTouchingWater()) {
+        if (!original.isSilent() && entity instanceof Player player && !player.isInWater()) {
             var power = NoStepSoundPower.getActive(player);
             if (power != null && power.playReplacement()) return Association.NOT_EMITTER;
         }

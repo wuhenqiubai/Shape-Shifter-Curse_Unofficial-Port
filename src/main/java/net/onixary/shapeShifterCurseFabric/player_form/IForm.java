@@ -198,7 +198,7 @@ public interface IForm {
     }
 
     /** 形态可单独覆写前段（isTo=false）或后段（isTo=true），其余沿用体型默认动画。 */
-    default @NotNull AbstractAnimStateController getTransformAnim(PlayerEntity player, AnimSystem.AnimSystemData animSystemData, boolean isTo) {
+    default @NotNull AbstractAnimStateController getTransformAnim(Player player, AnimSystem.AnimSystemData animSystemData, boolean isTo) {
         if (TRANSFORM_ANIM_READ_ANIM_STATE_CONTROLLER) {
             @Nullable AbstractAnimStateController systemResult = this.getAnimStateController(player, animSystemData, isTo ? AnimRegistries.ANIM_STATE_TRANSFORM_OUT : AnimRegistries.ANIM_STATE_TRANSFORM_IN);
             if (systemResult != null) {

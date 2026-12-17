@@ -1,8 +1,8 @@
 package net.onixary.shapeShifterCurseFabric.player_animation.v3.AnimStateControllerDP;
 
 import com.google.gson.JsonObject;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.util.Identifier;
 import net.onixary.shapeShifterCurseFabric.player_animation.AnimationHolder;
 import net.onixary.shapeShifterCurseFabric.player_animation.v3.AbstractAnimStateController;
 import net.onixary.shapeShifterCurseFabric.player_animation.v3.AbstractAnimStateControllerDP;
@@ -28,7 +28,7 @@ public class OneAnimController extends AbstractAnimStateControllerDP {
     }
 
     // 查询配置不需要在服务端加载 PlayerAnimationRegistry。
-    public @Nullable Identifier getAnimationID() {
+    public @Nullable ResourceLocation getAnimationID() {
         return animationHolderData.AnimID;
     }
 

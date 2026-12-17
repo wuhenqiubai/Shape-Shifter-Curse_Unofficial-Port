@@ -8,55 +8,51 @@ import io.github.apace100.apoli.power.CooldownPower;
 import io.github.apace100.apoli.power.PowerTypeRegistry;
 import io.github.apace100.apoli.power.TogglePower;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.effect.MobEffects;
-import net.minecraft.network.Connection;
-import net.minecraft.network.protocol.PacketFlow;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
-import net.minecraft.server.network.ServerGamePacketListenerImpl;
-import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.phys.Vec3;
-import net.onixary.shapeShifterCurseFabric.networking.ModPackets;
 import net.onixary.shapeShifterCurseFabric.networking.BytePayload;
+import net.onixary.shapeShifterCurseFabric.networking.ModPackets;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
 import static net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric.identifier;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.animal.Cow;
-import net.minecraft.world.entity.animal.Pig;
-import net.minecraft.world.entity.animal.Sheep;
 
+@SuppressWarnings("removal")
 public class DepthPulseCheck {
     private record Reveal(UUID target, long delay, int slots, int ticks) {}
 
-    @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
-    public void deerScanDelaysEachTarget(TestContext c) {
-        var world = c.getWorld();
-        var player = c.createMockCreativeServerPlayerInWorld();
-        var origin = c.getAbsolute(new Vec3d(4.5, 96, 4.5));
-        player.setPosition(origin);
-        var near = c.spawnEntity(EntityType.COW, 4, 96, 4);
-        var wolf = c.spawnEntity(EntityType.WOLF, 4, 96, 4);
-        var far = c.spawnEntity(EntityType.COW, 4, 96, 4);
-        var edge = c.spawnEntity(EntityType.PIG, 4, 96, 4);
-        var outside = c.spawnEntity(EntityType.PIG, 4, 96, 4);
-        var removed = c.spawnEntity(EntityType.SHEEP, 4, 96, 4);
-        near.setPosition(origin.add(6, 0, 0));
-        wolf.setPosition(origin.add(9, 0, 0));
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void deerScanDelaysEachTarget(GameTestHelper c) {
+        var world = c.getLevel();
+        var player = c.makeMockServerPlayerInLevel();
+        var origin = c.absoluteVec(new Vec3(4.5, 96, 4.5));
+        player.setPos(origin);
+        var near = c.spawn(EntityType.COW, 4, 96, 4);
+        var wolf = c.spawn(EntityType.WOLF, 4, 96, 4);
+        var far = c.spawn(EntityType.COW, 4, 96, 4);
+        var edge = c.spawn(EntityType.PIG, 4, 96, 4);
+        var outside = c.spawn(EntityType.PIG, 4, 96, 4);
+        var removed = c.spawn(EntityType.SHEEP, 4, 96, 4);
+        near.setPos(origin.add(6, 0, 0));
+        wolf.setPos(origin.add(9, 0, 0));
         wolf.setNoGravity(true);
-        wolf.setAiDisabled(true);
-        far.setPosition(origin.add(0, 12, 0));
-        edge.setPosition(origin.add(0, 0, 24));
-        outside.setPosition(origin.add(18, 0, 18));
-        removed.setPosition(origin.add(3, 0, 0));
-        long start = world.getTime();
+        wolf.setNoAi(true);
+        far.setPos(origin.add(0, 12, 0));
+        edge.setPos(origin.add(0, 0, 24));
+        outside.setPos(origin.add(18, 0, 18));
+        removed.setPos(origin.add(3, 0, 0));
+        long start = world.getGameTime();
         var hits = new ArrayList<Reveal>();
         var pulses = new ArrayList<Vec3>();
         var originalHandler = player.connection;
@@ -106,18 +102,18 @@ public class DepthPulseCheck {
         player.setPos(origin.add(0, 0, 6));
         c.runAfterDelay(33, () -> {
             try {
-                var expected = List.of(new Reveal(near.getUuid(), 8, 3, 60),
-                        new Reveal(wolf.getUuid(), 12, 3, 60),
-                        new Reveal(far.getUuid(), 16, 3, 60), new Reveal(edge.getUuid(), 32, 3, 60));
+                var expected = List.of(new Reveal(near.getUUID(), 8, 3, 60),
+                        new Reveal(wolf.getUUID(), 12, 3, 60),
+                        new Reveal(far.getUUID(), 16, 3, 60), new Reveal(edge.getUUID(), 32, 3, 60));
                 c.assertTrue(hits.equals(expected), "Expected one reveal per initial distance, got " + hits);
-                c.assertTrue(!wolf.hasStatusEffect(StatusEffects.GLOWING), "Scanning a wolf must not apply the glowing effect");
+                c.assertTrue(!wolf.hasEffect(MobEffects.GLOWING), "Scanning a wolf must not apply the glowing effect");
 
                 timer.modify(1 - timer.getRemainingTicks());
                 scan.tick();
                 c.assertTrue(pulses.size() == 1, "No second ring before tick 60");
                 timer.modify(-1);
                 scan.tick();
-                c.assertTrue(pulses.equals(List.of(origin, player.getPos())) && timer.getRemainingTicks() == 60,
+                c.assertTrue(pulses.equals(List.of(origin, player.position())) && timer.getRemainingTicks() == 60,
                         "Scan repeats from the new position and restarts its timer");
                 toggle.onUse();
                 scan.tick();

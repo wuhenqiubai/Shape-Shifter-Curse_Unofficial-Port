@@ -3,8 +3,8 @@ package net.onixary.shapeShifterCurseFabric.player_animation.v3.AnimStateControl
 import com.google.gson.JsonParser;
 import dev.kosmx.playerAnim.core.data.gson.AnimationSerializing;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
-import net.minecraft.test.GameTest;
-import net.minecraft.test.TestContext;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
 import net.onixary.shapeShifterCurseFabric.data.StaticParams;
 import net.onixary.shapeShifterCurseFabric.player_animation.v3.AbstractAnimStateController;
 import net.onixary.shapeShifterCurseFabric.player_animation.v3.AnimRegistries;
@@ -21,9 +21,10 @@ import java.io.IOException;
 
 import static net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric.identifier;
 
+@SuppressWarnings("removal")
 public class TransformAnimationCheck {
-    @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
-    public void clipsMatchTransformDurations(TestContext c) throws IOException {
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void clipsMatchTransformDurations(GameTestHelper c) throws IOException {
         checkClip(c, IForm.DEFAULT_TRANSFORM_ANIM_NORMAL_IN, "player_on_transform_normal_before", StaticParams.TRANSFORM_FX_DURATION_IN);
         checkClip(c, IForm.DEFAULT_TRANSFORM_ANIM_NORMAL_OUT, "player_on_transform_normal_after", StaticParams.TRANSFORM_FX_DURATION_OUT);
         checkClip(c, IForm.DEFAULT_TRANSFORM_ANIM_FERAL_IN, "player_on_transform_feral_before", StaticParams.TRANSFORM_FX_DURATION_IN);
@@ -32,10 +33,10 @@ public class TransformAnimationCheck {
         checkClip(c, Form_SikaDeer3.TRANSFORM_AFTER_CONTROLLER, "sika_deer_3_on_transform_after", StaticParams.TRANSFORM_FX_DURATION_OUT);
         checkClip(c, Form_SnowFox3_Sub_MarbledPolecat.TRANSFORM_BEFORE_CONTROLLER, "weasel_on_transform_before", StaticParams.TRANSFORM_FX_DURATION_IN);
         checkClip(c, Form_SnowFox3_Sub_MarbledPolecat.TRANSFORM_AFTER_CONTROLLER, "weasel_on_transform_after", StaticParams.TRANSFORM_FX_DURATION_OUT);
-        c.complete();
+        c.succeed();
     }
 
-    private static void checkClip(TestContext c, AbstractAnimStateController controller, String name, int ticks) throws IOException {
+    private static void checkClip(GameTestHelper c, AbstractAnimStateController controller, String name, int ticks) throws IOException {
         c.assertTrue(controller instanceof OneAnimController one && identifier(name).equals(one.getAnimationID()), "Controller: " + name);
         try (var stream = TransformAnimationCheck.class.getResourceAsStream("/assets/shape-shifter-curse/player_animation/" + name + ".json")) {
             c.assertTrue(stream != null, "Missing " + name);
@@ -44,9 +45,9 @@ public class TransformAnimationCheck {
         }
     }
 
-    @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
-    public void formSwitchUsesBothSides(TestContext c) {
-        var player = c.createMockCreativeServerPlayerInWorld();
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void formSwitchUsesBothSides(GameTestHelper c) {
+        var player = c.makeMockServerPlayerInLevel();
         try {
             var data = new AnimSystem.AnimSystemData(player);
             int middle = StaticParams.TRANSFORM_FX_DURATION_IN;
@@ -101,6 +102,6 @@ public class TransformAnimationCheck {
         } finally {
             player.discard();
         }
-        c.complete();
+        c.succeed();
     }
 }

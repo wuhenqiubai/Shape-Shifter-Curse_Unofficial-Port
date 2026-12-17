@@ -75,9 +75,9 @@ public class ManaRegistries {
     );
 
     // 自然回复由追猎判定每 20 tick 结算。独立的回复列表和 Handler 供扩展添加回复效果。
-    public static final Identifier SIKA_DEER_COURAGE = registerManaType(ShapeShifterCurseFabric.identifier("sika_deer_courage"),
-            new ManaUtils.ModifierList(new Pair<>(ShapeShifterCurseFabric.identifier("base_value"),
-                    new Pair<>(MC_AlwaysTrue, new ManaUtils.Modifier(100d, 1d, 0d)))),
+    public static final ResourceLocation SIKA_DEER_COURAGE = registerManaType(ShapeShifterCurseFabric.identifier("sika_deer_courage"),
+            new ManaUtils.ModifierList(new Tuple<>(ShapeShifterCurseFabric.identifier("base_value"),
+                    new Tuple<>(MC_AlwaysTrue, new ManaUtils.Modifier(100d, 1d, 0d)))),
             new ManaUtils.ModifierList(),
             new ManaHandler().setOnServerManaChange((component, player) -> {
                 // 连续扣除 0.4 时，消除浮点误差，避免恰好 25 点仍能举盾。

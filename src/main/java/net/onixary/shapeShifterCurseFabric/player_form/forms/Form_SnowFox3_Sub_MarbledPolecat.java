@@ -15,8 +15,6 @@ import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.UUID;
-
 public class Form_SnowFox3_Sub_MarbledPolecat extends NormalSubForm {
     public Form_SnowFox3_Sub_MarbledPolecat(ResourceLocation formID) {
         super(formID, RegPlayerForms.SNOW_FOX_3);
@@ -97,7 +95,7 @@ public class Form_SnowFox3_Sub_MarbledPolecat extends NormalSubForm {
     public static final AbstractAnimStateController TRANSFORM_AFTER_CONTROLLER = new OneAnimController(ANIM_TRANSFORM_AFTER);
 
     @Override
-    public @NotNull AbstractAnimStateController getTransformAnim(PlayerEntity player, AnimSystem.AnimSystemData animSystemData, boolean isTo) {
+    public @NotNull AbstractAnimStateController getTransformAnim(Player player, AnimSystem.AnimSystemData animSystemData, boolean isTo) {
         return isTo ? TRANSFORM_AFTER_CONTROLLER : TRANSFORM_BEFORE_CONTROLLER;
     }
 

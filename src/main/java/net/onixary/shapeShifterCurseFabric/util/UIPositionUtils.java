@@ -9,7 +9,7 @@ import net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric;
 @Environment(EnvType.CLIENT)
 public class UIPositionUtils {
 
-    public static Pair<Integer, Integer> getManaBarPosition() {
+    public static Tuple<Integer, Integer> getManaBarPosition() {
         var config = ShapeShifterCurseFabric.clientConfig;
         return getCorrectPosition(config.manaBarPosType, config.manaBarPosOffsetX, config.manaBarPosOffsetY);
     }

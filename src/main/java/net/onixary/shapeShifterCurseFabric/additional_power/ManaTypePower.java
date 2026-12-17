@@ -22,7 +22,7 @@ public class ManaTypePower extends Power {
         this.manaSource = manaSource == null ? type.getIdentifier() : manaSource;
     }
 
-    private void ensureManaType(ServerPlayerEntity player) {
+    private void ensureManaType(ServerPlayer player) {
         if (manaType != null && !ManaUtils.isManaTypeExists(player, manaType, manaSource)) {
             ManaUtils.gainManaTypeID(player, manaType, manaSource);
         }
