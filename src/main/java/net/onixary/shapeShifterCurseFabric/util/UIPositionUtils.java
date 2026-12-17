@@ -4,9 +4,15 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Tuple;
+import net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric;
 
 @Environment(EnvType.CLIENT)
 public class UIPositionUtils {
+
+    public static Tuple<Integer, Integer> getManaBarPosition() {
+        var config = ShapeShifterCurseFabric.clientConfig;
+        return getCorrectPosition(config.manaBarPosType, config.manaBarPosOffsetX, config.manaBarPosOffsetY);
+    }
 
     // 矫正点
     // 1 2 3

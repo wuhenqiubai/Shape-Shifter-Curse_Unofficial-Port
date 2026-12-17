@@ -1,6 +1,7 @@
 plugins {
     id 'net.fabricmc.fabric-loom-remap'
     id 'maven-publish'
+    id 'ssc.mapping-migration'
 }
 
 version = "${project.mod_version}${project.special_build_version}+${minecraft_version}"

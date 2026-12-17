@@ -6343,7 +6343,6 @@
   "message.shape-shifter-curse.form_color_data": "[%s] shared a form color data (click to copy)",
   "message.shape-shifter-curse.select_form_ui.target_name": "Target: %s",
   "message.shape-shifter-curse.select_form_ui.target_uuid": "[ %s ]",
-  "message.shapeShifterCurseFabric.authing": "The server is requesting authentication data. This typically occurs when first joining the world (it may also be caused by a bug where a counter wasn't reset, triggering this message on login). If this prompt appears during gameplay, be cautious – the server-side JAR file may have been tampered with. Total requests: %s",
   "power.origins.vegetarian.name": [
     "Vegetarian"
   ],
@@ -6361,6 +6360,12 @@
   ],
   "power.shape-shifter-curse.form_vegetarian.name": [
     "Vegetarian"
+  ],
+  "power.shape-shifter-curse.no_saddle_riding.description": [
+    "You cannot ride animals that require a saddle. You can still ride llamas and use boats and minecarts."
+  ],
+  "power.shape-shifter-curse.no_saddle_riding.name": [
+    "Riding Restrictions"
   ],
   "power.shape-shifter-curse.no_shield.description": [
     "The way your hands are formed provide no way of holding a Shield upright."
@@ -9893,5 +9898,750 @@
   "command.shape_shifter_curse.error_apply_color": "Error to apply color setting from string",
   "command.shape_shifter_curse.set_su_level": "Set SU level to %s",
   "command.shape_shifter_curse.error_set_su_level": "Error to set SU level",
-  "command.shape_shifter_curse.error_request_auth_file": "Error to request auth file"
+  "codex.form.shape-shifter-curse.sika_deer_0.title": {
+    "text": "",
+    "extra": [
+      "The curse has begun to affect your body; the ",
+      {
+        "text": "scent of fresh grass",
+        "color": "#aa00aa"
+      },
+      " draws you more than before."
+    ]
+  },
+  "codex.form.shape-shifter-curse.sika_deer_0.equip": [
+    "None"
+  ],
+  "codex.form.shape-shifter-curse.sika_deer_0.appearance": {
+    "text": "",
+    "extra": [
+      "You seem to hear a ",
+      {
+        "text": "faint voice",
+        "color": "#aa00aa"
+      },
+      ", yet it is elusive and ethereal—in your current form, you cannot truly perceive it.\nTwo distinct bumps have risen on your head.\nShort fur patterned with white spots has begun to grow on your body.\nFor now, though, they only seem to make you itch."
+    ]
+  },
+  "codex.form.shape-shifter-curse.sika_deer_0.pros": {
+    "text": "",
+    "extra": [
+      "Your ",
+      {
+        "text": "running speed has slightly increased",
+        "color": "#0000aa"
+      },
+      ".\nYour body absorbs ",
+      {
+        "text": "non-meat foods",
+        "color": "#0000aa"
+      },
+      " more efficiently, gaining ",
+      {
+        "text": "higher hunger value",
+        "color": "#0000aa"
+      },
+      " from them.\nYou can ",
+      {
+        "text": "right-click to eat flowers, grasses, and leaves both as placed blocks and as items",
+        "color": "#0000aa"
+      },
+      ", though some carry side effects."
+    ]
+  },
+  "codex.form.shape-shifter-curse.sika_deer_0.cons": {
+    "text": "",
+    "extra": [
+      "Your body seems ",
+      {
+        "text": "no longer suited to digesting meat",
+        "color": "#aa0000"
+      },
+      "; it provides ",
+      {
+        "text": "less hunger value",
+        "color": "#aa0000"
+      },
+      "."
+    ]
+  },
+  "codex.form.shape-shifter-curse.sika_deer_0.instincts": {
+    "text": "",
+    "extra": [
+      "You suddenly feel tempted to try ",
+      {
+        "text": "eating the plants growing right in front of you",
+        "color": "#aa00aa"
+      },
+      "—perhaps that wouldn't be so hard to accept after all..."
+    ]
+  },
+  "codex.form.shape-shifter-curse.sika_deer_1.title": {
+    "text": "",
+    "extra": [
+      "Your new body structure makes you ",
+      {
+        "text": "stronger",
+        "color": "#aa00aa"
+      },
+      ".\nYet the ",
+      {
+        "text": "timid, cautious nature of deer",
+        "color": "#aa00aa"
+      },
+      " leaves your body more sensitive."
+    ]
+  },
+  "codex.form.shape-shifter-curse.sika_deer_1.equip": {
+    "text": "",
+    "extra": [
+      {
+        "text": "[Fragrant Knot]",
+        "color": "#0000aa"
+      }
+    ]
+  },
+  "codex.form.shape-shifter-curse.sika_deer_1.appearance": {
+    "text": "",
+    "extra": [
+      "That ",
+      {
+        "text": "force of nature",
+        "color": "#aa00aa"
+      },
+      " draws closer; you feel the ",
+      {
+        "text": "forest calling to you",
+        "color": "#aa00aa"
+      },
+      ", and the changes to your appearance have grown more pronounced.\nThe nubs on your head have developed into short velvet antlers of a warm yellow-orange hue.\nYour fingers and toes have begun to keratinize, thick nails sheathing their tips and filling you with the urge to run.\nYour ears have elongated, and a soft bud of flesh has sprouted at your tailbone.\nShort fur patterned with white spots now covers most of your body."
+    ]
+  },
+  "codex.form.shape-shifter-curse.sika_deer_1.pros": {
+    "text": "",
+    "extra": [
+      "Your hooves ",
+      {
+        "text": "enhance your running speed and jumping ability",
+        "color": "#0000aa"
+      },
+      ", and when your ",
+      {
+        "text": "courage is above 1/2",
+        "color": "#0000aa"
+      },
+      ", your ",
+      {
+        "text": "attacks also strike harder",
+        "color": "#0000aa"
+      },
+      ".\nYour body absorbs ",
+      {
+        "text": "non-meat foods",
+        "color": "#0000aa"
+      },
+      " more efficiently, gaining ",
+      {
+        "text": "higher hunger value",
+        "color": "#0000aa"
+      },
+      " from them.\nYou can ",
+      {
+        "text": "right-click to eat flowers, grasses, and leaves both as placed blocks and as items",
+        "color": "#0000aa"
+      },
+      ", though some carry side effects.\nChanges in your eye structure let you ",
+      {
+        "text": "see clearly by moonlight",
+        "color": "#0000aa"
+      },
+      "."
+    ]
+  },
+  "codex.form.shape-shifter-curse.sika_deer_1.cons": {
+    "text": "",
+    "extra": [
+      "Your velvet antlers ",
+      {
+        "text": "cannot bear the pain of wearing a helmet",
+        "color": "#aa0000"
+      },
+      ".\nYour body seems ",
+      {
+        "text": "no longer suited to digesting meat",
+        "color": "#aa0000"
+      },
+      "; it provides ",
+      {
+        "text": "less hunger value",
+        "color": "#aa0000"
+      },
+      ".\nYour musky scent stirs carnivores into a frenzy—",
+      {
+        "text": "wolves, jackals, and polar bears will actively attack you",
+        "color": "#aa0000"
+      },
+      ", and being pursued by them ",
+      {
+        "text": "steadily drains your courage",
+        "color": "#aa0000"
+      },
+      ".\nWhen your ",
+      {
+        "text": "courage drops below 1/20",
+        "color": "#aa0000"
+      },
+      ", fear drives you into a panicked state, afflicting you with ",
+      {
+        "text": "Weakness I",
+        "color": "#aa0000"
+      },
+      " and ",
+      {
+        "text": "Speed I",
+        "color": "#aa0000"
+      },
+      "."
+    ]
+  },
+  "codex.form.shape-shifter-curse.sika_deer_1.instincts": {
+    "text": "",
+    "extra": [
+      "Your craving for ",
+      {
+        "text": "fresh grass",
+        "color": "#aa00aa"
+      },
+      " grows stronger.\nYour new body fills you with the urge to ",
+      {
+        "text": "run through the forest",
+        "color": "#aa00aa"
+      },
+      ".\nThe influence of another creature's instincts grows ever clearer in your mind—perhaps you should try to resist them."
+    ]
+  },
+  "codex.form.shape-shifter-curse.sika_deer_2.title": {
+    "text": "",
+    "extra": [
+      "As a member of the ",
+      {
+        "text": "even-toed ungulates",
+        "color": "#aa00aa"
+      },
+      ", the ",
+      {
+        "text": "fragrant scent of fresh grass",
+        "color": "#aa00aa"
+      },
+      " makes your mouth water."
+    ]
+  },
+  "codex.form.shape-shifter-curse.sika_deer_2.equip": {
+    "text": "",
+    "extra": [
+      {
+        "text": "[Glow Antler Pendant]",
+        "color": "#0000aa"
+      },
+      {
+        "text": "[Fragrant Knot]",
+        "color": "#0000aa"
+      }
+    ]
+  },
+  "codex.form.shape-shifter-curse.sika_deer_2.appearance": {
+    "text": "",
+    "extra": [
+      "In your dreams you stand upon a meadow, surrounded by high, ringing calls welcoming a newborn of their kind. Your physical traits are already very close to a deer's, and the ",
+      {
+        "text": "spirit of the deer god",
+        "color": "#aa00aa"
+      },
+      " fills you with a fierce, instinctive revulsion toward the smell of meat.\nYour ears have grown longer still, lined thick with white down.\nThe great antlers atop your head force you to relearn your balance.\nYour face has elongated forward into a long muzzle, letting you catch the scent of dangerous creatures nearby.\nYour fingers have hardened into smooth, tough sheaths of hoof horn, while your leg bones bend backward into a sturdier cloven-hoofed structure,\nand your entire body is draped in a splendid brown coat dappled with spots."
+    ]
+  },
+  "codex.form.shape-shifter-curse.sika_deer_2.pros": {
+    "text": "",
+    "extra": [
+      "While sprinting, you ",
+      {
+        "text": "move even faster",
+        "color": "#0000aa"
+      },
+      " and ",
+      {
+        "text": "jump higher",
+        "color": "#0000aa"
+      },
+      ".\nYour hooves ",
+      {
+        "text": "protect you from being burned by magma blocks",
+        "color": "#0000aa"
+      },
+      ", and when your ",
+      {
+        "text": "courage is above 1/2",
+        "color": "#0000aa"
+      },
+      ", your ",
+      {
+        "text": "attacks also strike harder",
+        "color": "#0000aa"
+      },
+      ".\nA deer's constitution ",
+      {
+        "text": "strengthens your recovery",
+        "color": "#0000aa"
+      },
+      ", restoring health at roughly ",
+      {
+        "text": "2/3 the rate of Regeneration I",
+        "color": "#0000aa"
+      },
+      ".\nYour body absorbs ",
+      {
+        "text": "non-meat foods",
+        "color": "#0000aa"
+      },
+      " more efficiently, gaining ",
+      {
+        "text": "higher hunger value",
+        "color": "#0000aa"
+      },
+      " from them.\nYou can ",
+      {
+        "text": "right-click to eat flowers, grasses, and leaves both as placed blocks and as items",
+        "color": "#0000aa"
+      },
+      ", though some carry side effects.\nChanges in your eye structure let you ",
+      {
+        "text": "see clearly by moonlight",
+        "color": "#0000aa"
+      },
+      ".\nYour keen sense of smell lets you detect dangerous presences: ",
+      {
+        "text": "press Active Power (1) to toggle a spreading scan",
+        "color": "#0000aa"
+      },
+      " that ",
+      {
+        "text": "senses predators and certain other creatures within 24 blocks every 3 seconds",
+        "color": "#0000aa"
+      },
+      "."
+    ]
+  },
+  "codex.form.shape-shifter-curse.sika_deer_2.cons": {
+    "text": "",
+    "extra": [
+      "Your antlers and hooves now ",
+      {
+        "text": "prevent you from equipping helmets, leggings, and boots",
+        "color": "#aa0000"
+      },
+      ".\nYour hoofed forelimbs have nearly lost all ability to grip, making you ",
+      {
+        "text": "unable to climb ladders or vines",
+        "color": "#aa0000"
+      },
+      ".\nPredators intimidate you even more—",
+      {
+        "text": "more wolves will come to hunt you",
+        "color": "#aa0000"
+      },
+      ", the ",
+      {
+        "text": "Weakness you suffer while panicked is stronger",
+        "color": "#aa0000"
+      },
+      ", and your ",
+      {
+        "text": "courage slowly drains in dark environments",
+        "color": "#aa0000"
+      },
+      ".\nYour smooth hooves have ",
+      {
+        "text": "almost no friction on ice",
+        "color": "#aa0000"
+      },
+      ".\nYour horizontal pupils ",
+      {
+        "text": "make it harder to aim",
+        "color": "#aa0000"
+      },
+      ".\nYour molars ",
+      {
+        "text": "cannot chew meat",
+        "color": "#aa0000"
+      },
+      ", and even the smell makes you ",
+      {
+        "text": "nauseous",
+        "color": "#aa0000"
+      },
+      "."
+    ]
+  },
+  "codex.form.shape-shifter-curse.sika_deer_2.instincts": {
+    "text": "",
+    "extra": [
+      "Your instincts no longer trouble you—they have fully become a part of you.\nDeep within you, something ",
+      {
+        "text": "faintly stirs",
+        "color": "#aa00aa"
+      },
+      ": your transformation has not yet reached its end.\nA dose of ",
+      {
+        "text": "Echo Catalyst",
+        "color": "#aa00aa"
+      },
+      " can take your transformation to the next stage... though this process will likely be ",
+      {
+        "text": "permanent",
+        "color": "#aa00aa"
+      },
+      ".\nYou're not ",
+      {
+        "text": "actually considering",
+        "color": "#aa00aa"
+      },
+      " this, are you?"
+    ]
+  },
+  "codex.form.shape-shifter-curse.sika_deer_3.title": {
+    "text": "",
+    "extra": [
+      "For now, you had best stay wary of ",
+      {
+        "text": "predators",
+        "color": "#aa00aa"
+      },
+      "."
+    ]
+  },
+  "codex.form.shape-shifter-curse.sika_deer_3.equip": {
+    "text": "",
+    "extra": [
+      {
+        "text": "[Thorn Antler Ring]",
+        "color": "#0000aa"
+      },
+      {
+        "text": "[Glow Antler Pendant]",
+        "color": "#0000aa"
+      },
+      {
+        "text": "[Fragrant Knot]",
+        "color": "#0000aa"
+      }
+    ]
+  },
+  "codex.form.shape-shifter-curse.sika_deer_3.appearance": {
+    "text": "",
+    "extra": [
+      "The ",
+      {
+        "text": "Deer Spirit",
+        "color": "#aa00aa"
+      },
+      " has guided you to accept the destiny of your instincts and bestowed upon you a perfect body—a ",
+      {
+        "text": "graceful sika deer",
+        "color": "#aa00aa"
+      },
+      ".\nA pair of slender forehooves and sturdy hind legs built for running, short brown fur dappled with white spots, that grand, splendid pair of antlers, and a long neck suited for browsing... together they form your elegant posture."
+    ]
+  },
+  "codex.form.shape-shifter-curse.sika_deer_3.pros": {
+    "text": "",
+    "extra": [
+      "Your body structure ",
+      {
+        "text": "greatly enhances your running speed and jumping ability",
+        "color": "#0000aa"
+      },
+      ".\nWhen your ",
+      {
+        "text": "courage is above 1/2",
+        "color": "#0000aa"
+      },
+      ", you can deliver ",
+      {
+        "text": "powerful charged forehoof kicks for heavy damage",
+        "color": "#0000aa"
+      },
+      ".\nA deer's constitution ",
+      {
+        "text": "strengthens your vitality and recovery",
+        "color": "#0000aa"
+      },
+      ", restoring health at roughly ",
+      {
+        "text": "2/3 the rate of Regeneration I",
+        "color": "#0000aa"
+      },
+      ".\nYour body absorbs ",
+      {
+        "text": "non-meat foods",
+        "color": "#0000aa"
+      },
+      " more efficiently, gaining ",
+      {
+        "text": "higher hunger value",
+        "color": "#0000aa"
+      },
+      " from them.\nYou can ",
+      {
+        "text": "right-click to eat flowers, grasses, and leaves both as placed blocks and as items",
+        "color": "#0000aa"
+      },
+      ", though some carry side effects.\nChanges in your eye structure let you ",
+      {
+        "text": "see clearly by moonlight",
+        "color": "#0000aa"
+      },
+      ".\nYour keen sense of smell lets you detect dangerous presences: ",
+      {
+        "text": "press Active Power (1) to toggle a spreading scan",
+        "color": "#0000aa"
+      },
+      " that ",
+      {
+        "text": "senses predators and certain other creatures within 24 blocks every 3 seconds",
+        "color": "#0000aa"
+      },
+      ".\nBy ",
+      {
+        "text": "holding Active Power (2)",
+        "color": "#0000aa"
+      },
+      ", you can continuously spend courage to ",
+      {
+        "text": "block damage with your hard antlers",
+        "color": "#0000aa"
+      },
+      " like a shield—",
+      {
+        "text": "unbreakable even by axes",
+        "color": "#0000aa"
+      },
+      "—and each successful block ",
+      {
+        "text": "restores 1/10 of your courage",
+        "color": "#0000aa"
+      },
+      ".\nThanks to your slender hooves, you can now ",
+      {
+        "text": "step up full 1-block heights effortlessly",
+        "color": "#0000aa"
+      },
+      " and ",
+      {
+        "text": "cannot be burned by magma blocks",
+        "color": "#0000aa"
+      },
+      "."
+    ]
+  },
+  "codex.form.shape-shifter-curse.sika_deer_3.cons": {
+    "text": "",
+    "extra": [
+      "When your ",
+      {
+        "text": "courage drops below 1/20",
+        "color": "#aa0000"
+      },
+      ", you suffer ",
+      {
+        "text": "Weakness II",
+        "color": "#aa0000"
+      },
+      " and ",
+      {
+        "text": "Speed I",
+        "color": "#aa0000"
+      },
+      " and ",
+      {
+        "text": "cannot eat",
+        "color": "#aa0000"
+      },
+      ".\nYour hoofed build ",
+      {
+        "text": "prevents you from riding mounts",
+        "color": "#aa0000"
+      },
+      " and leaves you ",
+      {
+        "text": "unable to wear any armor",
+        "color": "#aa0000"
+      },
+      "; ",
+      {
+        "text": "fall injuries to your legs are therefore especially deadly",
+        "color": "#aa0000"
+      },
+      ", and with forehooves unable to grip, ",
+      {
+        "text": "climbing has become a distant wish",
+        "color": "#aa0000"
+      },
+      ".\nYour smooth hooves have ",
+      {
+        "text": "almost no friction on ice",
+        "color": "#aa0000"
+      },
+      ".\nYour horizontal pupils ",
+      {
+        "text": "make it harder to aim",
+        "color": "#aa0000"
+      },
+      ".\nYour molars ",
+      {
+        "text": "cannot chew meat",
+        "color": "#aa0000"
+      },
+      ", and even the smell makes you ",
+      {
+        "text": "nauseous",
+        "color": "#aa0000"
+      },
+      "."
+    ]
+  },
+  "codex.form.shape-shifter-curse.sika_deer_3.instincts": {
+    "text": "",
+    "extra": [
+      "Looking inward, you sense that the shifting magic once flowing through you has settled into a new, stable state—not even the ",
+      {
+        "text": "Cursed Moon",
+        "color": "#aa00aa"
+      },
+      " can stir it in the slightest.\nYour form has changed ",
+      {
+        "text": "permanently",
+        "color": "#aa00aa"
+      },
+      "."
+    ]
+  },
+  "entity.shape-shifter-curse.t_deer": "Cursed Deer Spirit",
+  "item.shape-shifter-curse.custom_deer_spawn_egg": "Cursed Deer Spirit Spawn Egg",
+  "info.shape-shifter-curse.deer_resonance": "The magic within you seems to resonate with the creature before you. Perhaps you could [touch] it by right-clicking with an empty hand...",
+  "item.shape-shifter-curse.fragrant_knot": "Fragrant Knot",
+  "item.shape-shifter-curse.fragrant_knot.tooltip": "[Deer Form] Reduces the distance at which wild wolves and polar bears detect you from 16 to 8 blocks.",
+  "item.shape-shifter-curse.glow_antler_pendant": "Glow Antler Pendant",
+  "item.shape-shifter-curse.glow_antler_pendant.tooltip": "[Deer Form] Reduces courage lost in darkness from 1.5 to 0.6 per second.",
+  "item.shape-shifter-curse.thorn_antler_ring": "Thorn Antler Ring",
+  "item.shape-shifter-curse.thorn_antler_ring.tooltip": "[Deer Form] Each antler block has a 45% chance to deal 1–4 damage to the attacker (Thorns III).",
+  "codex.form.shape-shifter-curse.sika_deer_0.name": "Sika Deer Form (Phase Initial)",
+  "origin.shape-shifter-curse.form_sika_deer_0.name": "Sika Deer Form (Phase Initial)",
+  "origin.shape-shifter-curse.form_sika_deer_0.description": "The curse has begun to affect your body; the scent of fresh grass draws you more than before.",
+  "shape-shifter-curse.form_sika_deer_0.model_name": "Sika Deer Form (Phase Initial)",
+  "codex.form.shape-shifter-curse.sika_deer_1.name": "Sika Deer Form (Phase 1)",
+  "origin.shape-shifter-curse.form_sika_deer_1.name": "Sika Deer Form (Phase 1)",
+  "origin.shape-shifter-curse.form_sika_deer_1.description": "Your new body structure makes you stronger.\nYet the timid, cautious nature of deer leaves your body more sensitive.",
+  "shape-shifter-curse.form_sika_deer_1.model_name": "Sika Deer Form (Phase 1)",
+  "codex.form.shape-shifter-curse.sika_deer_2.name": "Sika Deer Form (Phase 2)",
+  "origin.shape-shifter-curse.form_sika_deer_2.name": "Sika Deer Form (Phase 2)",
+  "origin.shape-shifter-curse.form_sika_deer_2.description": "As a member of the even-toed ungulates, the fragrant scent of fresh grass makes your mouth water.",
+  "shape-shifter-curse.form_sika_deer_2.model_name": "Sika Deer Form (Phase 2)",
+  "codex.form.shape-shifter-curse.sika_deer_3.name": "Sika Deer Form (Phase Permanent)",
+  "origin.shape-shifter-curse.form_sika_deer_3.name": "Sika Deer Form (Phase Permanent)",
+  "origin.shape-shifter-curse.form_sika_deer_3.description": "For now, you had best stay wary of predators.",
+  "shape-shifter-curse.form_sika_deer_3.model_name": "Sika Deer Form (Phase Permanent)",
+  "item.minecraft.potion.effect.to_sika_deer_0_potion": "Sika Deer Curse Potion",
+  "item.minecraft.splash_potion.effect.to_sika_deer_0_potion": "Splash Sika Deer Curse Potion",
+  "item.minecraft.lingering_potion.effect.to_sika_deer_0_potion": "Lingering Sika Deer Curse Potion",
+  "item.minecraft.tipped_arrow.effect.to_sika_deer_0_potion": "Arrow of Sika Deer Curse",
+  "effect.shape-shifter-curse.to_sika_deer_0_potion": "Bears the blessing of the Deer God",
+  "effect.shape-shifter-curse.to_sika_deer_0_effect": "A Strange Sika Deer Spirit..?",
+  "power.shape-shifter-curse.form_sika_deer_0_eat_flora.name": "Grazing",
+  "power.shape-shifter-curse.form_sika_deer_0_eat_flora.description": "Right-click flowers, grasses or leaves with an empty hand to eat the block and regain 1 hunger but no saturation. Gain 0.06 instinct per meal. Lilies of the valley and cherry leaves inflict Poison I; wither roses inflict Wither I. Both last 4 s. Shares a 1 s cooldown with eating forage items.",
+  "power.shape-shifter-curse.form_sika_deer_0_eat_flora_item.name": "Edible Forage",
+  "power.shape-shifter-curse.form_sika_deer_0_eat_flora_item.description": "Eat flowers, grasses and leaves held as items for 1 hunger but no saturation. Gain 0.06 instinct per meal. Lilies of the valley and cherry leaves cause Poison I; wither roses cause Wither I. Both last 4 s. Shares a 1 s cooldown with grazing blocks.",
+  "power.shape-shifter-curse.form_sika_deer_0_sprint_speed.name": "Fleet of Hoof",
+  "power.shape-shifter-curse.form_sika_deer_0_sprint_speed.description": "Sprint 10% faster.",
+  "power.shape-shifter-curse.form_sika_deer_1_brave_fear.name": "Panic",
+  "power.shape-shifter-curse.form_sika_deer_1_brave_fear.description": "Below 5 courage, gain Weakness I and Speed I for 20 s, refreshed every second.",
+  "power.shape-shifter-curse.form_sika_deer_1_brave_melee_up.name": "Hoof Strike",
+  "power.shape-shifter-curse.form_sika_deer_1_brave_melee_up.description": "Above 50 courage, melee attacks deal 6 extra damage, even with an item in hand.",
+  "power.shape-shifter-curse.form_sika_deer_1_eat_flora.name": "Grazing",
+  "power.shape-shifter-curse.form_sika_deer_1_eat_flora.description": "Right-click flowers, grasses or leaves with an empty hand to eat the block and regain 1 hunger and 1 saturation. Gain 0.06 instinct per meal. Lilies of the valley and cherry leaves inflict Poison I; wither roses inflict Wither I. Both last 4 s. Shares a 1 s cooldown with eating forage items.",
+  "power.shape-shifter-curse.form_sika_deer_1_eat_flora_item.name": "Edible Forage",
+  "power.shape-shifter-curse.form_sika_deer_1_eat_flora_item.description": "Eat flowers, grasses and leaves held as items for 1 hunger and 1 saturation. Gain 0.06 instinct per meal. Lilies of the valley and cherry leaves cause Poison I; wither roses cause Wither I. Both last 4 s. Shares a 1 s cooldown with grazing blocks.",
+  "power.shape-shifter-curse.form_sika_deer_1_instinct_forest_sprint.name": "Forest Run",
+  "power.shape-shifter-curse.form_sika_deer_1_instinct_forest_sprint.description": "Build instinct by sprinting in forests, excluding jungles.",
+  "power.shape-shifter-curse.form_sika_deer_1_jump_high.name": "Bounding Leap",
+  "power.shape-shifter-curse.form_sika_deer_1_jump_high.description": "Jump 25% higher while sprinting.",
+  "power.shape-shifter-curse.form_sika_deer_1_melee_speed_down.name": "Measured Blows",
+  "power.shape-shifter-curse.form_sika_deer_1_melee_speed_down.description": "Attack speed is set to 2.0.",
+  "power.shape-shifter-curse.form_sika_deer_1_sprint_speed.name": "Fleet of Hoof",
+  "power.shape-shifter-curse.form_sika_deer_1_sprint_speed.description": "Sprint 20% faster.",
+  "power.shape-shifter-curse.form_sika_deer_2_brave_fear.name": "Panic",
+  "power.shape-shifter-curse.form_sika_deer_2_brave_fear.description": "Below 5 courage, gain Weakness II and Speed I for 20 s, refreshed every second.",
+  "power.shape-shifter-curse.form_sika_deer_2_brave_melee_up.name": "Hoof Strike",
+  "power.shape-shifter-curse.form_sika_deer_2_brave_melee_up.description": "Above 50 courage, melee attacks deal 8 extra damage, even with an item in hand.",
+  "power.shape-shifter-curse.form_sika_deer_2_dark_brave_down.name": "Fear of the Dark",
+  "power.shape-shifter-curse.form_sika_deer_2_dark_brave_down.description": "In the Overworld, light below 4 with no sky light stops recovery and drains 1.5 courage per second, or 0.6 with the Glow Antler Pendant.",
+  "power.shape-shifter-curse.form_sika_deer_2_eat_flora.name": "Grazing",
+  "power.shape-shifter-curse.form_sika_deer_2_eat_flora.description": "Right-click flowers, grasses or leaves with an empty hand to eat the block and regain 1 hunger and 1 saturation. Lilies of the valley and cherry leaves inflict Poison I; wither roses inflict Wither I. Both last 4 s. Shares a 1 s cooldown with eating forage items.",
+  "power.shape-shifter-curse.form_sika_deer_2_eat_flora_item.name": "Edible Forage",
+  "power.shape-shifter-curse.form_sika_deer_2_eat_flora_item.description": "Eat flowers, grasses and leaves held as items for 1 hunger and 1 saturation. Lilies of the valley and cherry leaves cause Poison I; wither roses cause Wither I. Both last 4 s. Shares a 1 s cooldown with grazing blocks.",
+  "power.shape-shifter-curse.form_sika_deer_2_jump_high.name": "Bounding Leap",
+  "power.shape-shifter-curse.form_sika_deer_2_jump_high.description": "Jump 50% higher while sprinting.",
+  "power.shape-shifter-curse.form_sika_deer_2_melee_speed_down.name": "Measured Blows",
+  "power.shape-shifter-curse.form_sika_deer_2_melee_speed_down.description": "Attack speed is set to 1.6.",
+  "power.shape-shifter-curse.form_sika_deer_2_sprint_speed_accelerate.name": "Gathering Speed",
+  "power.shape-shifter-curse.form_sika_deer_2_sprint_speed_accelerate.description": "Sprint speed builds from 120% to 140% over 1 s. Stop sprinting to reset it.",
+  "power.shape-shifter-curse.form_sika_deer_3_antler_block.name": "Antler Guard",
+  "power.shape-shifter-curse.form_sika_deer_3_antler_block.description": "Above 25 courage, hold ability key 2 to block frontal attacks. You cannot attack, mine, use items or interact while guarding. Guarding pauses natural courage recovery, reduces movement speed by 75% and costs 8 courage per second. Each successful block restores 10 courage. Axes cannot disable your guard.",
+  "power.shape-shifter-curse.form_sika_deer_3_depth_scan.name": "Scan Pulse",
+  "power.shape-shifter-curse.form_sika_deer_3_depth_scan.description": "Press ability key 1 to toggle scanning. A pulse travels 24 blocks from your feet immediately and every 3 seconds after that. For 3 seconds, you can see predators and other marked creatures through walls.",
+  "power.shape-shifter-curse.form_sika_deer_3_brave_fear.name": "Panic",
+  "power.shape-shifter-curse.form_sika_deer_3_brave_fear.description": "Below 5 courage, gain Weakness II and Speed I for 20 s, refreshed every second. You cannot eat while panicking.",
+  "power.shape-shifter-curse.form_sika_deer_3_brave_melee_up.name": "Hoof Strike",
+  "power.shape-shifter-curse.form_sika_deer_3_brave_melee_up.description": "Above 50 courage, melee attacks deal 10 extra damage, even with an item in hand.",
+  "power.shape-shifter-curse.form_sika_deer_3_eat_flora.name": "Grazing",
+  "power.shape-shifter-curse.form_sika_deer_3_eat_flora.description": "Right-click flowers, grasses or leaves with an empty hand to eat the block and regain 2 hunger and 1 saturation. Lilies of the valley and cherry leaves inflict Poison I; wither roses inflict Wither I. Both last 4 s. Shares a 1 s cooldown with eating forage items.",
+  "power.shape-shifter-curse.form_sika_deer_3_eat_flora_item.name": "Edible Forage",
+  "power.shape-shifter-curse.form_sika_deer_3_eat_flora_item.description": "Eat flowers, grasses and leaves held as items for 2 hunger and 1 saturation. Lilies of the valley and cherry leaves cause Poison I; wither roses cause Wither I. Both last 4 s. Shares a 1 s cooldown with grazing blocks.",
+  "power.shape-shifter-curse.form_sika_deer_3_fall_damage.name": "Fragile Legs",
+  "power.shape-shifter-curse.form_sika_deer_3_fall_damage.description": "Subtract 2.25 blocks from the fall distance, then double the resulting fall damage.",
+  "power.shape-shifter-curse.form_sika_deer_3_health.name": "Hardy Constitution",
+  "power.shape-shifter-curse.form_sika_deer_3_health.description": "Gain 4 maximum health, for a total of 12 hearts.",
+  "power.shape-shifter-curse.form_sika_deer_3_jump_high.name": "Bounding Leap",
+  "power.shape-shifter-curse.form_sika_deer_3_jump_high.description": "Jump 100% higher while sprinting.",
+  "power.shape-shifter-curse.form_sika_deer_3_melee_speed_down.name": "Measured Blows",
+  "power.shape-shifter-curse.form_sika_deer_3_melee_speed_down.description": "Attack speed is set to 1.2.",
+  "power.shape-shifter-curse.form_sika_deer_3_sprint_speed_accelerate.name": "Gathering Speed",
+  "power.shape-shifter-curse.form_sika_deer_3_sprint_speed_accelerate.description": "Sprint speed builds from 120% to 200% over 2 s. Stop sprinting to reset it.",
+  "power.shape-shifter-curse.form_sika_deer_3_step_height.name": "Long Stride",
+  "power.shape-shifter-curse.form_sika_deer_3_step_height.description": "Walk up a full block without jumping.",
+  "power.shape-shifter-curse.form_sika_deer_brave_bar.name": "Courage",
+  "power.shape-shifter-curse.form_sika_deer_brave_bar.description": "Your courage ranges from 0 to 100 and governs panic and the strength of your counterattacks.",
+  "power.shape-shifter-curse.form_sika_deer_forbid_meat.name": "Meat Aversion",
+  "power.shape-shifter-curse.form_sika_deer_forbid_meat.description": "You cannot eat meat. Holding it in your main hand makes you nauseous.",
+  "power.shape-shifter-curse.form_sika_deer_ice_slipperiness.name": "Unsteady on Ice",
+  "power.shape-shifter-curse.form_sika_deer_ice_slipperiness.description": "Your hooves slip on ice, making it hard to steer.",
+  "power.shape-shifter-curse.form_sika_deer_night_vision.name": "Moonlit Sight",
+  "power.shape-shifter-curse.form_sika_deer_night_vision.description": "At night, you can see clearly under open sky or beneath leaves up to 16 blocks overhead. Night vision switches on or off only after conditions have changed for 5 seconds.",
+  "power.shape-shifter-curse.form_sika_deer_predator_brave_down.name": "Under Pursuit",
+  "power.shape-shifter-curse.form_sika_deer_predator_brave_down.description": "Each pursuing predator drains 5 courage per second. You recover 5 courage per second unless pursued, affected by darkness or guarding with your antlers.",
+  "power.shape-shifter-curse.form_sika_deer_predator_hostile.name": "Scent of Prey",
+  "power.shape-shifter-curse.form_sika_deer_predator_hostile.description": "Wild wolves and polar bears seek you out. The Fragrant Knot shortens their detection range.",
+  "power.shape-shifter-curse.form_sika_deer_2_predator_spawn.name": "Wolves on the Prowl",
+  "power.shape-shifter-curse.form_sika_deer_2_predator_spawn.description": "While there are no predators within 32 blocks, the chance of an ambush by one or two wild wolves or jackals slowly rises. It resets to zero as soon as a predator is in range.",
+  "power.shape-shifter-curse.form_sika_deer_3_predator_spawn.name": "Wolves on the Prowl",
+  "power.shape-shifter-curse.form_sika_deer_3_predator_spawn.description": "While there are no predators within 32 blocks, the chance of an ambush by one or two wild wolves or jackals rises faster than in the previous phase. It resets to zero as soon as a predator is in range.",
+  "power.shape-shifter-curse.form_sika_deer_ranged_inaccuracy.name": "Horizontal Pupils",
+  "power.shape-shifter-curse.form_sika_deer_ranged_inaccuracy.description": "Your ranged shots spread farther and are less accurate.",
+  "power.shape-shifter-curse.form_sika_deer_regeneration.name": "Deer Vitality",
+  "power.shape-shifter-curse.form_sika_deer_regeneration.description": "You recover 1 health point (half a heart) every 5 seconds.",
+  "power.shape-shifter-curse.form_sika_deer_sound_key.name": "Deer Call",
+  "power.shape-shifter-curse.form_sika_deer_sound_key.description": "Press Make Sound to call out. With random form sounds enabled, you also call out occasionally on your own.",
+  "subtitles.shape-shifter-curse.sika_deer_sound": "Sika deer calls",
+  "subtitles.shape-shifter-curse.sika_deer_hurt": "Sika deer hurts",
+  "power.shape-shifter-curse.form_sika_deer_vegetarian_food_up_half.name": "A Taste for Greens",
+  "power.shape-shifter-curse.form_sika_deer_vegetarian_food_up_half.description": "Non-meat foods receive half the usual vegetarian food bonus."
 }

@@ -1,10 +1,10 @@
 package net.onixary.shapeShifterCurseFabric.player_form.forms;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.onixary.shapeShifterCurseFabric.player_form.NormalForm;
 
 public class Form_SikaDeer2 extends NormalForm {
-    public Form_SikaDeer2(ResourceLocation formID) {
+    public Form_SikaDeer2(Identifier formID) {
         super(formID);
     }
 

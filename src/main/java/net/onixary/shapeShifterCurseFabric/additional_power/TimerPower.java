@@ -13,7 +13,7 @@ import io.github.apace100.calio.data.SerializableDataTypes;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric;
@@ -23,7 +23,7 @@ import java.util.List;
 import java.util.function.Consumer;
 
 public class TimerPower extends Power {
-    public final @Nullable ResourceLocation timerID;
+    public final @Nullable Identifier timerID;
     public final int defaultTime;
     public final int timeAddPerTick;
     public final int maxTime;
@@ -32,7 +32,7 @@ public class TimerPower extends Power {
 
     public int time = 0;
 
-    public TimerPower(PowerType<?> type, LivingEntity entity, @Nullable ResourceLocation timerID, int defaultTime, int timeAddPerTick, int maxTime, @Nullable ConditionFactory<Entity>.Instance tickCondition, @Nullable ConditionFactory<Entity>.Instance resetCondition) {
+    public TimerPower(PowerType<?> type, LivingEntity entity, @Nullable Identifier timerID, int defaultTime, int timeAddPerTick, int maxTime, @Nullable ConditionFactory<Entity>.Instance tickCondition, @Nullable ConditionFactory<Entity>.Instance resetCondition) {
         super(type, entity);
         this.timerID = timerID;
         this.defaultTime = defaultTime;
@@ -78,20 +78,20 @@ public class TimerPower extends Power {
     }
 
     @Override
-    public Tag toTag(HolderLookup.Provider provider) {
+    public Tag toTag() {
         CompoundTag tag = new CompoundTag();
         tag.putInt("Time", time);
         return tag;
     }
 
     @Override
-    public void fromTag(Tag nbt, HolderLookup.Provider provider) {
+    public void fromTag(Tag nbt) {
         if (nbt instanceof CompoundTag) {
             this.time = ((CompoundTag) nbt).getInt("Time");
         }
     }
 
-    public static @Nullable TimerPower getTimerPower(LivingEntity entity, ResourceLocation timerID) {
+    public static @Nullable TimerPower getTimerPower(LivingEntity entity, Identifier timerID) {
         if (timerID == null) return null;
         List<TimerPower> powers = PowerHolderComponent.getPowers(entity, TimerPower.class);
         for (TimerPower p : powers) {
@@ -100,7 +100,7 @@ public class TimerPower extends Power {
         return null;
     }
 
-    public static int getTime(LivingEntity entity, ResourceLocation timerID) {
+    public static int getTime(LivingEntity entity, Identifier timerID) {
         TimerPower p = getTimerPower(entity, timerID);
         return p == null ? -1 : p.getTime();
     }

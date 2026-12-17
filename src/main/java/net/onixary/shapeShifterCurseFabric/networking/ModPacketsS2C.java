@@ -4,16 +4,21 @@ import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
+import net.minecraft.client.gui.screens.ConfirmScreen;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric;
 import net.onixary.shapeShifterCurseFabric.additional_power.BatBlockAttachPower;
 import net.onixary.shapeShifterCurseFabric.additional_power.VirtualTotemPower;
@@ -27,13 +32,14 @@ import net.onixary.shapeShifterCurseFabric.player_animation.v3.IPlayerAnimContro
 import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
 import net.onixary.shapeShifterCurseFabric.player_form.skin.FormColorSetting;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.TransformManager;
+import net.onixary.shapeShifterCurseFabric.screen_effect.EntityMarkers;
+import net.onixary.shapeShifterCurseFabric.screen_effect.WorldDepthPulse;
 import net.onixary.shapeShifterCurseFabric.screen_effect.TransformOverlay;
 import net.onixary.shapeShifterCurseFabric.util.FormColorData;
 import net.onixary.shapeShifterCurseFabric.util.FormTextureUtils;
 import net.onixary.shapeShifterCurseFabric.util.Interface.IJumpController;
 import net.onixary.shapeShifterCurseFabric.util.Interface.IMoveController;
-import net.onixary.shapeShifterCurseFabric.util.PatronUtils;
-import net.onixary.shapeShifterCurseFabric.util.SuperUserUtils;
+// import net.onixary.shapeShifterCurseFabric.util.SuperUserUtils;
 import net.onixary.shapeShifterCurseFabric.util.util.cost.ICost;
 import org.jetbrains.annotations.Nullable;
 
@@ -52,6 +58,31 @@ public class ModPacketsS2C {
 
     public static void register() {
         ModPacketsS2CServer.registerServerS2C();
+        ClientPlayNetworking.registerGlobalReceiver(BytePayload.id(START_WORLD_DEPTH_PULSE), (BytePayload payload, ClientPlayNetworking.Context ctx) -> {
+            Identifier shader = payload.data().readIdentifier();
+            Vec3 origin = new Vec3(payload.data().readDouble(), payload.data().readDouble(), payload.data().readDouble());
+            int ticks = payload.data().readVarInt();
+            float range = payload.data().readFloat();
+            ctx.client().execute(() -> {
+                if (ctx.player() instanceof LocalPlayer player && ctx.client().getConnection() == player.connection)
+                    WorldDepthPulse.startAt(origin, shader, ticks, range);
+            });
+        });
+        ClientPlayNetworking.registerGlobalReceiver(BytePayload.id(SHOW_TARGET_ENTITY_MARKER), (BytePayload payload, ClientPlayNetworking.Context ctx) -> {
+            UUID target = payload.data().readUUID();
+            int mask = payload.data().readUnsignedShort(), ticks = payload.data().readVarInt();
+            ctx.client().execute(() -> {
+                if (ctx.player() instanceof LocalPlayer player && ctx.client().getConnection() == player.connection)
+                    EntityMarkers.showTarget(ctx.client().level, target, mask, ticks);
+            });
+        });
+        ClientPlayNetworking.registerGlobalReceiver(BytePayload.id(SHOW_ENTITY_MARKER), (BytePayload payload, ClientPlayNetworking.Context ctx) -> {
+            int slot = payload.data().readVarInt(), ticks = payload.data().readVarInt();
+            ctx.client().execute(() -> {
+                if (ctx.player() instanceof LocalPlayer player && ctx.client().getConnection() == player.connection)
+                    EntityMarkers.show(ctx.client().level, slot, ticks);
+            });
+        });
         ClientPlayNetworking.registerGlobalReceiver(BytePayload.id(ModPackets.SYNC_CURSED_MOON_DATA), ModPacketsS2C::receiveCursedMoonData);
         ClientPlayNetworking.registerGlobalReceiver(BytePayload.id(ModPackets.SYNC_FORM_CHANGE), ModPacketsS2C::receiveFormChange);
         ClientPlayNetworking.registerGlobalReceiver(BytePayload.id(ModPackets.SYNC_TRANSFORM_STATE), ModPacketsS2C::receiveTransformState);
@@ -64,16 +95,14 @@ public class ModPacketsS2C {
         ClientPlayNetworking.registerGlobalReceiver(BytePayload.id(ModPackets.LOGIN_PACKET), ModPacketsS2C::onPlayerConnectServer);
         ClientPlayNetworking.registerGlobalReceiver(BytePayload.id(ModPackets.ACTIVE_VIRTUAL_TOTEM), ModPacketsS2C::receiveActiveVirtualTotem);
         ClientPlayNetworking.registerGlobalReceiver(BytePayload.id(ModPackets.UPDATE_POWER_ANIM_DATA_TO_CLIENT), ModPacketsS2C::receivePowerAnimationData);
-        ClientPlayNetworking.registerGlobalReceiver(BytePayload.id(ModPackets.OLD_UPDATE_PATRON_LEVEL), ModPacketsS2C::receiveOldUpdatePatronLevel);
-        ClientPlayNetworking.registerGlobalReceiver(BytePayload.id(ModPackets.OLD_OPEN_PATRON_FORM_SELECT_MENU), ModPacketsS2C::receiveOldOpenPatronFormSelectMenu);
+//        ClientPlayNetworking.registerGlobalReceiver(BytePayload.id(ModPackets.OLD_UPDATE_PATRON_LEVEL), ModPacketsS2C::receiveOldUpdatePatronLevel);
+//        ClientPlayNetworking.registerGlobalReceiver(BytePayload.id(ModPackets.OLD_OPEN_PATRON_FORM_SELECT_MENU), ModPacketsS2C::receiveOldOpenPatronFormSelectMenu);
         ClientPlayNetworking.registerGlobalReceiver(BytePayload.id(ModPackets.OPEN_FORM_SELECT_MENU), ModPacketsS2C::receiveOpenFormSelectMenu);
         ClientPlayNetworking.registerGlobalReceiver(BytePayload.id(ModPackets.SET_NO_JUMP_TICK), ModPacketsS2C::receiveSetNoJumpTick);
         ClientPlayNetworking.registerGlobalReceiver(BytePayload.id(ModPackets.SET_NO_MOVE_TICK), ModPacketsS2C::receiveSetNoMoveTick);
         ClientPlayNetworking.registerGlobalReceiver(BytePayload.id(ModPackets.OPEN_FORM_COLOR_SELECT_MENU), ModPacketsS2C::receiveOpenFCSMenu);
         ClientPlayNetworking.registerGlobalReceiver(BytePayload.id(ModPackets.MODIFY_FCD_DATA), ModPacketsS2C::receiveModifyFCDData);
-//        ClientPlayNetworking.registerGlobalReceiver(BytePayload.id(ModPackets.REQUEST_PATRON_AUTH_FILE), ModPacketsS2C::receiveRequestPatronAuthFile);
-//        ClientPlayNetworking.registerGlobalReceiver(BytePayload.id(ModPackets.MELT_AUTH_SUB_KEY), ModPacketsS2C::receiveNewSubKey);
-        ClientPlayNetworking.registerGlobalReceiver(BytePayload.id(ModPackets.SET_SUPER_USER_LEVEL), ModPacketsS2C::receiveSetSuperUserLevel);
+//        ClientPlayNetworking.registerGlobalReceiver(BytePayload.id(ModPackets.SET_SUPER_USER_LEVEL), ModPacketsS2C::receiveSetSuperUserLevel);
         ClientPlayNetworking.registerGlobalReceiver(BytePayload.id(ModPackets.SYNC_PERK_AVAILABILITY), ModPacketsS2C::receivePerkAvailability);
         ClientPlayNetworking.registerGlobalReceiver(BytePayload.id(ModPackets.SYNC_PERK_DATA), ModPacketsS2C::receivePerkData);
         ClientPlayNetworking.registerGlobalReceiver(BytePayload.id(ModPackets.OPEN_FORM_UPGRADE_MENU), ModPacketsS2C::receiveOpenFormUpgradeMenu);
@@ -373,23 +402,23 @@ public class ModPacketsS2C {
         ClientPlayNetworking.send(new BytePayload(BytePayload.id(REQUEST_POWER_ANIM_DATA),  buf));
     }
 
-    public static void receiveOldUpdatePatronLevel(BytePayload payload, ClientPlayNetworking.Context ctx) {
-        int PairCount = payload.data().readInt();
-        HashMap<UUID, Integer> map = new HashMap<>();
-        for (int i = 0; i < PairCount; i++) {
-            UUID uuid = payload.data().readUUID();
-            int level = payload.data().readInt();
-            map.put(uuid, level);
-        }
-        ctx.client().execute(() -> PatronUtils.ApplyPatronLevel(map));
-    }
-
-    public static void receiveOldOpenPatronFormSelectMenu(BytePayload payload, ClientPlayNetworking.Context ctx) {
-        ctx.client().execute(() -> {
-            Screen screen = new OldPatronFormSelectScreen(Component.literal("PatronFromSelectScreen"), ctx.player());
-            ctx.client().setScreen(screen);
-        });
-    }
+//    public static void receiveOldUpdatePatronLevel(BytePayload payload, ClientPlayNetworking.Context ctx) {
+//        int PairCount = payload.data().readInt();
+//        HashMap<UUID, Integer> map = new HashMap<>();
+//        for (int i = 0; i < PairCount; i++) {
+//            UUID uuid = payload.data().readUUID();
+//            int level = payload.data().readInt();
+//            map.put(uuid, level);
+//        }
+//        ctx.client().execute(() -> PatronUtils.ApplyPatronLevel(map));
+//    }
+//
+//    public static void receiveOldOpenPatronFormSelectMenu(BytePayload payload, ClientPlayNetworking.Context ctx) {
+//        ctx.client().execute(() -> {
+//            Screen screen = new OldPatronFormSelectScreen(Component.literal("PatronFromSelectScreen"), ctx.player());
+//            ctx.client().setScreen(screen);
+//        });
+//    }
 
     public static void receiveOpenFormSelectMenu(BytePayload payload, ClientPlayNetworking.Context ctx) {
         String targetName = payload.data().readUtf();
@@ -400,11 +429,11 @@ public class ModPacketsS2C {
         });
     }
 
-    public static void sendOldSetPatronForm(Identifier formID) {
-        FriendlyByteBuf buf = PacketByteBufs.create();
-        buf.writeIdentifier(formID);
-        ClientPlayNetworking.send(new BytePayload(BytePayload.id(OLD_SET_PATRON_FORM), buf));
-    }
+//    public static void sendOldSetPatronForm(Identifier formID) {
+//        FriendlyByteBuf buf = PacketByteBufs.create();
+//        buf.writeIdentifier(formID);
+//        ClientPlayNetworking.send(new BytePayload(BytePayload.id(OLD_SET_PATRON_FORM), buf));
+//    }
 
     public static void sendSetForm(Identifier formID, UUID target, boolean immediate) {
         FriendlyByteBuf buf = PacketByteBufs.create();
@@ -579,37 +608,12 @@ public class ModPacketsS2C {
         }
     }
 
-/*
-    public static void sendPatronAuthFile(@Nullable AuthFile authFile) {
-        if (authFile == null) {
-            return;
-        }
-        FriendlyByteBuf buf = PacketByteBufs.create();
-        buf.writeByteArray(authFile.getRaw());
-        ClientPlayNetworking.send(new BytePayload(BytePayload.id(ModPackets.UPLOAD_PATRON_AUTH_FILE), buf));
-    }
-
-    private static void receiveRequestPatronAuthFile(BytePayload payload, ClientPlayNetworking.Context ctx) {
-        UUID playerID = payload.data().readUUID();
-        boolean forceReReadFile = payload.data().readBoolean();
-        ctx.client().execute(() -> {
-            ShapeShifterCurseFabricClient.onRequestAuthFile();
-            AuthClient.requestAuthFile(playerID, forceReReadFile);
-        });
-    }
-
-    private static void receiveNewSubKey(BytePayload payload, ClientPlayNetworking.Context ctx) {
-        // PacketByteBuf keyBuf = new PacketByteBuf(Unpooled.wrappedBuffer(buf.readByteArray()));
-        // client.execute(() -> {
-        //     AuthClient.loadServerKey(keyBuf);
-        // });
-    }
-*/
-
-    private static void receiveSetSuperUserLevel(BytePayload payload, ClientPlayNetworking.Context ctx) {
-        int level = payload.data().readInt();
-        ctx.client().execute(() -> SuperUserUtils.setClientSULevel(level));
-    }
+//    private static void receiveSetSuperUserLevel(BytePayload payload, ClientPlayNetworking.Context ctx) {
+//        int level = payload.data().readInt();
+//        ctx.client().execute(() -> {
+//            SuperUserUtils.setClientSULevel(level);
+//        });
+//    }
 
     public static void sendAddPerk(Identifier perkTreeID, Identifier perkID) {
         if (perkTreeID == null || perkID == null) {

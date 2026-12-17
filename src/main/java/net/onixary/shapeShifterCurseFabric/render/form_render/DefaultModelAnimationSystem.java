@@ -51,6 +51,7 @@ public class DefaultModelAnimationSystem implements IModelAnimationSystem, IModi
 
     public String leftArmGeoBoneID = "bipedLeftArm";
     public String rightArmGeoBoneID = "bipedRightArm";
+    private @Nullable Map<GeoBone, GeoBone> firstPersonBindPoses;
 
     // 动画由动画库处理 没法重映射
     public String RM_HeadGeoBoneID = "bipedHead";
@@ -383,7 +384,8 @@ public class DefaultModelAnimationSystem implements IModelAnimationSystem, IModi
     },
     "first_person_render": {
       "left_arm": "bipedLeftArm",
-      "right_arm": "bipedRightArm"
+      "right_arm": "bipedRightArm",
+      "use_bind_pose": false
     },
     "model_part_map": {
       "head": "bipedHead",
@@ -430,6 +432,7 @@ public class DefaultModelAnimationSystem implements IModelAnimationSystem, IModi
     @Override
     public void loadConfig(@Nullable JsonObject json) {
         this.extraPartsMap.clear();
+        this.firstPersonBindPoses = null;
         if (json == null) {
             return;
         }
@@ -444,6 +447,9 @@ public class DefaultModelAnimationSystem implements IModelAnimationSystem, IModi
         this.rightArmGeoBoneID = "bipedRightArm";
         if (json.has("first_person_render")) {
             JsonObject firstPersonRender = json.getAsJsonObject("first_person_render");
+            if (GsonHelper.getAsBoolean(firstPersonRender, "use_bind_pose", false)) {
+                this.firstPersonBindPoses = new IdentityHashMap<>();
+            }
             if (firstPersonRender.has("left_arm")) {
                 this.leftArmGeoBoneID = firstPersonRender.get("left_arm").getAsString();
             }
@@ -842,14 +848,43 @@ public class DefaultModelAnimationSystem implements IModelAnimationSystem, IModi
         PlayerModel playerModel = (PlayerModel) renderer.getModel();
         boolean IsRenderRight = arm.equals(playerModel.rightArm);
         String GeoBoneName = IsRenderRight ? this.rightArmGeoBoneID : this.leftArmGeoBoneID;
-        geoBone = model.getCachedGeoBone(GeoBoneName);
+        Optional<GeoBone> OptionalGeoBone = model.getBone(GeoBoneName);
+        if (OptionalGeoBone.isEmpty()) {
+            // 有时AzureLib 未能及时注册 GeoBone 因此需要手动注册
+            if (model.getAnimationProcessor().getRegisteredBones().isEmpty()) {
+                ShapeShifterCurseFabric.LOGGER.info("GeoBone 未注册, 尝试重新注册模型");
+                BakedGeoModel bakedGeoModel = model.getBakedModel(model.getModelResource(formRenderer.realAnimatable));
+                model.getAnimationProcessor().setActiveModel(bakedGeoModel);
+                if (firstPersonBindPoses != null) return model.getBone(GeoBoneName).orElse(null);
+            }
+            return null;
+        }
+        geoBone = OptionalGeoBone.get();
         return geoBone;
     }
 
+    // 只复制骨骼层级，共用几何数据。原版挥手由外层矩阵驱动，不读写第三人称的动画姿态。
+    private static GeoBone copyBindPose(GeoBone source, @Nullable GeoBone parent) {
+        GeoBone bone = new GeoBone(parent, source.getName(), source.getMirror(), source.getInflate(),
+                source.shouldNeverRender(), source.getReset());
+        var pose = source.getInitialSnapshot();
+        bone.updatePivot(source.getPivotX(), source.getPivotY(), source.getPivotZ());
+        bone.updatePosition(pose.getOffsetX(), pose.getOffsetY(), pose.getOffsetZ());
+        bone.updateRotation(pose.getRotX(), pose.getRotY(), pose.getRotZ());
+        bone.updateScale(pose.getScaleX(), pose.getScaleY(), pose.getScaleZ());
+        bone.getCubes().addAll(source.getCubes());
+        for (GeoBone child : source.getChildBones()) {
+            bone.getChildBones().add(copyBindPose(child, bone));
+        }
+        return bone;
+    }
+
     @Override
-    public @Nullable GeoBone processAnimationFirstPerson(@Nullable GeoBone geoBone, FormRenderer formRenderer, FormModel model, AvatarRenderer renderer, Player player, ModelPart arm, ModelPart sleeve) {
-        PlayerModel playerModel = (PlayerModel) renderer.getModel();
-        boolean IsRenderRight = arm.equals(playerModel.rightArm);
+    public @Nullable GeoBone processAnimationFirstPerson(@Nullable GeoBone geoBone, FormRenderer formRenderer, FormModel model, PlayerRenderer renderer, Player player, ModelPart arm, ModelPart sleeve) {
+        if (firstPersonBindPoses != null) {
+            return geoBone == null ? null : firstPersonBindPoses.computeIfAbsent(geoBone, root -> copyBindPose(root, null));
+        }
+        boolean IsRenderRight = arm.equals(renderer.getModel().rightArm);
         String GeoBoneName = IsRenderRight ? this.rightArmGeoBoneID : this.leftArmGeoBoneID;
         model.resetBone(GeoBoneName);
         model.translatePositionForBone(GeoBoneName, FormRenderUtils.getPartPosition(arm));

@@ -11,6 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.concurrent.atomic.AtomicInteger;
 
+/*
 @Mixin(AbstractChanneledNetworkAddon.class)
 public class AbstractChanneledNetworkAddonMixin {
     @Inject(method = "handle", at = @At("HEAD"))
@@ -18,3 +19,4 @@ public class AbstractChanneledNetworkAddonMixin {
         NetWorkTest.packetCounter.computeIfAbsent(Identifier.parse(payload.toString()), k -> new AtomicInteger(0)).incrementAndGet();
     }
 }
+*/

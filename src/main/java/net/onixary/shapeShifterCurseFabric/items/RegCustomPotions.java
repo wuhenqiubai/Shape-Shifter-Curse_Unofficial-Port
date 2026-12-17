@@ -34,8 +34,8 @@ public class RegCustomPotions {
             Registry.register(BuiltInRegistries.POTION, ResourceKey.create(Registries.POTION, Identifier.fromNamespaceAndPath(MOD_ID, "to_anubis_wolf_0_potion")), new Potion("to_anubis_wolf_0_potion", new MobEffectInstance(BuiltInRegistries.MOB_EFFECT.wrapAsHolder(TO_ANUBIS_WOLF_0_POTION), 3600)));
     public static final Potion SPIDER_FORM_POTION =
             Registry.register(BuiltInRegistries.POTION, ResourceKey.create(Registries.POTION, Identifier.fromNamespaceAndPath(MOD_ID, "to_spider_0_potion")), new Potion("to_spider_0_potion", new MobEffectInstance(BuiltInRegistries.MOB_EFFECT.wrapAsHolder(TO_SPIDER_0_POTION), 3600)));
-//    public static final Potion SIKA_DEER_FORM_POTION =
-//            Registry.register(BuiltInRegistries.POTION, ResourceKey.create(Registries.POTION, ResourceLocation.fromNamespaceAndPath(MOD_ID, "to_sika_deer_0_potion")), new Potion(new MobEffectInstance(BuiltInRegistries.MOB_EFFECT.wrapAsHolder(TO_SIKA_DEER_0_POTION), 3600)));
+    public static final Potion SIKA_DEER_FORM_POTION =
+            Registry.register(BuiltInRegistries.POTION, ResourceKey.create(Registries.POTION, Identifier.fromNamespaceAndPath(MOD_ID, "to_sika_deer_0_potion")), new Potion("to_sika_deer_0_potion", new MobEffectInstance(BuiltInRegistries.MOB_EFFECT.wrapAsHolder(TO_SIKA_DEER_0_POTION), 3600)));
 
     public static final Potion ALLEY_FORM_POTION =
             Registry.register(BuiltInRegistries.POTION, ResourceKey.create(Registries.POTION, Identifier.fromNamespaceAndPath(MOD_ID, "to_allay_sp_potion")), new Potion("to_allay_sp_potion", new MobEffectInstance(BuiltInRegistries.MOB_EFFECT.wrapAsHolder(TO_ALLAY_SP_POTION), 3600)));
@@ -76,6 +76,7 @@ public class RegCustomPotions {
         BrewingRecipeUtils.registerPotionRecipe(createPotionRecipeJson(MOONDUST_POTION, Items.POINTED_DRIPSTONE, BAT_FORM_POTION));
         BrewingRecipeUtils.registerPotionRecipe(createPotionRecipeJson(MOONDUST_POTION, Items.BIG_DRIPLEAF, AXOLOTL_FORM_POTION));
         BrewingRecipeUtils.registerPotionRecipe(createPotionRecipeJson(MOONDUST_POTION, Items.CHICKEN, OCELOT_FORM_POTION));
+        BrewingRecipeUtils.registerPotionRecipe(createPotionRecipeJson(MOONDUST_POTION, Items.SHORT_GRASS, SIKA_DEER_FORM_POTION));
         // familiar fox只能通过女巫发射或掉落的溅射药水给与，没有配方
         // The familiar fox can only be obtained via splash potions thrown or drop by witches, no recipe available
         BrewingRecipeUtils.registerPotionRecipe(createPotionRecipeJson(MOONDUST_POTION, RegCustomItem.ECTOPLASM_RAG, ANUBIS_WOLF_FORM_POTION));

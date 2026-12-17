@@ -7,7 +7,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Tuple;
-import net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric;
 import net.onixary.shapeShifterCurseFabric.util.UIPositionUtils;
 
 import static net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric.MOD_ID;
@@ -27,14 +26,7 @@ public class FamiliarFoxManaBar implements IManaRender{
     @Override
     public void render(GuiGraphics context, float tickDelta) {
         if (!mc.options.hideGui) {
-            // int width = mc.getWindow().getScaledWidth();
-            // int height = mc.getWindow().getScaledHeight();
-            // //float x = (float) width / 2 + 11;
-            // float x = (float)width / 2 + 100;
-            // // 39 is the height of the health bar
-            // float y = height - 39;
-            // y += 22;
-            Tuple<Integer, Integer> pos = UIPositionUtils.getCorrectPosition(ShapeShifterCurseFabric.clientConfig.manaBarPosType, ShapeShifterCurseFabric.clientConfig.manaBarPosOffsetX, ShapeShifterCurseFabric.clientConfig.manaBarPosOffsetY);
+            Tuple<Integer, Integer> pos = UIPositionUtils.getManaBarPosition();
             this.renderBar(context, tickDelta, pos.getA(), pos.getB());
         }
     }

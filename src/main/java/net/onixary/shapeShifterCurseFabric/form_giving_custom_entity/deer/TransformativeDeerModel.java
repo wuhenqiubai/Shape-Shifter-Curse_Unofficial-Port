@@ -1,25 +1,25 @@
 package net.onixary.shapeShifterCurseFabric.form_giving_custom_entity.deer;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import software.bernie.geckolib.model.GeoModel;
 
 public class TransformativeDeerModel extends GeoModel<TransformativeDeerEntity> {
-    public static final ResourceLocation MODEL = ResourceLocation.fromNamespaceAndPath("shape-shifter-curse", "geo/entity/test_tmob.geo.json");
-    public static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(("shape-shifter-curse"), "textures/entity/mob/test_tmob.png");
-    public static final ResourceLocation ANIMATION = ResourceLocation.fromNamespaceAndPath(("shape-shifter-curse"), "animations/test_tmob.json");
+    public static final Identifier MODEL = Identifier.fromNamespaceAndPath("shape-shifter-curse", "geo/entity/sika_deer_spirit.geo.json");
+    public static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(("shape-shifter-curse"), "textures/entity/mob/sika_deer_spirit.png");
+    public static final Identifier ANIMATION = Identifier.fromNamespaceAndPath(("shape-shifter-curse"), "animations/sika_deer_spirit.animation.json");
 
     @Override
-    public ResourceLocation getModelResource(TransformativeDeerEntity animatable) {
+    public Identifier getModelResource(TransformativeDeerEntity animatable) {
         return MODEL;
     }
 
     @Override
-    public ResourceLocation getTextureResource(TransformativeDeerEntity animatable) {
+    public Identifier getTextureResource(TransformativeDeerEntity animatable) {
         return TEXTURE;
     }
 
     @Override
-    public ResourceLocation getAnimationResource(TransformativeDeerEntity animatable) {
+    public Identifier getAnimationResource(TransformativeDeerEntity animatable) {
         return ANIMATION;
     }
 }

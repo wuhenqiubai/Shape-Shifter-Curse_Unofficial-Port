@@ -17,7 +17,6 @@ import net.onixary.shapeShifterCurseFabric.items.armors.MorphScaleArmor;
 import net.onixary.shapeShifterCurseFabric.items.armors.NetheriteMorphScaleArmor;
 import net.onixary.shapeShifterCurseFabric.items.tools.*;
 import net.onixary.shapeShifterCurseFabric.items.trinkets.*;
-import net.onixary.shapeShifterCurseFabric.util.PatronUtils;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -66,6 +65,9 @@ public class RegCustomItem {
     public static final Item AMULET_BRACELET = register("amulet_bracelet", AmuletBraceletTrinket::new);
     public static final Item ATTACH_HOOK = register("attach_hook", AttachHookTrinket::new);
     public static final Item CHARM_OF_HOLLOW_FANG = register("charm_of_hollow_fang", CharmOfHollowFangTrinket::new);
+    public static final Item FRAGRANT_KNOT = register("fragrant_knot", CharmOfHollowFangTrinket::new);
+    public static final Item GLOW_ANTLER_PENDANT = register("glow_antler_pendant", CharmOfHollowFangTrinket::new);
+    public static final Item THORN_ANTLER_RING = register("thorn_antler_ring", CharmOfHollowFangTrinket::new);
     public static final Item CHARM_OF_NIGHT_CRYSTAL = register("charm_of_night_crystal", CharmOfNightCrystalTrinket::new);
     public static final Item CHARM_OF_REVERSE_THERMOMETER = register("charm_of_reverse_thermometer", CharmOfReverseThermometerTrinket::new);
     public static final Item COLLAR_OF_TENSION = register("collar_of_tension", CollarOfTensionTrinket::new);
@@ -104,7 +106,7 @@ public class RegCustomItem {
     // 减少非蜘蛛玩家食用的中毒量，做到实在没东西吃的时候也能硬着头皮吃的感觉
     public static final Item SPIDER_FLUID_COCOON = register("spider_fluid_cocoon", SpiderFluidCocoon::new);
 
-    public static final Item PATRON_FORM_ITEM = register("patron_form_item", PatronFormItem::new);
+//    public static final Item PATRON_FORM_ITEM = register("patron_form_item", PatronFormItem::new);
     public static final Item SELECT_FORM_ITEM = register("select_form_item", SelectFormItem::new);
 
     public static final Item CUSTOM_TRINKET = register("custom_trinket", CustomTrinket::new);
@@ -135,7 +137,7 @@ public class RegCustomItem {
                 entries.accept(UNTREATED_MOONDUST);
                 entries.accept(MOONDUST_MATRIX);
                 entries.accept(MORPHSCALE_CORE);
-                entries.accept(SUPER_MORPHSCALE_CORE);
+                // entries.accept(SUPER_MORPHSCALE_CORE);
                 entries.accept(INHIBITOR);
                 entries.accept(POWERFUL_INHIBITOR);
                 entries.accept(CREATIVE_INHIBITOR);
@@ -156,6 +158,9 @@ public class RegCustomItem {
                 entries.accept(ATTACH_HOOK);
                 entries.accept(BOTTLED_SNOWFALL);
                 entries.accept(CHARM_OF_HOLLOW_FANG);
+                entries.accept(FRAGRANT_KNOT);
+                entries.accept(GLOW_ANTLER_PENDANT);
+                entries.accept(THORN_ANTLER_RING);
                 entries.accept(CHARM_OF_NIGHT_CRYSTAL);
                 entries.accept(CHARM_OF_REVERSE_THERMOMETER);
                 entries.accept(COLLAR_OF_TENSION);
@@ -217,15 +222,15 @@ public class RegCustomItem {
                         RegCustomPotions.SNOW_FOX_FORM_POTION,
                         RegCustomPotions.ANUBIS_WOLF_FORM_POTION,
                         RegCustomPotions.SPIDER_FORM_POTION,
-                        // RegCustomPotions.SIKA_DEER_FORM_POTION,
+                        RegCustomPotions.SIKA_DEER_FORM_POTION,
                         RegCustomPotions.ALLEY_FORM_POTION,
                         RegCustomPotions.FERAL_CAT_FORM_POTION,
                         RegCustomPotions.CUSTOM_STATUE_FORM_POTION,
                         RegCustomPotions.FEED_POTION
                 ));
-                if (PatronUtils.EnablePatronFeature) {
-                    entries.accept(PATRON_FORM_ITEM);
-                }
+                // if (PatronUtils.EnablePatronFeature) {
+                //     entries.accept(PATRON_FORM_ITEM);
+                // }
             })
             .build();
 
