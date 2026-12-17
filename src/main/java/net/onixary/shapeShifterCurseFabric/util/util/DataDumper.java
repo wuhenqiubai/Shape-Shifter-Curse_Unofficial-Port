@@ -29,6 +29,7 @@ import java.util.List;
 import java.util.Map;
 
 // 导出数据仅能在开发环境中导出
+/*
 public class DataDumper {
     public static boolean ENABLE_DUMPER = ShapeShifterCurseFabric.IsDevelopmentEnvironment();
 
@@ -119,3 +120,4 @@ public class DataDumper {
         return result;
     }
 }
+*/

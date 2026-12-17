@@ -248,7 +248,7 @@ public class ShapeShifterCurseFabric implements ModInitializer {
             // 获取主世界作为默认世界
             ServerLevel overworld = server.overworld();
             // 更新Patron状态
-            PatronUtils.OnServerLoad(server);
+            // PatronUtils.OnServerLoad(server);
             TransformManager.onServerInit();
             InstinctUtils.onServerInit();
             AccessoryUtils.onStartServer();
@@ -267,7 +267,7 @@ public class ShapeShifterCurseFabric implements ModInitializer {
                 FormUtils._loadForm(player, newForm, true);
             }
         }));
-        initLocalDataStorage();
+        // initLocalDataStorage();
 
         // Reg origins content
 
@@ -361,19 +361,19 @@ public class ShapeShifterCurseFabric implements ModInitializer {
         LOGGER.info("Shape Shifter Curse loaded, Channel: {}, Channel Version: {}, IsConnectorVersion: {}", SSCCustomDataReader.Channel, SSCCustomDataReader.ChannelVersion, IS_CONNECTOR_VERSION);
     }
 
-    private void initLocalDataStorage() {
-        if (!PatronUtils.EnablePatronFeature) {
-            return;
-        }
-        File dataFolder = MOD_LOCAL_DATA_STORAGE.toFile();
-        if (!dataFolder.isDirectory()) {
-            try {
-                Files.createDirectories(dataFolder.toPath());
-            } catch (IOException e) {
-                LOGGER.error("Failed to create local data storage folder", e);
-            }
-        }
-    }
+    // private void initLocalDataStorage() {
+    //     if (!PatronUtils.EnablePatronFeature) {
+    //         return;
+    //     }
+    //     File dataFolder = MOD_LOCAL_DATA_STORAGE.toFile();
+    //     if (!dataFolder.isDirectory()) {
+    //         try {
+    //             Files.createDirectories(dataFolder.toPath());
+    //         } catch (IOException e) {
+    //             LOGGER.error("Failed to create local data storage folder", e);
+    //         }
+    //     }
+    // }
 
     private void onPlayerEndSleeping(LivingEntity entity) {
         if (entity instanceof ServerPlayer player) {

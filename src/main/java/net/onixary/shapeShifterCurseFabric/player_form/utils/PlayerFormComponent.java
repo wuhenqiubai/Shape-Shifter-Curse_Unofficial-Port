@@ -26,6 +26,7 @@ public class PlayerFormComponent implements AutoSyncedComponent {
     public @Nullable ResourceLocation nowFormID = nowForm.getFormID();
     public @NotNull ResourceLocation fallbackFormID = RegPlayerForms.ORIGINAL_BEFORE_ENABLE.getFormID();
     public final List<IForm> formHistory = new ArrayList<>();
+    public boolean seenDeerResonance;
     // 诅咒之月逻辑
     public boolean isCursedMoonApplied = false;
     public boolean lastTransformByCure = false;  // 仅用于诅咒之月 进入和退出诅咒之月时会清空
@@ -84,6 +85,7 @@ public class PlayerFormComponent implements AutoSyncedComponent {
 
     @Override
     public void readFromNbt(CompoundTag tag, HolderLookup.Provider registryLookup) {
+        seenDeerResonance = tag.getBoolean("seenDeerResonance");
         freePerkForms.clear();
         for (Tag entry : tag.getList("free_perk_forms", Tag.TAG_STRING)) {
             ResourceLocation form = ResourceLocation.tryParse(entry.getAsString());
@@ -223,6 +225,7 @@ public class PlayerFormComponent implements AutoSyncedComponent {
             history.add(StringTag.valueOf(form.getFormID().toString()));
         }
         tag.put("formHistory", history);
+        tag.putBoolean("seenDeerResonance", seenDeerResonance);
         tag.putBoolean("isCursedMoonApplied", isCursedMoonApplied);
         tag.putBoolean("lastTransformByCure", lastTransformByCure);
         if (BeforeCursedMoonAppliedForm != null) {

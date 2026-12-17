@@ -7,8 +7,6 @@ public class ModPackets {
     public static final ResourceLocation SHOW_ENTITY_MARKER = ShapeShifterCurseFabric.identifier("show_entity_marker");
     public static final ResourceLocation SHOW_TARGET_ENTITY_MARKER = ShapeShifterCurseFabric.identifier("show_target_entity_marker");
     public static final ResourceLocation START_WORLD_DEPTH_PULSE = ShapeShifterCurseFabric.identifier("start_world_depth_pulse");
-    public static final ResourceLocation DEER_OFFER = ShapeShifterCurseFabric.identifier("deer_offer");
-    public static final ResourceLocation ACCEPT_DEER_OFFER = ShapeShifterCurseFabric.identifier("accept_deer_offer");
     public static final ResourceLocation CHANNEL = ResourceLocation.fromNamespaceAndPath(ShapeShifterCurseFabric.MOD_ID, "main");
 
     public static final ResourceLocation VALIDATE_START_BOOK_BUTTON = ResourceLocation.fromNamespaceAndPath(ShapeShifterCurseFabric.MOD_ID, "validate_start_book_button");
@@ -50,9 +48,9 @@ public class ModPackets {
     public static final ResourceLocation ACTIVE_VIRTUAL_TOTEM = ResourceLocation.fromNamespaceAndPath(ShapeShifterCurseFabric.MOD_ID, "active_virtual_totem");
 
     // 老版
-    public static final ResourceLocation OLD_UPDATE_PATRON_LEVEL = ResourceLocation.fromNamespaceAndPath(ShapeShifterCurseFabric.MOD_ID, "old_update_patron_level");
-    public static final ResourceLocation OLD_OPEN_PATRON_FORM_SELECT_MENU = ResourceLocation.fromNamespaceAndPath(ShapeShifterCurseFabric.MOD_ID, "old_open_patron_form_select_menu");
-    public static final ResourceLocation OLD_SET_PATRON_FORM = ResourceLocation.fromNamespaceAndPath(ShapeShifterCurseFabric.MOD_ID, "old_set_patron_form");
+//    public static final ResourceLocation OLD_UPDATE_PATRON_LEVEL = ResourceLocation.fromNamespaceAndPath(ShapeShifterCurseFabric.MOD_ID, "old_update_patron_level");
+//    public static final ResourceLocation OLD_OPEN_PATRON_FORM_SELECT_MENU = ResourceLocation.fromNamespaceAndPath(ShapeShifterCurseFabric.MOD_ID, "old_open_patron_form_select_menu");
+//    public static final ResourceLocation OLD_SET_PATRON_FORM = ResourceLocation.fromNamespaceAndPath(ShapeShifterCurseFabric.MOD_ID, "old_set_patron_form");
 
     public static final ResourceLocation UPDATE_POWER_ANIM_DATA_TO_CLIENT = ResourceLocation.fromNamespaceAndPath(ShapeShifterCurseFabric.MOD_ID, "update_power_anim_data_to_client");
     public static final ResourceLocation UPDATE_POWER_ANIM_DATA_TO_SERVER = ResourceLocation.fromNamespaceAndPath(ShapeShifterCurseFabric.MOD_ID, "update_power_anim_data_to_server");

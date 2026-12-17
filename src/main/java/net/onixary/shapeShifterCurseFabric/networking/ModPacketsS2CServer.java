@@ -19,7 +19,6 @@ import net.onixary.shapeShifterCurseFabric.perk.RegPerks;
 import net.onixary.shapeShifterCurseFabric.player_form.DynamicForm;
 import net.onixary.shapeShifterCurseFabric.player_form.IForm;
 import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
-import net.onixary.shapeShifterCurseFabric.util.PatronUtils;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
@@ -204,24 +203,24 @@ public class ModPacketsS2CServer {
         }
     }
 
-    public static void updateOldPatronLevel(MinecraftServer server) {
-        HashMap<UUID, Integer> patronLevels = PatronUtils.PatronLevels;
-        int PairCount = patronLevels.size();
-        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            FriendlyByteBuf buf = PacketByteBufs.create();
-            buf.writeInt(PairCount);
-            for (Map.Entry<UUID, Integer> entry : patronLevels.entrySet()) {
-                buf.writeUUID(entry.getKey());
-                buf.writeInt(entry.getValue());
-            }
-            ServerPlayNetworking.send(player, new BytePayload(BytePayload.id(ModPackets.OLD_UPDATE_PATRON_LEVEL), buf));
-        }
-    }
+//    public static void updateOldPatronLevel(MinecraftServer server) {
+//        HashMap<UUID, Integer> patronLevels = PatronUtils.PatronLevels;
+//        int PairCount = patronLevels.size();
+//        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+//            FriendlyByteBuf buf = PacketByteBufs.create();
+//            buf.writeInt(PairCount);
+//            for (Map.Entry<UUID, Integer> entry : patronLevels.entrySet()) {
+//                buf.writeUUID(entry.getKey());
+//                buf.writeInt(entry.getValue());
+//            }
+//            ServerPlayNetworking.send(player, new BytePayload(BytePayload.id(ModPackets.OLD_UPDATE_PATRON_LEVEL), buf));
+//        }
+//    }
 
-    public static void OpenOldPatronFormSelectMenu(ServerPlayer player) {
-        FriendlyByteBuf buf = PacketByteBufs.create();
-        ServerPlayNetworking.send(player, new BytePayload(BytePayload.id(ModPackets.OLD_OPEN_PATRON_FORM_SELECT_MENU), buf));
-    }
+//    public static void OpenOldPatronFormSelectMenu(ServerPlayer player) {
+//        FriendlyByteBuf buf = PacketByteBufs.create();
+//        ServerPlayNetworking.send(player, new BytePayload(BytePayload.id(ModPackets.OLD_OPEN_PATRON_FORM_SELECT_MENU), buf));
+//    }
 
     public static void OpenFormSelectMenu(ServerPlayer player, Player target) {
         FriendlyByteBuf buf = PacketByteBufs.create();
@@ -316,17 +315,16 @@ public class ModPacketsS2CServer {
         ServerPlayNetworking.send(player, new BytePayload(BytePayload.id(ModPackets.MODIFY_FCD_DATA), buf));
     }
 
-    public static void sendSetSuperUserLevel(ServerPlayer player, int level) {
-        FriendlyByteBuf buf = PacketByteBufs.create();
-        buf.writeInt(level);
-        ServerPlayNetworking.send(player, new BytePayload(BytePayload.id(ModPackets.SET_SUPER_USER_LEVEL), buf));
-    }
+//    public static void sendSetSuperUserLevel(ServerPlayer player, int level) {
+//        FriendlyByteBuf buf = PacketByteBufs.create();
+//        buf.writeInt(level);
+//        ServerPlayNetworking.send(player, new BytePayload(BytePayload.id(ModPackets.SET_SUPER_USER_LEVEL), buf));
+//    }
 
     public static void registerServerS2C() {
         BytePayload.registerS2C(ModPackets.SHOW_ENTITY_MARKER);
         BytePayload.registerS2C(ModPackets.SHOW_TARGET_ENTITY_MARKER);
         BytePayload.registerS2C(ModPackets.START_WORLD_DEPTH_PULSE);
-        BytePayload.registerS2C(ModPackets.DEER_OFFER);
         BytePayload.registerS2C(ModPackets.SYNC_CURSED_MOON_DATA);
         BytePayload.registerS2C(ModPackets.SYNC_FORM_CHANGE);
         BytePayload.registerS2C(ModPackets.SYNC_TRANSFORM_STATE);
@@ -339,14 +337,11 @@ public class ModPacketsS2CServer {
         BytePayload.registerS2C(ModPackets.LOGIN_PACKET);
         BytePayload.registerS2C(ModPackets.ACTIVE_VIRTUAL_TOTEM);
         BytePayload.registerS2C(ModPackets.UPDATE_POWER_ANIM_DATA_TO_CLIENT);
-        BytePayload.registerS2C(ModPackets.OLD_UPDATE_PATRON_LEVEL);
-        BytePayload.registerS2C(ModPackets.OLD_OPEN_PATRON_FORM_SELECT_MENU);
         BytePayload.registerS2C(ModPackets.OPEN_FORM_SELECT_MENU);
         BytePayload.registerS2C(ModPackets.SET_NO_JUMP_TICK);
         BytePayload.registerS2C(ModPackets.SET_NO_MOVE_TICK);
         BytePayload.registerS2C(ModPackets.OPEN_FORM_COLOR_SELECT_MENU);
         BytePayload.registerS2C(ModPackets.MODIFY_FCD_DATA);
-        BytePayload.registerS2C(ModPackets.SET_SUPER_USER_LEVEL);
         BytePayload.registerS2C(ModPackets.SYNC_PERK_AVAILABILITY);
         BytePayload.registerS2C(ModPackets.SYNC_PERK_DATA);
         BytePayload.registerS2C(ModPackets.OPEN_FORM_UPGRADE_MENU);

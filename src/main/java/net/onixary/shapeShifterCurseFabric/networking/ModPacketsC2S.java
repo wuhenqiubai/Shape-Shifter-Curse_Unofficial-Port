@@ -24,10 +24,8 @@ import net.onixary.shapeShifterCurseFabric.player_form.skin.RegPlayerSkinCompone
 import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.TransformManager;
 import net.onixary.shapeShifterCurseFabric.util.FormTextureUtils;
+import org.jetbrains.annotations.Nullable;
 
-import net.minecraft.world.InteractionHand;
-import net.onixary.shapeShifterCurseFabric.form_giving_custom_entity.ITMob;
-import net.onixary.shapeShifterCurseFabric.form_giving_custom_entity.deer.TransformativeDeerEntity;
 import java.util.UUID;
 
 import static net.onixary.shapeShifterCurseFabric.networking.ModPackets.*;
@@ -52,22 +50,11 @@ public class ModPacketsC2S {
         BytePayload.registerC2S(REQUEST_PERK_AVAILABILITY);
         BytePayload.registerC2S(REQUEST_PERK_DATA);
         BytePayload.registerC2S(REQUEST_SET_SUB_FORM);
-        BytePayload.registerC2S(ACCEPT_DEER_OFFER);
     }
 
     public static void register() {
 	    registerClient();
 
-        ServerPlayNetworking.registerGlobalReceiver(
-                BytePayload.id(ACCEPT_DEER_OFFER), (payload, ctx) -> {
-            int id = payload.data().readVarInt();
-            InteractionHand hand = payload.data().readEnum(InteractionHand.class);
-            ctx.server().execute(() -> {
-                if (ctx.player().level().getEntity(id) instanceof TransformativeDeerEntity deer && deer.canOffer(ctx.player(), hand)) {
-                    ITMob.applyStatusByChance(deer.getStatusChance(), ctx.player(), deer.getStatusEffect());
-                }
-            });
-        });
         ServerPlayNetworking.registerGlobalReceiver(
                 BytePayload.id(ModPackets.VALIDATE_START_BOOK_BUTTON),
                 ModPacketsC2S::onPressStartBookButton);
@@ -127,10 +114,10 @@ public class ModPacketsC2S {
                 ModPacketsC2S::onUpdatePlayerCustomColor
         );
 
-        ServerPlayNetworking.registerGlobalReceiver(
-                BytePayload.id(OLD_SET_PATRON_FORM),
-                ModPacketsC2S::receiveSetPatronForm
-        );
+//        ServerPlayNetworking.registerGlobalReceiver(
+//                BytePayload.id(OLD_SET_PATRON_FORM),
+//                ModPacketsC2S::receiveSetPatronForm
+//        );
 
         ServerPlayNetworking.registerGlobalReceiver(
                 BytePayload.id(SET_FORM),
@@ -266,6 +253,7 @@ public class ModPacketsC2S {
         }
     }
 
+    /*
     private static void receiveSetPatronForm(BytePayload payload, ServerPlayNetworking.Context ctx) {
         FriendlyByteBuf buf = payload.data();
         ServerPlayer player = ctx.player();
@@ -274,6 +262,7 @@ public class ModPacketsC2S {
             TransformManager.forceTransform(player, form, false);
         }
     }
+     */
 
     private static void receiveAddPerk(BytePayload payload, ServerPlayNetworking.Context ctx) {
         ResourceLocation perkTreeId = payload.data().readResourceLocation();

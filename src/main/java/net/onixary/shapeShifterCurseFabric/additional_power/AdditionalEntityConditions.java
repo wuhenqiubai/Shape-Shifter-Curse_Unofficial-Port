@@ -122,9 +122,11 @@ public class AdditionalEntityConditions {
 
     private static boolean skyVisibleThroughLeaves(Entity entity, int maxHeight) {
         var world = entity.level();
-        if (world.canSeeSkyFromBelowWater(entity.blockPosition())) return true;
-
-        var pos = BlockPos.containing(entity.getEyePosition()).mutable();
+        var pos = BlockPos.ofFloored(entity.getEyePos()).mutableCopy();
+        // 浸没由 Power 单独判断。眼睛露出水面时，可能仍在水方块的顶部空隙内。
+        if (world.isSkyVisible(pos) || (world.getBlockState(pos).isOf(Blocks.WATER) && world.isSkyVisible(pos.up()))) {
+            return true;
+        }
         // A leaf below a roof or inside a cave must not count as open sky.
         if (!world.canSeeSkyFromBelowWater(pos.above(maxHeight + 1))) return false;
         boolean foundLeaves = false;

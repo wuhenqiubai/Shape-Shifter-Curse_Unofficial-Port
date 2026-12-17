@@ -1,5 +1,6 @@
 package net.onixary.shapeShifterCurseFabric.additional_power;
 
+import io.github.apace100.apoli.component.PowerHolderComponent;
 import io.github.apace100.apoli.data.ApoliDataTypes;
 import io.github.apace100.apoli.power.Power;
 import io.github.apace100.apoli.power.PowerType;
@@ -13,10 +14,25 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.phys.Vec3;
+import io.github.apace100.calio.data.SerializableDataTypes;
+import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
+import net.fabricmc.fabric.api.event.player.UseItemCallback;
+import net.minecraft.enchantment.ThornsEnchantment;
+import net.minecraft.entity.damage.DamageTypes;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.util.ActionResult;
+import net.minecraft.util.TypedActionResult;
 import net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric;
 
 public class VirtualShieldPower extends Power {
     private final ConditionFactory<Entity>.Instance activeShieldCondition;
+    private final boolean lockInteractions;
+    private final int thornsLevel;
+    private final ConditionFactory<Entity>.Instance thornsCondition;
     private final ActionFactory<Entity>.Instance takenDamageAction;
     private final ActionFactory<Entity>.Instance normalDamageAction;
     private final ActionFactory<Entity>.Instance shieldBreakAction;
@@ -24,9 +40,35 @@ public class VirtualShieldPower extends Power {
     public VirtualShieldPower(PowerType<?> type, LivingEntity entity, SerializableData.Instance data) {
         super(type, entity);
         this.activeShieldCondition = data.get("active_shield_condition");
+        this.lockInteractions = data.getBoolean("lock_interactions");
+        this.thornsLevel = data.getInt("thorns_level");
+        this.thornsCondition = data.get("thorns_condition");
         this.takenDamageAction = data.get("taken_damage_action");
         this.normalDamageAction = data.get("normal_damage_action");
         this.shieldBreakAction = data.get("shield_break_action");
+    }
+
+    private boolean isRaised() {
+        return activeShieldCondition == null || activeShieldCondition.test(entity);
+    }
+
+    public static boolean blocksInteractions(PlayerEntity player) {
+        return PowerHolderComponent.hasPower(player, VirtualShieldPower.class,
+                shield -> shield.lockInteractions && shield.isRaised());
+    }
+
+    private static ActionResult checkInteraction(PlayerEntity player) {
+        return blocksInteractions(player) ? ActionResult.FAIL : ActionResult.PASS;
+    }
+
+    static void registerInteractionChecks() {
+        AttackEntityCallback.EVENT.register((player, world, hand, target, hit) -> checkInteraction(player));
+        AttackBlockCallback.EVENT.register((player, world, hand, pos, side) -> checkInteraction(player));
+        PlayerBlockBreakEvents.BEFORE.register((world, player, pos, state, blockEntity) -> !blocksInteractions(player));
+        UseEntityCallback.EVENT.register((player, world, hand, target, hit) -> checkInteraction(player));
+        UseBlockCallback.EVENT.register((player, world, hand, hit) -> checkInteraction(player));
+        UseItemCallback.EVENT.register((player, world, hand) ->
+                new TypedActionResult<>(checkInteraction(player), player.getStackInHand(hand)));
     }
 
     public boolean blockDamage(DamageSource source) {
@@ -34,7 +76,7 @@ public class VirtualShieldPower extends Power {
         AbstractArrow persistentProjectileEntity;
         Entity attacker = source.getDirectEntity();
         boolean bl = attacker instanceof AbstractArrow && (persistentProjectileEntity = (AbstractArrow) attacker).getPierceLevel() > 0;
-	    if (!source.is(DamageTypeTags.BYPASSES_SHIELD) && (this.activeShieldCondition == null || this.activeShieldCondition.test(this.entity)) && !bl && (vec3d = source.getSourcePosition()) != null) {
+	    if (!source.is(DamageTypeTags.BYPASSES_SHIELD) && isRaised() && !bl && (vec3d = source.getSourcePosition()) != null) {
             Vec3 vec3d2 = this.entity.getViewVector(1.0f);
             Vec3 vec3d3 = vec3d.vectorTo(this.entity.position()).normalize();
             vec3d3 = new Vec3(vec3d3.x, 0.0, vec3d3.z);
@@ -57,11 +99,29 @@ public class VirtualShieldPower extends Power {
         return false;
     }
 
+    public int getThornsLevel() {
+        return thornsLevel > 0 && (thornsCondition == null || thornsCondition.test(entity)) ? thornsLevel : 0;
+    }
+
+    public static void applyThorns(LivingEntity defender, DamageSource source, int level) {
+        if (level <= 0 || defender.getWorld().isClient || source.isOf(DamageTypes.THORNS)) return;
+        // 远程攻击反伤射手而非弹射物。只复用荆棘判定，不消耗玩家身上其他附魔装备的耐久。
+        Entity attacker = source.getAttacker();
+        if (attacker == null || attacker == defender) return;
+        var random = defender.getRandom();
+        if (ThornsEnchantment.shouldDamageAttacker(level, random)) {
+            attacker.damage(defender.getDamageSources().thorns(defender), ThornsEnchantment.getDamageAmount(level, random));
+        }
+    }
+
     public static PowerFactory<?> createFactory() {
         return new PowerFactory<>(
                 ShapeShifterCurseFabric.identifier("virtual_shield"),
                 new SerializableData()
                         .add("active_shield_condition", ApoliDataTypes.ENTITY_CONDITION, null)
+                        .add("lock_interactions", SerializableDataTypes.BOOLEAN, false)
+                        .add("thorns_level", SerializableDataTypes.INT, 0)
+                        .add("thorns_condition", ApoliDataTypes.ENTITY_CONDITION, null)
                         .add("taken_damage_action", ApoliDataTypes.ENTITY_ACTION, null)
                         .add("normal_damage_action", ApoliDataTypes.ENTITY_ACTION, null)
                         .add("shield_break_action", ApoliDataTypes.ENTITY_ACTION, null),

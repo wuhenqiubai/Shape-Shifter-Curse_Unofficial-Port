@@ -25,7 +25,7 @@ public class RegPerks {
     public static final HashMap<ResourceLocation, PerkTree> PerkTreeRegistry = new HashMap<>();
     public static final HashMap<ResourceLocation, IPerkClient> PerkClientRegistry = new HashMap<>();
 
-    public static final SpriteMap _TEST_SpriteMap = new SpriteMap(ShapeShifterCurseFabric.identifier("textures/perk/test_textures.png"), 512, 512, 0, 0, 16, 16);
+    // public static final SpriteMap _TEST_SpriteMap = new SpriteMap(ShapeShifterCurseFabric.identifier("textures/perk/test_textures.png"), 512, 512, 0, 0, 16, 16);
     public static final SpriteMap PerkSpriteMap = new SpriteMap(ShapeShifterCurseFabric.identifier("textures/perk/textures.png"), 512, 512, 0, 0, 16, 16);
     public static final ISprite FALLBACK_PERK_ICON = PerkSpriteMap.bi(0, 0);
     public static final ResourceLocation EMPTY_PERK_TREE = registerPerkTree(new PerkTree(ShapeShifterCurseFabric.identifier("empty")));
@@ -426,15 +426,16 @@ public class RegPerks {
     // SSC Studio: begin perk registrations
     // 既然名字用的是默认值 就不要加进Build链了 测试Perk留个测试的ID 而且都在SSC的Class里 没必要在Field名里加SSC的ID
     // Field名前的P_/T_是用于IDEA快速填充的 防止填错导致找不到对应的Perk(比如把树的ID填到Perk的ID上)
-    public static final ResourceLocation P_PerkTestRoot = registerPerkCommon(new NormalPerk(ShapeShifterCurseFabric.identifier("_perk_test_root"))
-            .setIcon(FALLBACK_PERK_ICON).cost(new BaseCost(RegCostType.NO_COST, 0))
-            .addPower().removePower());
-    public static final ResourceLocation T_PerkTestTree = registerPerkTree(new PerkTree(ShapeShifterCurseFabric.identifier("_perk_test_tree"))
-            .addNode(P_PerkTestRoot, 0, 0)
-    );
+//    public static final ResourceLocation P_PerkTestRoot = registerPerkCommon(new NormalPerk(ShapeShifterCurseFabric.identifier("_perk_test_root"))
+//            .setIcon(FALLBACK_PERK_ICON).cost(new BaseCost(RegCostType.NO_COST, 0))
+//            .addPower().removePower());
+//    public static final ResourceLocation T_PerkTestTree = registerPerkTree(new PerkTree(ShapeShifterCurseFabric.identifier("_perk_test_tree"))
+//            .addNode(P_PerkTestRoot, 0, 0)
+//    );
     // SSC Studio: end perk registrations
     // Xu的PerkTree样例
     // 出问题直接注释掉 等我需要演示时再修
+    /*
     public static final ResourceLocation P_EXAMPLE_ROOT = registerPerkClientData(new VirtualPerk(ShapeShifterCurseFabric.identifier("_perk_example_root"), _TEST_SpriteMap.bi(0, 5)));
     public static final ResourceLocation P_EXAMPLE_MAGIC_0 = registerPerkCommon(new NormalPerk(ShapeShifterCurseFabric.identifier("_perk_example_magic_0"))
             .setIcon(_TEST_SpriteMap.bi(0, 1)).cost(new BaseCost(RegCostType.NO_COST, 0))
@@ -474,4 +475,5 @@ public class RegPerks {
             .addNode(P_EXAMPLE_MAGIC_ARROW_BOOST_2, 4, -80, new NormalDependent(P_EXAMPLE_MAGIC_ARROW_BOOST_1))
             .addNode(P_EXAMPLE_MAGIC_ARROW_THORN, 4, -60,new NormalDependent( P_EXAMPLE_MAGIC_ARMOR_2, P_EXAMPLE_MAGIC_ARROW_BOOST_1))
     );
+     */
 }

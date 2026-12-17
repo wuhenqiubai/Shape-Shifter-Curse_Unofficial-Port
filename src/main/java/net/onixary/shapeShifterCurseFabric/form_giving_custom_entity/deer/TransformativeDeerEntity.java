@@ -25,7 +25,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.onixary.shapeShifterCurseFabric.data.StaticParams;
 import net.onixary.shapeShifterCurseFabric.form_giving_custom_entity.ITMob;
+import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.PlayerFormComponent;
 import net.onixary.shapeShifterCurseFabric.status_effects.BaseTransformativeStatusEffect;
+import net.onixary.shapeShifterCurseFabric.status_effects.RegTStatusEffect;
 import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
@@ -44,11 +47,87 @@ import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder;
 import net.minecraft.network.FriendlyByteBuf;
 
-public class TransformativeDeerEntity extends Animal implements ITMob, GeoEntity {
+public class TransformativeDeerEntity extends AnimalEntity implements ITMob, GeoEntity {
+    private static final double RESONANCE_RANGE = 4.0;
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
 
     public TransformativeDeerEntity(EntityType<? extends Animal> entityType, Level world) {
         super(entityType, world);
+    }
+
+    @Override
+    public boolean isInvulnerable() {
+        // Vanilla combat targeting (including the warden) checks this flag.
+        return true;
+    }
+
+    @Override
+    public boolean isInvulnerableTo(DamageSource source) {
+        // LivingEntity uses damage for both /kill and void cleanup.
+        return !source.isOf(DamageTypes.GENERIC_KILL) && !source.isOf(DamageTypes.OUT_OF_WORLD);
+    }
+
+    @Override
+    public boolean isAttackable() {
+        return false;
+    }
+
+    @Override
+    public boolean canHit() {
+        // Skip both the crosshair attack ray and projectile collisions, not physical pushes.
+        return false;
+    }
+
+    @Override
+    public boolean canImmediatelyDespawn(double distanceSquared) {
+        // Opt back into MobEntity's distance rules for non-persistent spirits.
+        return true;
+    }
+
+    public static HitResult interactionTarget(Entity camera, Vec3d start, HitResult original, double reach) {
+        // Only right-click can pick a spirit, and only before the first block or other entity.
+        Vec3d end = original.getPos();
+        double limit = Math.min(reach * reach, start.squaredDistanceTo(end));
+        var hit = ProjectileUtil.raycast(camera, start, end, new Box(start, end).expand(1),
+                entity -> entity instanceof TransformativeDeerEntity && entity.isAlive(), limit);
+        return hit != null ? hit : original;
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (!isAlive()) return;
+        if (getWorld() instanceof ServerWorld world) {
+            for (var player : world.getPlayers()) {
+                if (!canResonate(player)) continue;
+                var forms = PlayerFormComponent.COMPONENT.get(player);
+                if (forms.seenDeerResonance) continue;
+                forms.seenDeerResonance = true;
+                player.sendMessage(Text.translatable("info.shape-shifter-curse.deer_resonance")
+                        .formatted(Formatting.LIGHT_PURPLE), false);
+            }
+            return;
+        }
+        if (isInvisible()) return;
+
+        // Drift just outside the coat so the opaque model doesn't hide the motes.
+        int phase = age + getId();
+        if (phase % 40 == 0) {
+            double angle = random.nextDouble() * Math.PI * 2;
+            double radius = getWidth() * (0.6 + random.nextDouble() * 0.3);
+            getWorld().addParticle(ParticleTypes.END_ROD,
+                    getX() + Math.cos(angle) * radius, getBodyY(0.4 + random.nextDouble() * 0.6),
+                    getZ() + Math.sin(angle) * radius, 0, 0.012 + random.nextDouble() * 0.01, 0);
+        }
+
+        if (phase % 25 == 12 && isOnGround() && !isTouchingWater()) {
+            double dx = getX() - prevX;
+            double dz = getZ() - prevZ;
+            if (dx * dx + dz * dz > 0.0004) {
+                getWorld().addParticle(ParticleTypes.END_ROD,
+                        getParticleX(0.5), getY() + 0.08, getParticleZ(0.5), 0, 0.006, 0);
+            }
+        }
     }
 
     @Override
@@ -86,21 +165,20 @@ public class TransformativeDeerEntity extends Animal implements ITMob, GeoEntity
     @Override
     public BaseTransformativeStatusEffect getStatusEffect() { return RegTStatusEffect.TO_SIKA_DEER_0_EFFECT; }
 
-    public boolean canOffer(Player player, InteractionHand hand) {
-        return isAlive() && !player.isSpectator() && player.isAlive() && distanceToSqr(player) <= 16
-                && player.hasLineOfSight(this) && player.getItemInHand(hand).is(RegCustomItem.MOONDUST_MATRIX)
+    private boolean canResonate(Player player) {
+        return squaredDistanceTo(player) <= RESONANCE_RANGE * RESONANCE_RANGE
+                && player.isAlive() && !player.isSpectator()
                 && RegPlayerForms.ORIGINAL_SHIFTER.isPlayerForm(player);
     }
 
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
-        if (!canOffer(player, hand)) return super.mobInteract(player, hand);
-        if (player instanceof ServerPlayer serverPlayer) {
-            var buf = PacketByteBufs.create();
-            buf.writeVarInt(getId());
-            buf.writeEnum(hand);
-            ServerPlayNetworking.send(serverPlayer, new BytePayload(BytePayload.id(ModPackets.DEER_OFFER), buf));
+        // A failed item use in the main hand also tries the off hand.
+        if (hand != InteractionHand.MAIN_HAND || !player.getMainHandStack().isEmpty()
+                || !isAlive() || !canResonate(player) || !player.canSee(this)) {
+            return super.mobInteract(player, hand);
         }
+        ITMob.applyStatusByChance(getStatusChance(), player, getStatusEffect());
         return InteractionResult.sidedSuccess(level().isClientSide);
     }
 

@@ -18,6 +18,7 @@ import java.util.List;
 
 import static net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric.MOD_ID;
 
+/*
 public class OldPatronFormSelectScreen extends Screen {
     private static final ResourceLocation page_texID = ResourceLocation.fromNamespaceAndPath(MOD_ID,"textures/gui/patron_form_select_menu.png");
     private final LocalPlayer player;
@@ -182,3 +183,4 @@ public class OldPatronFormSelectScreen extends Screen {
         return false;
     }
 }
+*/

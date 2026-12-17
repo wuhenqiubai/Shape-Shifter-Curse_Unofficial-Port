@@ -73,7 +73,7 @@ public class ShapeShifterCurseFabricClient implements ClientModInitializer {
 	public static final FormColorData formColorData = new FormColorData();
 
 	public static long ticker = 0;
-  
+
 	public static Minecraft getClient() {
 		return Minecraft.getInstance();
 	}
@@ -356,7 +356,7 @@ public class ShapeShifterCurseFabricClient implements ClientModInitializer {
 
 		RegCustomBlock.ClientInit();
 		RegCustomItem.registerModelPredicates();
-		PatronUtils.OnClientInit();
+		// PatronUtils.OnClientInit();
 		RegMenuScreen.init();
 		NeoForgeConfigEntry.register();
 
