@@ -13,9 +13,9 @@ public class RegCustomSound {
     public static final ResourceLocation SIKA_DEER_SOUND_ID = ShapeShifterCurseFabric.identifier("sika_deer_sound");
     public static final SoundEvent SIKA_DEER_SOUND = Registry.register(
             BuiltInRegistries.SOUND_EVENT, SIKA_DEER_SOUND_ID, SoundEvent.createVariableRangeEvent(SIKA_DEER_SOUND_ID));
-    public static final Identifier SIKA_DEER_HURT_ID = ShapeShifterCurseFabric.identifier("sika_deer_hurt");
+    public static final ResourceLocation SIKA_DEER_HURT_ID = ShapeShifterCurseFabric.identifier("sika_deer_hurt");
     public static final SoundEvent SIKA_DEER_HURT = Registry.register(
-            Registries.SOUND_EVENT, SIKA_DEER_HURT_ID, SoundEvent.of(SIKA_DEER_HURT_ID));
+            BuiltInRegistries.SOUND_EVENT, SIKA_DEER_HURT_ID, SoundEvent.createVariableRangeEvent(SIKA_DEER_HURT_ID));
 
     public static void init() {
     }

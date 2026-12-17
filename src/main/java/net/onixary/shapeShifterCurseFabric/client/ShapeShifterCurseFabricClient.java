@@ -55,7 +55,6 @@ import net.onixary.shapeShifterCurseFabric.screen_effect.TransformFX_V2;
 import net.onixary.shapeShifterCurseFabric.screen_effect.WorldDepthPulse;
 import net.onixary.shapeShifterCurseFabric.util.ClientTicker;
 import net.onixary.shapeShifterCurseFabric.util.FormColorData;
-import net.onixary.shapeShifterCurseFabric.util.PatronUtils;
 import net.onixary.shapeShifterCurseFabric.util.TickManager;
 import org.lwjgl.glfw.GLFW;
 

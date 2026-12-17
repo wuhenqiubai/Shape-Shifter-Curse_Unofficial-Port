@@ -15,7 +15,6 @@ import net.onixary.shapeShifterCurseFabric.additional_power.*;
 import net.onixary.shapeShifterCurseFabric.items.RegCustomItem;
 import net.onixary.shapeShifterCurseFabric.perk.PerkUtils;
 import net.onixary.shapeShifterCurseFabric.player_animation.v3.IPlayerAnimController;
-import net.onixary.shapeShifterCurseFabric.player_form.DynamicForm;
 import net.onixary.shapeShifterCurseFabric.player_form.IForm;
 import net.onixary.shapeShifterCurseFabric.player_form.ISubForm;
 import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
@@ -24,7 +23,6 @@ import net.onixary.shapeShifterCurseFabric.player_form.skin.RegPlayerSkinCompone
 import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.TransformManager;
 import net.onixary.shapeShifterCurseFabric.util.FormTextureUtils;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
 
@@ -42,7 +40,6 @@ public class ModPacketsC2S {
         BytePayload.registerC2S(SPRINTING_TO_SNEAKING_EVENT_ID);
         BytePayload.registerC2S(UPDATE_CUSTOM_SETTING);
         BytePayload.registerC2S(UPDATE_CUSTOM_COLOR);
-        BytePayload.registerC2S(OLD_SET_PATRON_FORM);
         BytePayload.registerC2S(SET_FORM);
         BytePayload.registerC2S(UPDATE_POWER_ANIM_DATA_TO_SERVER);
         BytePayload.registerC2S(REQUEST_POWER_ANIM_DATA);

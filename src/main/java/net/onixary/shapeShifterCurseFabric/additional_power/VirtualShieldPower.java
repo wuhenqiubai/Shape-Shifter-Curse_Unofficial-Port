@@ -8,24 +8,18 @@ import io.github.apace100.apoli.power.factory.PowerFactory;
 import io.github.apace100.apoli.power.factory.action.ActionFactory;
 import io.github.apace100.apoli.power.factory.condition.ConditionFactory;
 import io.github.apace100.calio.data.SerializableData;
+import io.github.apace100.calio.data.SerializableDataTypes;
+import net.fabricmc.fabric.api.event.player.*;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.phys.Vec3;
-import io.github.apace100.calio.data.SerializableDataTypes;
-import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
-import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
-import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
-import net.fabricmc.fabric.api.event.player.UseBlockCallback;
-import net.fabricmc.fabric.api.event.player.UseEntityCallback;
-import net.fabricmc.fabric.api.event.player.UseItemCallback;
-import net.minecraft.enchantment.ThornsEnchantment;
-import net.minecraft.entity.damage.DamageTypes;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.TypedActionResult;
 import net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric;
 
 public class VirtualShieldPower extends Power {
@@ -52,13 +46,13 @@ public class VirtualShieldPower extends Power {
         return activeShieldCondition == null || activeShieldCondition.test(entity);
     }
 
-    public static boolean blocksInteractions(PlayerEntity player) {
+    public static boolean blocksInteractions(Player player) {
         return PowerHolderComponent.hasPower(player, VirtualShieldPower.class,
                 shield -> shield.lockInteractions && shield.isRaised());
     }
 
-    private static ActionResult checkInteraction(PlayerEntity player) {
-        return blocksInteractions(player) ? ActionResult.FAIL : ActionResult.PASS;
+    private static InteractionResult checkInteraction(Player player) {
+        return blocksInteractions(player) ? InteractionResult.FAIL : InteractionResult.PASS;
     }
 
     static void registerInteractionChecks() {
@@ -68,7 +62,7 @@ public class VirtualShieldPower extends Power {
         UseEntityCallback.EVENT.register((player, world, hand, target, hit) -> checkInteraction(player));
         UseBlockCallback.EVENT.register((player, world, hand, hit) -> checkInteraction(player));
         UseItemCallback.EVENT.register((player, world, hand) ->
-                new TypedActionResult<>(checkInteraction(player), player.getStackInHand(hand)));
+                new InteractionResultHolder<>(checkInteraction(player), player.getItemInHand(hand)));
     }
 
     public boolean blockDamage(DamageSource source) {
@@ -104,13 +98,14 @@ public class VirtualShieldPower extends Power {
     }
 
     public static void applyThorns(LivingEntity defender, DamageSource source, int level) {
-        if (level <= 0 || defender.getWorld().isClient || source.isOf(DamageTypes.THORNS)) return;
+        if (level <= 0 || defender.level().isClientSide || source.is(DamageTypes.THORNS)) return;
         // 远程攻击反伤射手而非弹射物。只复用荆棘判定，不消耗玩家身上其他附魔装备的耐久。
-        Entity attacker = source.getAttacker();
+        Entity attacker = source.getEntity();
         if (attacker == null || attacker == defender) return;
         var random = defender.getRandom();
-        if (ThornsEnchantment.shouldDamageAttacker(level, random)) {
-            attacker.damage(defender.getDamageSources().thorns(defender), ThornsEnchantment.getDamageAmount(level, random));
+        if (random.nextFloat() < 0.15F * level) {
+            int damage = level > 10 ? level - 10 : 1 + random.nextInt(4);
+            attacker.hurt(defender.damageSources().thorns(defender), damage);
         }
     }
 

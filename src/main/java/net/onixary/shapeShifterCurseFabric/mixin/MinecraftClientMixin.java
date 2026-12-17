@@ -1,20 +1,19 @@
 package net.onixary.shapeShifterCurseFabric.mixin;
 
 
-import net.minecraft.client.Minecraft;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalRef;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.network.ClientPlayerInteractionManager;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
-import net.minecraft.util.hit.HitResult;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.MultiPlayerGameMode;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.HitResult;
 import net.onixary.shapeShifterCurseFabric.additional_power.NoSaddleRidingPower;
 import net.onixary.shapeShifterCurseFabric.additional_power.VirtualShieldPower;
 import net.onixary.shapeShifterCurseFabric.form_giving_custom_entity.deer.TransformativeDeerEntity;
@@ -28,45 +27,46 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(Minecraft.class)
 public abstract class MinecraftClientMixin {
-    @Shadow public ClientPlayerEntity player;
+    @Shadow
+    public LocalPlayer player;
 
     @Inject(method = "startAttack", at = @At("HEAD"), cancellable = true)
     private void ssc$preventGuardedAttack(CallbackInfoReturnable<Boolean> cir) {
         if (VirtualShieldPower.blocksInteractions(player)) cir.setReturnValue(false);
     }
 
-    @Inject(method = {"doItemUse", "doItemPick"}, at = @At("HEAD"), cancellable = true)
+    @Inject(method = {"startUseItem", "pickBlock"}, at = @At("HEAD"), cancellable = true)
     private void ssc$preventGuardedUse(CallbackInfo ci) {
         if (VirtualShieldPower.blocksInteractions(player)) ci.cancel();
     }
 
-    @ModifyExpressionValue(method = "doItemUse", at = @At(value = "FIELD",
-            target = "Lnet/minecraft/client/MinecraftClient;crosshairTarget:Lnet/minecraft/util/hit/HitResult;"))
+    @ModifyExpressionValue(method = "startUseItem", at = @At(value = "FIELD",
+            target = "Lnet/minecraft/client/Minecraft;hitResult:Lnet/minecraft/world/phys/HitResult;"))
     private HitResult ssc$deerInteraction(HitResult original, @Share("deerUse") LocalRef<HitResult> useTarget) {
         if (original == null) return null;
         // Use the same result for both hands without changing the attack/mining target.
         if (useTarget.get() == null) {
-            MinecraftClient client = (MinecraftClient) (Object) this;
+            Minecraft client = (Minecraft) (Object) this;
             Entity camera = client.getCameraEntity();
-            if (camera == null || client.interactionManager == null) return original;
-            double reach = client.interactionManager.hasExtendedReach() ? client.interactionManager.getReachDistance() : 3.0;
+            if (camera == null || client.gameMode == null) return original;
+            double reach = player != null ? player.entityInteractionRange() : 3.0;
             useTarget.set(TransformativeDeerEntity.interactionTarget(camera,
-                    camera.getCameraPosVec(client.getTickDelta()), original, reach));
+                    camera.getEyePosition(client.getTimer().getGameTimeDeltaPartialTick(true)), original, reach));
         }
         return useTarget.get();
     }
 
-    @WrapOperation(method = "doItemUse", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/network/ClientPlayerInteractionManager;interactEntity(Lnet/minecraft/entity/player/PlayerEntity;Lnet/minecraft/entity/Entity;Lnet/minecraft/util/Hand;)Lnet/minecraft/util/ActionResult;"))
-    private ActionResult ssc$skipBlockedMountSwing(ClientPlayerInteractionManager manager, PlayerEntity player,
-                                                    Entity target, Hand hand, Operation<ActionResult> original) {
+    @WrapOperation(method = "startUseItem", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;interact(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/InteractionHand;)Lnet/minecraft/world/InteractionResult;"))
+    private InteractionResult ssc$skipBlockedMountSwing(MultiPlayerGameMode manager, Player player,
+                                                        Entity target, InteractionHand hand, Operation<InteractionResult> original) {
         boolean blockedMount = NoSaddleRidingPower.shouldSuppressMountSwing(player, target, hand);
-        ActionResult result = original.call(manager, player, target, hand);
+        InteractionResult result = original.call(manager, player, target, hand);
         // 保留原版交互结果的消耗语义，避免继续使用手中物品或触发副手。
-        return blockedMount && result.shouldSwingHand() ? ActionResult.CONSUME : result;
+        return blockedMount && result.shouldSwing() ? InteractionResult.CONSUME : result;
     }
 
-    @ModifyVariable(method = "handleBlockBreaking", at = @At("HEAD"), argsOnly = true)
+    @ModifyVariable(method = "continueAttack", at = @At("HEAD"), argsOnly = true)
     private boolean ssc$stopGuardedMining(boolean breaking) {
         // Treat raising the guard like releasing attack so vanilla cancels mining in progress.
         return breaking && !VirtualShieldPower.blocksInteractions(player);

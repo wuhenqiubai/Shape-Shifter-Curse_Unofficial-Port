@@ -1,7 +1,6 @@
 package net.onixary.shapeShifterCurseFabric.player_animation.v3.AnimStateController;
 
 import com.google.gson.JsonParser;
-import dev.kosmx.playerAnim.core.data.gson.AnimationSerializing;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -38,10 +37,13 @@ public class TransformAnimationCheck {
 
     private static void checkClip(GameTestHelper c, AbstractAnimStateController controller, String name, int ticks) throws IOException {
         c.assertTrue(controller instanceof OneAnimController one && identifier(name).equals(one.getAnimationID()), "Controller: " + name);
-        try (var stream = TransformAnimationCheck.class.getResourceAsStream("/assets/shape-shifter-curse/player_animation/" + name + ".json")) {
+        try (var stream = TransformAnimationCheck.class.getResourceAsStream("/assets/shape-shifter-curse/player_animations/" + name + ".json")) {
             c.assertTrue(stream != null, "Missing " + name);
-            var clip = AnimationSerializing.deserializeAnimation(stream).get(0);
-            c.assertTrue(name.equals(clip.extraData.get("name")) && !clip.isInfinite && clip.endTick == ticks, "Clip: " + name);
+            var root = JsonParser.parseReader(new java.io.InputStreamReader(stream, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+            var animations = root.getAsJsonObject("animations");
+            c.assertTrue(animations != null && animations.size() == 1 && animations.has(name), "Clip name: " + name);
+            var length = animations.getAsJsonObject(name).get("animation_length");
+            c.assertTrue(length != null && length.getAsFloat() > 0 && Math.round(length.getAsFloat() * 20.0F) == ticks, "Clip: " + name);
         }
     }
 

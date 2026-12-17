@@ -14,6 +14,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.Blocks;
 import net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric;
 import net.onixary.shapeShifterCurseFabric.player_form.skin.PlayerSkinComponent;
 import net.onixary.shapeShifterCurseFabric.player_form.skin.RegPlayerSkinComponent;
@@ -122,9 +123,9 @@ public class AdditionalEntityConditions {
 
     private static boolean skyVisibleThroughLeaves(Entity entity, int maxHeight) {
         var world = entity.level();
-        var pos = BlockPos.ofFloored(entity.getEyePos()).mutableCopy();
+        var pos = BlockPos.containing(entity.getEyePosition()).mutable();
         // 浸没由 Power 单独判断。眼睛露出水面时，可能仍在水方块的顶部空隙内。
-        if (world.isSkyVisible(pos) || (world.getBlockState(pos).isOf(Blocks.WATER) && world.isSkyVisible(pos.up()))) {
+        if (world.canSeeSkyFromBelowWater(pos) || (world.getBlockState(pos).is(Blocks.WATER) && world.canSeeSkyFromBelowWater(pos.above()))) {
             return true;
         }
         // A leaf below a roof or inside a cave must not count as open sky.

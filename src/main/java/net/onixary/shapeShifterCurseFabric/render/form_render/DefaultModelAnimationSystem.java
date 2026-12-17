@@ -458,7 +458,7 @@ public class DefaultModelAnimationSystem implements IModelAnimationSystem, IModi
         this.rightArmGeoBoneID = "bipedRightArm";
         if (json.has("first_person_render")) {
             JsonObject firstPersonRender = json.getAsJsonObject("first_person_render");
-            if (JsonHelper.getBoolean(firstPersonRender, "use_bind_pose", false)) {
+            if (GsonHelper.getAsBoolean(firstPersonRender, "use_bind_pose", false)) {
                 this.firstPersonBindPoses = new IdentityHashMap<>();
             }
             if (firstPersonRender.has("left_arm")) {

@@ -1,48 +1,57 @@
 package net.onixary.shapeShifterCurseFabric.additional_power;
 
 import com.google.gson.JsonParser;
+import com.mojang.authlib.GameProfile;
 import io.github.apace100.apoli.component.PowerHolderComponent;
 import io.github.apace100.apoli.data.ApoliDataTypes;
 import io.github.apace100.apoli.power.*;
+import io.netty.channel.embedded.EmbeddedChannel;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.Connection;
+import net.minecraft.network.PacketSendListener;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.Saddleable;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.animal.Wolf;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.entity.ai.TargetPredicate;
-import net.minecraft.entity.projectile.ArrowEntity;
-import net.minecraft.entity.projectile.ProjectileUtil;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.network.ClientConnection;
-import net.minecraft.network.NetworkSide;
-import net.minecraft.network.PacketCallbacks;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.s2c.play.GameMessageS2CPacket;
-import net.minecraft.registry.tag.FluidTags;
-import net.minecraft.server.network.ServerPlayNetworkHandler;
-import net.minecraft.text.TranslatableTextContent;
-import net.minecraft.util.hit.EntityHitResult;
-import net.minecraft.util.math.Box;
 import net.onixary.shapeShifterCurseFabric.form_giving_custom_entity.deer.TransformativeDeerEntity;
 import net.onixary.shapeShifterCurseFabric.items.RegCustomItem;
 import net.onixary.shapeShifterCurseFabric.mana.ManaRegistries;
@@ -64,33 +73,45 @@ import static net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric.identi
 
 @SuppressWarnings("removal")
 public class SikaDeerCheck {
-    private static ServerPlayer createMockSurvivalPlayer(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+    private static final Holder<MobEffect> SIKA_DEER_TRANSFORM = BuiltInRegistries.MOB_EFFECT.wrapAsHolder(RegTStatusEffect.TO_SIKA_DEER_0_EFFECT);
+
+    private static Player createMockSurvivalPlayer(GameTestHelper helper) {
+        return helper.makeMockPlayer(GameType.SURVIVAL);
+    }
+
+    private static ServerPlayer createMockSurvivalServerPlayer(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        GameProfile profile = new GameProfile(java.util.UUID.randomUUID(), "test-mock-player");
+        CommonListenerCookie cookie = CommonListenerCookie.createInitial(profile, false);
+        ServerPlayer player = new ServerPlayer(level.getServer(), level, profile, cookie.clientInformation());
+        Connection connection = new Connection(PacketFlow.SERVERBOUND);
+        new EmbeddedChannel(connection);
+        level.getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
         player.setGameMode(GameType.SURVIVAL);
         return player;
     }
 
-    @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
-    public void spiritIgnoresCombatButAllowsCleanup(TestContext c) {
-        var deer = c.spawnEntity(T_DEER, new BlockPos(2, 1, 2));
-        var wolf = c.spawnEntity(EntityType.WOLF, new BlockPos(3, 1, 2));
-        var player = c.createMockCreativeServerPlayerInWorld();
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void spiritIgnoresCombatButAllowsCleanup(GameTestHelper c) {
+        var deer = c.spawn(T_DEER, new BlockPos(2, 1, 2));
+        var wolf = c.spawn(EntityType.WOLF, new BlockPos(3, 1, 2));
+        var player = c.makeMockServerPlayerInLevel();
         try {
-            var sources = deer.getDamageSources();
-            c.assertTrue(!deer.isAttackable() && !deer.damage(sources.mobAttack(wolf), 30)
-                    && !deer.damage(sources.playerAttack(player), 30) && !deer.damage(sources.lava(), 30)
+            var sources = deer.damageSources();
+            c.assertTrue(!deer.isAttackable() && !deer.hurt(sources.mobAttack(wolf), 30)
+                    && !deer.hurt(sources.playerAttack(player), 30) && !deer.hurt(sources.lava(), 30)
                     && deer.getHealth() == deer.getMaxHealth(), "Combat and environmental damage must fail");
-            c.assertTrue(!wolf.canTarget(deer) && !TargetPredicate.createAttackable().test(wolf, deer),
+            c.assertTrue(!wolf.canAttack(deer) && !TargetingConditions.forCombat().test(wolf, deer),
                     "Combat AI skips the spirit");
             c.assertTrue(deer.isPushable(), "Physical pushes are independent of combat targeting");
-            c.assertTrue(!deer.isInvulnerableTo(sources.outOfWorld()), "Void cleanup remains available");
+            c.assertTrue(!deer.isInvulnerableTo(sources.fellOutOfWorld()), "Void cleanup remains available");
             // TestContext.spawnEntity marks mobs persistent, so create a wild spirit directly.
-            player.changeGameMode(GameMode.SURVIVAL);
-            var wild = T_DEER.create(c.getWorld());
-            wild.setPosition(player.getPos().add(0, 500, 0));
+            player.setGameMode(GameType.SURVIVAL);
+            var wild = T_DEER.create(c.getLevel());
+            wild.setPos(player.position().add(0, 500, 0));
             wild.checkDespawn();
             c.assertTrue(wild.isRemoved(), "A distant wild spirit despawns");
-            deer.setPosition(wild.getPos());
+            deer.setPos(wild.position());
             deer.checkDespawn();
             c.assertTrue(!deer.isRemoved(), "Persistent spirits stay");
             deer.kill();
@@ -100,90 +121,92 @@ public class SikaDeerCheck {
             wolf.discard();
             player.discard();
         }
-        c.complete();
+        c.succeed();
     }
 
-    @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
-    public void spiritResonanceIsOncePerPlayer(TestContext c) {
-        var player = c.createMockCreativeServerPlayerInWorld();
-        var deer = c.spawnEntity(T_DEER, new BlockPos(2, 1, 2));
-        deer.setAiDisabled(true);
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void spiritResonanceIsOncePerPlayer(GameTestHelper c) {
+        var player = c.makeMockServerPlayerInLevel();
+        var deer = c.spawn(T_DEER, new BlockPos(2, 1, 2));
+        deer.setNoAi(true);
         deer.setNoGravity(true);
-        var hints = new java.util.ArrayList<GameMessageS2CPacket>();
-        var original = player.networkHandler;
-        player.networkHandler = new ServerPlayNetworkHandler(c.getWorld().getServer(),
-                new ClientConnection(NetworkSide.SERVERBOUND), player) {
-            @Override public void sendPacket(Packet<?> packet, PacketCallbacks callbacks) {
-                if (packet instanceof GameMessageS2CPacket msg && !msg.overlay()
-                        && msg.content().getContent() instanceof TranslatableTextContent text
+        var hints = new java.util.ArrayList<ClientboundSystemChatPacket>();
+        var original = player.connection;
+        player.connection = new ServerGamePacketListenerImpl(c.getLevel().getServer(),
+                new Connection(PacketFlow.SERVERBOUND), player,
+                CommonListenerCookie.createInitial(player.getGameProfile(), false)) {
+            @Override
+            public void send(Packet<?> packet, PacketSendListener listener) {
+                if (packet instanceof ClientboundSystemChatPacket msg && !msg.overlay()
+                        && msg.content().getContents() instanceof TranslatableContents text
                         && text.getKey().equals("info.shape-shifter-curse.deer_resonance")) hints.add(msg);
             }
         };
         try {
-            player.setPosition(deer.getPos().add(1.5, 0, 0));
+            player.setPos(deer.position().add(1.5, 0, 0));
             FormUtils.setForm(player, RegPlayerForms.SIKA_DEER_2);
             deer.tick();
-            player.interact(deer, Hand.MAIN_HAND);
-            c.assertTrue(hints.isEmpty() && !player.hasStatusEffect(RegTStatusEffect.TO_SIKA_DEER_0_EFFECT),
+            player.interactOn(deer, InteractionHand.MAIN_HAND);
+            c.assertTrue(hints.isEmpty() && !player.hasEffect(SIKA_DEER_TRANSFORM),
                     "Other forms neither hear the hint nor receive the effect");
             FormUtils.setForm(player, RegPlayerForms.ORIGINAL_SHIFTER);
-            player.setPosition(deer.getPos().add(4.01, 0, 0));
+            player.setPos(deer.position().add(4.01, 0, 0));
             deer.tick();
             c.assertTrue(hints.isEmpty(), "No hint beyond four blocks");
-            player.setPosition(deer.getPos().add(4, 0, 0));
+            player.setPos(deer.position().add(4, 0, 0));
             deer.tick();
             deer.tick();
-            c.assertTrue(hints.size() == 1 && !player.hasStatusEffect(RegTStatusEffect.TO_SIKA_DEER_0_EFFECT),
+            c.assertTrue(hints.size() == 1 && !player.hasEffect(SIKA_DEER_TRANSFORM),
                     "Entering the four-block radius sends a single chat hint, not an effect");
-            var data = new NbtCompound();
-            PlayerFormComponent.COMPONENT.get(player).writeToNbt(data);
+            var data = new CompoundTag();
+            PlayerFormComponent.COMPONENT.get(player).writeToNbt(data, c.getLevel().registryAccess());
             var restored = new PlayerFormComponent(player);
-            restored.readFromNbt(data);
+            restored.readFromNbt(data, c.getLevel().registryAccess());
             c.assertTrue(restored.seenDeerResonance, "The hint survives save/load");
-            player.setPosition(deer.getPos().add(6, 0, 0));
+            player.setPos(deer.position().add(6, 0, 0));
             deer.tick();
-            player.setPosition(deer.getPos().add(2, 0, 0));
+            player.setPos(deer.position().add(2, 0, 0));
             deer.tick();
             c.assertTrue(hints.size() == 1, "Re-entering does not repeat the hint");
         } finally {
-            player.networkHandler = original;
+            player.connection = original;
             player.discard();
             deer.discard();
         }
-        c.complete();
+        c.succeed();
     }
 
-    @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
-    public void spiritOnlyInterceptsInteractionRays(TestContext c) {
-        var player = c.createMockCreativeServerPlayerInWorld();
-        var deer = c.spawnEntity(T_DEER, new Vec3d(2, 1, 2));
-        var cow = c.spawnEntity(EntityType.COW, new Vec3d(3.5, 1, 2));
-        var arrow = new ArrowEntity(c.getWorld(), player);
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void spiritOnlyInterceptsInteractionRays(GameTestHelper c) {
+        var player = c.makeMockServerPlayerInLevel();
+        var deer = c.spawn(T_DEER, new Vec3(2, 1, 2));
+        var cow = c.spawn(EntityType.COW, new Vec3(3.5, 1, 2));
+        var arrow = new Arrow(c.getLevel(), player, new ItemStack(Items.ARROW), null);
         try {
-            player.setPosition(deer.getPos().add(-1.5, 0, 0));
+            player.setPos(deer.position().add(-1.5, 0, 0));
             FormUtils.setForm(player, RegPlayerForms.ORIGINAL_SHIFTER);
-            var start = player.getPos().add(0, 0.8, 0);
+            var start = player.position().add(0, 0.8, 0);
             var end = start.add(3, 0, 0);
-            var attack = ProjectileUtil.raycast(player, start, end, new Box(start, end).expand(1),
-                    e -> !e.isSpectator() && e.canHit(), 9);
+            var attack = ProjectileUtil.getEntityHitResult(player, start, end, new AABB(start, end).inflate(1),
+                    e -> !e.isSpectator() && e.isPickable(), 9);
             c.assertTrue(attack != null && attack.getEntity() == cow, "Crosshair selects the cow behind the spirit");
             var use = TransformativeDeerEntity.interactionTarget(player, start, attack, 3);
             c.assertTrue(use instanceof EntityHitResult hit && hit.getEntity() == deer,
                     "Right-click can still reach the spirit");
-            player.setStackInHand(Hand.MAIN_HAND, new ItemStack(RegCustomItem.MOONDUST_MATRIX));
-            player.interact(deer, Hand.MAIN_HAND);
-            player.interact(deer, Hand.OFF_HAND);
-            c.assertTrue(!player.hasStatusEffect(RegTStatusEffect.TO_SIKA_DEER_0_EFFECT),
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(RegCustomItem.MOONDUST_MATRIX));
+            player.interactOn(deer, InteractionHand.MAIN_HAND);
+            player.interactOn(deer, InteractionHand.OFF_HAND);
+            c.assertTrue(!player.hasEffect(SIKA_DEER_TRANSFORM),
                     "Holding the matrix does not trigger a touch through the empty off hand");
-            player.setStackInHand(Hand.MAIN_HAND, ItemStack.EMPTY);
-            c.assertTrue(player.interact(deer, Hand.MAIN_HAND).isAccepted()
-                    && player.hasStatusEffect(RegTStatusEffect.TO_SIKA_DEER_0_EFFECT),
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            c.assertTrue(player.interactOn(deer, InteractionHand.MAIN_HAND).consumesAction()
+                            && player.hasEffect(SIKA_DEER_TRANSFORM),
                     "An empty-hand touch directly grants the sika deer transformation effect");
-            var wall = new BlockHitResult(start.add(0.5, 0, 0), Direction.WEST, BlockPos.ofFloored(start), false);
+            var wall = new BlockHitResult(start.add(0.5, 0, 0), Direction.WEST, BlockPos.containing(start), false);
             c.assertTrue(TransformativeDeerEntity.interactionTarget(player, start, wall, 3) == wall,
                     "Interaction cannot pass through a nearer block");
-            arrow.setPosition(start);
-            arrow.setVelocity(3, 0, 0);
+            arrow.setPos(start);
+            arrow.setDeltaMovement(3, 0, 0);
             arrow.tick();
             c.assertTrue(cow.getHealth() < cow.getMaxHealth() && deer.getHealth() == deer.getMaxHealth(),
                     "An arrow passes through the spirit and damages the cow");
@@ -193,7 +216,7 @@ public class SikaDeerCheck {
             cow.discard();
             player.discard();
         }
-        c.complete();
+        c.succeed();
     }
 
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
@@ -240,7 +263,7 @@ public class SikaDeerCheck {
             RegPlayerForms.SIKA_DEER_3.applyScale(player);
             c.assertTrue(Math.abs(player.getDimensions(Pose.STANDING).height() - 2.0f) < 1e-5f,
                     "Stage 3 standing hitbox is 2 blocks tall");
-            c.assertTrue(Math.abs(player.getEyeHeight(Pose.STANDING) - 1.62f) < 1e-5f, "Stage 3 eye height");
+            c.assertTrue(Math.abs(player.getEyeHeight(Pose.STANDING) - 1.62f) < 1e-5f, "Stage 3 eye height: " + player.getEyeHeight(Pose.STANDING));
             c.assertTrue(ScaleTypes.WIDTH.getScaleData(player).getBaseScale() == scale
                     && ScaleTypes.HEIGHT.getScaleData(player).getBaseScale() == scale, "Keep the overall scale");
 
@@ -339,52 +362,52 @@ public class SikaDeerCheck {
         });
     }
 
-    @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
-    public void moonlightDistinguishesWadingFromSubmersion(TestContext c) {
-        var world = c.getWorld();
-        var surface = c.getAbsolutePos(new BlockPos(2, 80, 2));
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void moonlightDistinguishesWadingFromSubmersion(GameTestHelper c) {
+        var world = c.getLevel();
+        var surface = c.absolutePos(new BlockPos(2, 80, 2));
         var pool = new java.util.ArrayList<BlockPos>();
-        pool.add(surface.down(2));
-        for (var side : Direction.Type.HORIZONTAL) {
-            pool.add(surface.offset(side));
-            pool.add(surface.down().offset(side));
+        pool.add(surface.below(2));
+        for (var side : Direction.Plane.HORIZONTAL) {
+            pool.add(surface.relative(side));
+            pool.add(surface.below().relative(side));
         }
-        pool.forEach(pos -> world.setBlockState(pos, Blocks.GLASS.getDefaultState()));
-        world.setBlockState(surface.down(), Blocks.WATER.getDefaultState());
-        world.setBlockState(surface, Blocks.WATER.getDefaultState());
-        c.waitAndRun(10, () -> {
-            var player = c.createMockCreativeServerPlayerInWorld();
-            long previousTime = world.getTimeOfDay();
+        pool.forEach(pos -> world.setBlockAndUpdate(pos, Blocks.GLASS.defaultBlockState()));
+        world.setBlockAndUpdate(surface.below(), Blocks.WATER.defaultBlockState());
+        world.setBlockAndUpdate(surface, Blocks.WATER.defaultBlockState());
+        c.runAfterDelay(10, () -> {
+            var player = c.makeMockServerPlayerInLevel();
+            long previousTime = world.getDayTime();
             try {
-                world.setTimeOfDay(18000);
-                player.setPosition(Vec3d.ofBottomCenter(surface));
+                world.setDayTime(18000);
+                player.setPos(Vec3.atBottomCenterOf(surface));
                 player.baseTick();
                 var holder = PowerHolderComponent.KEY.get(player);
                 var type = PowerTypeRegistry.get(identifier("form_sika_deer_night_vision"));
                 holder.addPower(type, identifier("deer_test"));
                 var vision = (NightVisionPower) holder.getPower(type);
                 for (int i = 0; i < 101; i++) vision.tick();
-                c.assertTrue(player.isTouchingWater() && !player.isSubmergedIn(FluidTags.WATER)
-                        && !world.isSkyVisible(surface) && vision.isActive(), "Wading leaves moonlight vision active");
+                c.assertTrue(player.isInWater() && !player.isEyeInFluid(FluidTags.WATER)
+                        && !world.canSeeSky(surface) && vision.isActive(), "Wading leaves moonlight vision active");
 
-                player.setPosition(Vec3d.ofBottomCenter(surface.down()));
+                player.setPos(Vec3.atBottomCenterOf(surface.below()));
                 player.baseTick();
                 for (int i = 0; i < 99; i++) vision.tick();
-                c.assertTrue(player.isSubmergedIn(FluidTags.WATER) && vision.isActive(), "Brief dips keep night vision");
+                c.assertTrue(player.isEyeInFluid(FluidTags.WATER) && vision.isActive(), "Brief dips keep night vision");
                 vision.tick();
                 c.assertTrue(!vision.isActive(), "Submersion interrupts vision after 100 ticks");
-                player.setPosition(Vec3d.ofBottomCenter(surface));
+                player.setPos(Vec3.atBottomCenterOf(surface));
                 player.baseTick();
                 for (int i = 0; i < 100; i++) vision.tick();
                 c.assertTrue(vision.isActive(), "Surfacing restores vision while the feet are still in water");
             } finally {
-                world.setTimeOfDay(previousTime);
+                world.setDayTime(previousTime);
                 player.discard();
-                world.setBlockState(surface, Blocks.AIR.getDefaultState());
-                world.setBlockState(surface.down(), Blocks.AIR.getDefaultState());
-                pool.forEach(pos -> world.setBlockState(pos, Blocks.AIR.getDefaultState()));
+                world.setBlockAndUpdate(surface, Blocks.AIR.defaultBlockState());
+                world.setBlockAndUpdate(surface.below(), Blocks.AIR.defaultBlockState());
+                pool.forEach(pos -> world.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState()));
             }
-            c.complete();
+            c.succeed();
         });
     }
 
@@ -405,7 +428,7 @@ public class SikaDeerCheck {
                 holder.addPower(restriction, source);
                 boolean allowed = type == EntityType.LLAMA || type == EntityType.TRADER_LLAMA
                         || type == EntityType.BOAT || type == EntityType.CHEST_BOAT || type == EntityType.MINECART;
-                c.assertTrue(NoSaddleRidingPower.shouldSuppressMountSwing(player, vehicle, Hand.MAIN_HAND) == !allowed,
+                c.assertTrue(NoSaddleRidingPower.shouldSuppressMountSwing(player, vehicle, InteractionHand.MAIN_HAND) == !allowed,
                         "Only restricted mounts suppress the empty-hand swing: " + type);
                 c.assertTrue(player.startRiding(vehicle) == allowed, "Mounting with restriction: " + type);
                 if (!allowed) {
@@ -431,21 +454,21 @@ public class SikaDeerCheck {
             var multiple = PowerTypeRegistry.get(ResourceLocation.fromNamespaceAndPath("ssc-altar-checks", "conditional_mount"));
             PowerHolderComponent.KEY.get(player).addPower(multiple, identifier("deer_test"));
             player.getFoodData().setFoodLevel(9);
-            horse.setTame(true);
-            c.assertTrue(NoSaddleRidingPower.shouldSuppressMountSwing(player, horse, Hand.MAIN_HAND),
+            horse.setTamed(true);
+            c.assertTrue(NoSaddleRidingPower.shouldSuppressMountSwing(player, horse, InteractionHand.MAIN_HAND),
                     "Blocked riding suppresses the swing even before saddling a horse");
-            for (var item : new net.minecraft.item.Item[]{Items.WHEAT, Items.SADDLE, Items.IRON_HORSE_ARMOR, Items.LEAD}) {
-                player.setStackInHand(Hand.OFF_HAND, new ItemStack(item));
-                c.assertTrue(!NoSaddleRidingPower.shouldSuppressMountSwing(player, horse, Hand.OFF_HAND),
+            for (var item : new Item[]{Items.WHEAT, Items.SADDLE, Items.IRON_HORSE_ARMOR, Items.LEAD}) {
+                player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(item));
+                c.assertTrue(!NoSaddleRidingPower.shouldSuppressMountSwing(player, horse, InteractionHand.OFF_HAND),
                         "Keep the offhand interaction animation for " + item);
             }
-            player.setSneaking(true);
-            c.assertTrue(!NoSaddleRidingPower.shouldSuppressMountSwing(player, horse, Hand.MAIN_HAND),
+            player.setShiftKeyDown(true);
+            c.assertTrue(!NoSaddleRidingPower.shouldSuppressMountSwing(player, horse, InteractionHand.MAIN_HAND),
                     "Opening the horse inventory still swings");
-            player.setSneaking(false);
+            player.setShiftKeyDown(false);
             c.assertTrue(!player.startRiding(horse), "Active subpower blocks mounting independently of its ID");
             player.getFoodData().setFoodLevel(10);
-            c.assertTrue(!NoSaddleRidingPower.shouldSuppressMountSwing(player, horse, Hand.MAIN_HAND),
+            c.assertTrue(!NoSaddleRidingPower.shouldSuppressMountSwing(player, horse, InteractionHand.MAIN_HAND),
                     "Inactive subpower restores the swing");
             c.assertTrue(player.startRiding(horse), "Inactive subpower allows mounting");
             player.getFoodData().setFoodLevel(9);
@@ -462,7 +485,7 @@ public class SikaDeerCheck {
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, setupTicks = 5)
     public void antlerShieldAnimationFollowsHeldTime(GameTestHelper c) {
         var player = c.makeMockServerPlayerInLevel();
-        var target = c.spawnEntity(EntityType.COW, new BlockPos(2, 1, 2));
+        var target = c.spawn(EntityType.COW, new BlockPos(2, 1, 2));
         var holder = PowerHolderComponent.KEY.get(player);
         var animations = (IPlayerAnimController) player;
         var antlerAnimation = AnimRegistries.POWER_ANIM_ANTLER_BLOCK;
@@ -479,9 +502,9 @@ public class SikaDeerCheck {
             var held = (CooldownPower) holder.getPower(PowerTypeRegistry.get(identifier("form_sika_deer_3_antler_block_held")));
             var upkeep = (ActionOverTimePower) holder.getPower(PowerTypeRegistry.get(identifier("form_sika_deer_3_antler_block_upkeep")));
             var guard = (VirtualShieldPower) holder.getPower(PowerTypeRegistry.get(identifier("form_sika_deer_3_antler_block_guard")));
-            player.setStackInHand(Hand.OFF_HAND, new ItemStack(RegCustomItem.THORN_ANTLER_RING));
+            player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(RegCustomItem.THORN_ANTLER_RING));
             c.assertTrue(guard.getThornsLevel() == 0, "Holding the ring does not count as wearing it");
-            player.setStackInHand(Hand.OFF_HAND, ItemStack.EMPTY);
+            player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
             upkeep.tick(); // Arm the interval before the first rising edge.
             c.assertTrue(held.getRemainingTicks() == 0 && animations.shape_shifter_curse$getPowerAnimationID() == null,
                     "No antler guard before activation");
@@ -490,18 +513,18 @@ public class SikaDeerCheck {
             c.assertTrue(!raise.isActive(), "Exactly 25 courage cannot raise the antlers");
             courage.setMana(33);
             var shield = new ItemStack(Items.SHIELD);
-            player.setStackInHand(Hand.OFF_HAND, shield);
-            player.setCurrentHand(Hand.OFF_HAND);
+            player.setItemInHand(InteractionHand.OFF_HAND, shield);
+            player.startUsingItem(InteractionHand.OFF_HAND);
             raise.onUse();
             c.assertTrue(player.isUsingItem() && held.getRemainingTicks() == 0, "Item use prevents raising the antlers");
-            player.clearActiveItem();
+            player.stopUsingItem();
             raise.onUse();
             upkeep.tick();
             c.assertTrue(courage.getMana() == 32.6, "Antler guard costs 0.4 courage per tick");
             float health = target.getHealth();
             player.attack(target);
             c.assertTrue(target.getHealth() == health, "Antler guard prevents melee attacks");
-            player.interactionManager.interactItem(player, c.getWorld(), shield, Hand.OFF_HAND);
+            player.gameMode.useItem(player, c.getLevel(), shield, InteractionHand.OFF_HAND);
             c.assertTrue(!player.isUsingItem() && held.getRemainingTicks() > 0, "Antler guard activates without an item");
             c.assertTrue(antlerAnimation.equals(animations.shape_shifter_curse$getPowerAnimationID())
                             && AnimRegistry.getPowerDefaultAnim(antlerAnimation) != null
@@ -520,9 +543,9 @@ public class SikaDeerCheck {
             c.assertTrue(animations.shape_shifter_curse$getPowerAnimationID() == null, "Guard stops when held expires");
             player.attack(target);
             c.assertTrue(target.getHealth() < health, "Attacks resume when the guard expires");
-            player.interactionManager.interactItem(player, c.getWorld(), shield, Hand.OFF_HAND);
+            player.gameMode.useItem(player, c.getLevel(), shield, InteractionHand.OFF_HAND);
             c.assertTrue(player.isUsingItem(), "Offhand use resumes when the guard expires");
-            player.clearActiveItem();
+            player.stopUsingItem();
             c.assertTrue(data.playerForm.getAnimStateController(player, data, AnimRegistries.ANIM_STATE_BLOCK_SHIELD)
                     == Form_SikaDeer3.SHIELDING_CONTROLLER, "Ordinary shield use still works");
 
@@ -545,40 +568,40 @@ public class SikaDeerCheck {
             target.discard();
             player.discard();
         }
-        c.complete();
+        c.succeed();
     }
 
     // The test server has no accessory mod. Use sneaking as the switch for the same virtual shield hook.
-    @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
-    public void virtualShieldThorns(TestContext c) {
-        var player = c.createMockCreativeServerPlayerInWorld();
-        var shooter = c.spawnEntity(EntityType.SKELETON, new BlockPos(1, 1, 3));
-        var arrow = new ArrowEntity(c.getWorld(), shooter);
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void virtualShieldThorns(GameTestHelper c) {
+        var player = c.makeMockServerPlayerInLevel();
+        var shooter = c.spawn(EntityType.SKELETON, new BlockPos(1, 1, 3));
+        var arrow = new Arrow(c.getLevel(), shooter, new ItemStack(Items.ARROW), null);
         try {
             for (int i = 0; i < 61; i++) player.tick();
-            player.changeGameMode(GameMode.SURVIVAL);
+            player.setGameMode(GameType.SURVIVAL);
             player.setInvulnerable(false);
-            player.setYaw(0);
-            player.setPitch(0);
-            player.setPosition(shooter.getPos().add(0, 0, -2));
-            arrow.setPosition(shooter.getPos());
-            var hit = player.getDamageSources().arrow(arrow, shooter);
-            var shield = PowerTypeRegistry.get(new Identifier("ssc-altar-checks", "conditional_shield_thorns"));
+            player.setYRot(0);
+            player.setXRot(0);
+            player.setPos(shooter.position().add(0, 0, -2));
+            arrow.setPos(shooter.position());
+            var hit = player.damageSources().arrow(arrow, shooter);
+            var shield = PowerTypeRegistry.get(ResourceLocation.fromNamespaceAndPath("ssc-altar-checks", "conditional_shield_thorns"));
             PowerHolderComponent.KEY.get(player).addPower(shield, identifier("deer_test"));
             float before = shooter.getHealth();
             float defenderHealth = player.getHealth();
             player.getRandom().setSeed(4096);
-            player.damage(hit, 6);
+            player.hurt(hit, 6);
             c.assertTrue(shooter.getHealth() == before && player.getHealth() == defenderHealth, "No thorns without the condition");
 
-            player.setSneaking(true);
+            player.setShiftKeyDown(true);
             player.getRandom().setSeed(4096);
-            c.assertTrue(player.blockedByShield(hit) && shooter.getHealth() == before, "A shield query cannot retaliate");
+            c.assertTrue(player.isDamageSourceBlocked(hit) && shooter.getHealth() == before, "A shield query cannot retaliate");
             player.getRandom().setSeed(0);
-            player.damage(hit, 6);
+            player.hurt(hit, 6);
             c.assertTrue(shooter.getHealth() == before, "A failed Thorns III roll deals no damage");
             player.getRandom().setSeed(4096);
-            player.damage(hit, 6);
+            player.hurt(hit, 6);
             c.assertTrue(shooter.getHealth() == before - 4 && player.getHealth() == defenderHealth,
                     "A successful Thorns III roll damages the shooter, not the arrow");
         } finally {
@@ -706,8 +729,7 @@ public class SikaDeerCheck {
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
     public void predatorAmbushResetsAndWaitsForClearArea(GameTestHelper c) throws Exception {
         var world = c.getLevel();
-        var player = c.makeMockServerPlayerInLevel();
-        player.setGameMode(GameType.SURVIVAL);
+        var player = createMockSurvivalServerPlayer(c);
         // Keep the 32-block scan clear of the other tests' animals.
         var center = c.absolutePos(new BlockPos(4, 48, 4));
         player.setPos(Vec3.atBottomCenterOf(center));
@@ -738,7 +760,7 @@ public class SikaDeerCheck {
                     c.assertTrue(timer.getTime() == 0, "No accumulation while a predator is present");
                     bear.setPos(player.position().add(0, 33, 0));
                     timer.tick();
-                    c.assertTrue(timer.getTime() == 1, "Time starts from zero once the last predator leaves");
+                    c.assertTrue(timer.getTime() == 1, "Time starts from zero once the last predator leaves: " + timer.getTime());
                 } finally {
                     bear.discard();
                 }
@@ -809,8 +831,7 @@ public class SikaDeerCheck {
 
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
     public void courageCountsPursuers(GameTestHelper c) {
-        var player = c.makeMockServerPlayerInLevel();
-        player.setGameMode(GameType.SURVIVAL);
+        var player = createMockSurvivalServerPlayer(c);
         player.setPos(c.absoluteVec(new Vec3(1.5, 1, 1.5)));
         var holder = PowerHolderComponent.KEY.get(player);
         for (var path : new String[]{"brave_bar", "predator_brave_down"}) {
@@ -824,7 +845,7 @@ public class SikaDeerCheck {
         scan.tick(); // Arm the interval, then evaluate one interval at a time.
         player.tickCount += 20;
         scan.tick();
-        c.assertTrue(bar.getMana() == 50, "Two predators cost 10 courage; no recovery while targeted");
+        c.assertTrue(bar.getMana() == 50, "Two predators cost 10 courage; no recovery while targeted: " + bar.getMana());
         wolf.setTarget(null);
         player.tickCount += 20;
         scan.tick();
