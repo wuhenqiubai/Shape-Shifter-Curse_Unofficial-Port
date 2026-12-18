@@ -17,7 +17,7 @@ public class LongNeckRenderUtils {
         }
         Minecraft client = Minecraft.getInstance();
         return client.options.getCameraType().isFirstPerson()
-                && !client.gameRenderer.getMainCamera().isDetached()
+                && !client.gameRenderer.mainCamera().isDetached()
                 && FirstPersonAPI.isEnabled();
     }
 
