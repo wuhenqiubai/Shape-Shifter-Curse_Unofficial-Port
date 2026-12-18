@@ -13,6 +13,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.onixary.shapeShifterCurseFabric.additional_power.NoSaddleRidingPower;
 import net.onixary.shapeShifterCurseFabric.additional_power.VirtualShieldPower;
@@ -57,11 +58,11 @@ public abstract class MinecraftClientMixin {
     }
 
     @WrapOperation(method = "startUseItem", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;interact(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/InteractionHand;)Lnet/minecraft/world/InteractionResult;"))
+            target = "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;interact(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/EntityHitResult;Lnet/minecraft/world/InteractionHand;)Lnet/minecraft/world/InteractionResult;"))
     private InteractionResult ssc$skipBlockedMountSwing(MultiPlayerGameMode manager, Player player,
-                                                        Entity target, InteractionHand hand, Operation<InteractionResult> original) {
+                                                        Entity target, EntityHitResult hitResult, InteractionHand hand, Operation<InteractionResult> original) {
         boolean blockedMount = NoSaddleRidingPower.shouldSuppressMountSwing(player, target, hand);
-        InteractionResult result = original.call(manager, player, target, hand);
+        InteractionResult result = original.call(manager, player, target, hitResult, hand);
         // 保留原版交互结果的消耗语义，避免继续使用手中物品或触发副手。
         return blockedMount && result instanceof InteractionResult.Success success && success.swingSource() == InteractionResult.SwingSource.PREDICTED ? InteractionResult.CONSUME : result;
     }
