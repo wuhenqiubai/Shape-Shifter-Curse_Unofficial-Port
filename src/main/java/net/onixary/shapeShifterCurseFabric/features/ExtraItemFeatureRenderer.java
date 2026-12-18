@@ -24,6 +24,7 @@ import net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric;
 import net.onixary.shapeShifterCurseFabric.player_form.IForm;
 import net.onixary.shapeShifterCurseFabric.player_form.PlayerFormBodyType;
 import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
+import net.onixary.shapeShifterCurseFabric.render.form_render.LongNeckRenderUtils;
 import net.onixary.shapeShifterCurseFabric.util.ClientUtils;
 import net.onixary.shapeShifterCurseFabric.util.FormTextureUtils;
 import org.jspecify.annotations.NonNull;
@@ -89,7 +90,7 @@ public class ExtraItemFeatureRenderer <T extends EntityRenderState, M extends En
                     }
 
                     // 已知Bug 在开启 FirstPersonModel 并启用时 且在第一人称时 物品位置不对
-                    if (fpm.isEnabled() && !ClientUtils.isOpenInventoryScreen) {
+                    if (LongNeckRenderUtils.isFirstPersonModelActiveForSelf(player)) {
                         // 仅限开启FirstPersonModel时渲染额外物品
                         matrices.pushPose();
                         //var eR = (PlayerEntityRenderer) MinecraftClient.getInstance().getEntityRenderDispatcher().getRenderer(player);

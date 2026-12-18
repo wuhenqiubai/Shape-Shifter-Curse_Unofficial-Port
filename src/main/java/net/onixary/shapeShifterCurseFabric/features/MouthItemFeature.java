@@ -3,8 +3,6 @@ package net.onixary.shapeShifterCurseFabric.features;
 import net.onixary.shapeShifterCurseFabric.render.tech.ItemSubmitUtils;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import dev.tr7zw.firstperson.FirstPersonModelCore;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.ArmedModel;
 import net.minecraft.client.model.EntityModel;
@@ -27,7 +25,6 @@ import net.minecraft.world.item.ShieldItem;
 import net.onixary.shapeShifterCurseFabric.player_form.IForm;
 import net.onixary.shapeShifterCurseFabric.player_form.PlayerFormBodyType;
 import net.onixary.shapeShifterCurseFabric.render.form_render.*;
-import net.onixary.shapeShifterCurseFabric.util.ClientUtils;
 import net.onixary.shapeShifterCurseFabric.util.FeralRenderUtils;
 import net.onixary.shapeShifterCurseFabric.util.FormTextureUtils;
 import org.jspecify.annotations.NonNull;
@@ -35,7 +32,6 @@ import org.jspecify.annotations.NonNull;
 public class MouthItemFeature<T extends EntityRenderState, M extends EntityModel<T> & ArmedModel> extends RenderLayer<T, M> {
     private final FirstPersonHandsAndItemsRenderer heldItemRenderer;
 
-    private static final boolean IS_FIRST_PERSON_MOD_LOADED = FabricLoader.getInstance().isModLoaded("firstperson");
 
     public MouthItemFeature(RenderLayerParent<T, M> context, FirstPersonHandsAndItemsRenderer heldItemRenderer) {
         super(context);
@@ -47,11 +43,8 @@ public class MouthItemFeature<T extends EntityRenderState, M extends EntityModel
                        @NonNull T renderState, float limbAngle, float limbDistance) {
         // 已知Bug 在开启 FirstPersonModel 并启用时 且在第一人称时 物品位置不对
         Minecraft mc = Minecraft.getInstance();
-        if (IS_FIRST_PERSON_MOD_LOADED && mc.options.getCameraType().isFirstPerson() && mc.player == Minecraft.getInstance().player) {
-            FirstPersonModelCore fpm = FirstPersonModelCore.instance;
-            if (fpm.isEnabled() && !ClientUtils.isOpenInventoryScreen) {
-                return;
-            }
+        if (mc.player instanceof AbstractClientPlayer localPlayer && LongNeckRenderUtils.isFirstPersonModelActiveForSelf(localPlayer)) {
+            return;
         }
 
         if (!(mc.player instanceof AbstractClientPlayer player)) {
