@@ -47,9 +47,10 @@ import net.onixary.shapeShifterCurseFabric.perk.PerkUtils;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.InstinctUtils;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.TransformManager;
 import net.onixary.shapeShifterCurseFabric.render.form_render.FormRenderUtils;
+import net.onixary.shapeShifterCurseFabric.screen_effect.EntityMarkers;
+import net.onixary.shapeShifterCurseFabric.screen_effect.WorldDepthPulse;
 import net.onixary.shapeShifterCurseFabric.util.ClientTicker;
 import net.onixary.shapeShifterCurseFabric.util.FormColorData;
-import net.onixary.shapeShifterCurseFabric.util.PatronUtils;
 import net.onixary.shapeShifterCurseFabric.util.TickManager;
 
 import java.util.HashMap;
@@ -65,16 +66,7 @@ public class ShapeShifterCurseFabricClient implements ClientModInitializer {
 
 	public static final FormColorData formColorData = new FormColorData();
 
-	private static int requestAuthCount = 0;
-
-	public static void onRequestAuthFile() {
-		if (requestAuthCount != 0) {
-			if (Minecraft.getInstance().player != null) {
-				Minecraft.getInstance().player.sendSystemMessage(Component.translatable("message.shapeShifterCurseFabric.authing", requestAuthCount + 1));
-			}
-		}
-		requestAuthCount++;
-	}
+	public static long ticker = 0;
 
 	public static Minecraft getClient() {
 		return Minecraft.getInstance();
@@ -138,6 +130,7 @@ public class ShapeShifterCurseFabricClient implements ClientModInitializer {
 		CursedMoonClient.clientTick(minecraftClient.level);
 		InstinctUtils.clientTick();
 		if (!Minecraft.getInstance().isPaused()) {
+			ticker++;
 			ManaUtils.manaTick(minecraftClient.player);
 		}
 		PowerHolderComponent.getPowers(clientPlayer, ItemStorePower.class).forEach(ItemStorePower::clientTick);
@@ -197,6 +190,7 @@ public class ShapeShifterCurseFabricClient implements ClientModInitializer {
 	// 原先的仅考虑到当前玩家变身动作 其他玩家变身动作不会更新
 	public static class TransformingStage {
 		public boolean IsTransforming = false;
+		public long transformStartTime = 0;
         public String TransformFromForm = null;
         public String TransformToForm = null;
 	}
@@ -218,6 +212,7 @@ public class ShapeShifterCurseFabricClient implements ClientModInitializer {
 		stage.IsTransforming = isTransforming;
 		stage.TransformFromForm = fromForm;
 		stage.TransformToForm = toForm;
+		stage.transformStartTime = ticker;
 		ShapeShifterCurseFabric.LOGGER.info("Updated client transform state: {}, from: {}, to: {}", isTransforming, fromForm, toForm);
 	}
 
@@ -232,6 +227,10 @@ public class ShapeShifterCurseFabricClient implements ClientModInitializer {
 
 	public static String getClientTransformToForm(UUID playerUuid) {
 		return getClientTransformState(playerUuid).TransformToForm;
+	}
+
+	public static long getClientTransformAnimPassTime(UUID playerUuid) {
+		return ticker - getClientTransformState(playerUuid).transformStartTime;
 	}
 
 	@Override
@@ -268,8 +267,6 @@ public class ShapeShifterCurseFabricClient implements ClientModInitializer {
 			PowerHolderComponent.KEY.get(clientPlayer).getPowers().stream().filter(p -> p instanceof LevitatePower).forEach(p -> ((LevitatePower) p).clientTick(clientPlayer));
 			CustomEdiblePower.OnClientTick(clientPlayer);
 		});
-
-		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> requestAuthCount = 0);
 
 		makeSound = new KeyMapping("key.shape-shifter-curse.make_sound", InputConstants.Type.KEYBOARD, InputConstants.KEY_GRAVE, SSC_CATEGORY);
 		ApoliClient.registerPowerKeybinding("make_sound", makeSound);
@@ -339,10 +336,13 @@ public class ShapeShifterCurseFabricClient implements ClientModInitializer {
 		});
 
 		RegCustomBlock.ClientInit();
-		PatronUtils.OnClientInit();
+		// PatronUtils.OnClientInit();
 		RegMenuScreen.init();
 
 		BlockEntityRenderers.register(RegCustomBlock.FORM_ATTUNER_BLOCK_ENTITY, FormAttunerBeamRenderer::new);
+
+		WorldDepthPulse.register();
+		EntityMarkers.register();
 
 		// NetWorkTest.init();
 	}

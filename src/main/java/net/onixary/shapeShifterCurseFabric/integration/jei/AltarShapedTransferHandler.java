@@ -1,11 +1,15 @@
 package net.onixary.shapeShifterCurseFabric.integration.jei;
 
+import mezz.jei.api.gui.ingredient.IRecipeSlotView;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
+import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.transfer.IRecipeTransferError;
 import mezz.jei.api.recipe.transfer.IRecipeTransferHandler;
+import mezz.jei.api.recipe.transfer.IRecipeTransferHandlerHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.MultiPlayerGameMode;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.MenuType;
@@ -23,6 +27,12 @@ import java.util.List;
 import java.util.Optional;
 
 public class AltarShapedTransferHandler implements IRecipeTransferHandler<AltarCraftUIHandler, AltarShapedRecipe> {
+
+    private final IRecipeTransferHandlerHelper transferHelper;
+
+    public AltarShapedTransferHandler(IRecipeTransferHandlerHelper transferHelper) {
+        this.transferHelper = transferHelper;
+    }
 
     @Override
     public @NotNull Class<? extends AltarCraftUIHandler> getContainerClass() {
@@ -48,22 +58,46 @@ public class AltarShapedTransferHandler implements IRecipeTransferHandler<AltarC
             boolean maxTransfer,
             boolean doTransfer) {
 
+        List<Ingredient> ingredients = new ArrayList<>();
+        for (int row = 0; row < recipe.pattern.height(); row++) {
+            for (int col = 0; col < recipe.pattern.width(); col++) {
+                recipe.pattern.ingredients().get(col + row * recipe.pattern.width()).ifPresent(ingredients::add);
+            }
+        }
+
         if (!doTransfer) {
+            List<IRecipeSlotView> inputSlotViews = recipeSlots.getSlotViews(RecipeIngredientRole.INPUT);
+            List<IRecipeSlotView> missingSlots = new ArrayList<>();
+            int cells = recipe.pattern.width() * recipe.pattern.height();
+            for (int i = 0; i < cells; i++) {
+                Optional<Ingredient> optional = recipe.pattern.ingredients().get(i);
+                if (optional.isPresent() && !optional.get().isEmpty() && countInPlayer(container, optional.get()) <= 0 && i < inputSlotViews.size()) {
+                    missingSlots.add(inputSlotViews.get(i));
+                }
+            }
+            if (recipe.catalyst != null && !recipe.catalyst.isEmpty() && countInPlayer(container, recipe.catalyst) <= 0 && 9 < inputSlotViews.size()) {
+                missingSlots.add(inputSlotViews.get(9));
+            }
+            if (!missingSlots.isEmpty()) {
+                // 坏消息 EMI的JEI兼容的SlotView中的位置固定为0,0 挺抽象的Bug 修复的Mod在1.20.1Fabric环境下没有 在SSC里给EMI修Bug感觉有点多管闲事 还是这么写吧
+                if (JEI_Utils.isEMILoaded) {
+                    return transferHelper.createUserErrorForMissingSlots(Component.translatable("jei.tooltip.error.recipe.transfer.missing"), new ArrayList<>());
+                }
+                return transferHelper.createUserErrorForMissingSlots(Component.translatable("jei.tooltip.error.recipe.transfer.missing"), missingSlots);
+            }
             return null;
         }
 
         Minecraft client = Minecraft.getInstance();
         MultiPlayerGameMode im = client.gameMode;
         if (im == null) {
-            return null;
+            return transferHelper.createInternalError();
         }
 
         int syncId = container.containerId;
-
         clearAltarSlots(container, im, player, syncId);
 
         List<Integer> targetSlots = new ArrayList<>();
-        List<Ingredient> ingredients = new ArrayList<>();
         for (int row = 0; row < recipe.pattern.height(); row++) {
             for (int col = 0; col < recipe.pattern.width(); col++) {
                 Optional<Ingredient> ing = recipe.pattern.ingredients().get(col + row * recipe.pattern.width());
@@ -71,7 +105,6 @@ public class AltarShapedTransferHandler implements IRecipeTransferHandler<AltarC
                     continue;
                 }
                 targetSlots.add(col + row * 3);
-                ingredients.add(ing.get());
             }
         }
 

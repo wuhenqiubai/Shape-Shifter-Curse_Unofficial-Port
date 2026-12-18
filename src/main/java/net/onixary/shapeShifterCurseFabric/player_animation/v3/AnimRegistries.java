@@ -39,6 +39,10 @@ public class AnimRegistries {
     public static Identifier ANIM_STATE_USE_ITEM = AnimRegistry.registerAnimState(ShapeShifterCurseFabric.identifier("use_item_state"), new AnimRegistry.AnimState(new UseOtherStateAnimController(AnimRegistries.ANIM_STATE_IDLE)));
     public static Identifier ANIM_STATE_BLOCK_SHIELD = AnimRegistry.registerAnimState(ShapeShifterCurseFabric.identifier("block_shield_state"), new AnimRegistry.AnimState(new UseOtherStateAnimController(AnimRegistries.ANIM_STATE_IDLE)));
 
+    // 实际不会用到这2个State的默认控制器
+    public static Identifier ANIM_STATE_TRANSFORM_IN = AnimRegistry.registerAnimState(ShapeShifterCurseFabric.identifier("transform_in_state"), new AnimRegistry.AnimState(new EmptyController()));
+    public static Identifier ANIM_STATE_TRANSFORM_OUT = AnimRegistry.registerAnimState(ShapeShifterCurseFabric.identifier("transform_out_state"), new AnimRegistry.AnimState(new EmptyController()));
+
     // AnimFSM注册
     public static Identifier FSM_ON_GROUND = AnimRegistry.registerAnimFSM(ShapeShifterCurseFabric.identifier("on_ground"), new OnGroundFSM());
     public static Identifier FSM_IN_AIR = AnimRegistry.registerAnimFSM(ShapeShifterCurseFabric.identifier("in_air"), new InAirFSM());
@@ -47,6 +51,7 @@ public class AnimRegistries {
     // Power动画注册
     public static Identifier POWER_ANIM_ATTACH_SIDE = AnimRegistry.registerPowerDefaultAnim(ShapeShifterCurseFabric.identifier("attach_side"), new AnimRegistry.PowerDefaultAnim(new AnimUtils.AnimationHolderData(ShapeShifterCurseFabric.identifier("bat_3_attach_side"))));
     public static Identifier POWER_ANIM_ATTACH_BOTTOM = AnimRegistry.registerPowerDefaultAnim(ShapeShifterCurseFabric.identifier("attach_bottom"), new AnimRegistry.PowerDefaultAnim(new AnimUtils.AnimationHolderData(ShapeShifterCurseFabric.identifier("bat_3_attach_bottom"))));
+    public static Identifier POWER_ANIM_ANTLER_BLOCK = AnimRegistry.registerPowerDefaultAnim(ShapeShifterCurseFabric.identifier("antler_block"), new AnimRegistry.PowerDefaultAnim(new AnimUtils.AnimationHolderData(ShapeShifterCurseFabric.identifier("sika_deer_3_shielding"))));
 
     public static void register() {
         return;  // 保证AnimRegistry能够稳定加载AnimRegistries的静态变量

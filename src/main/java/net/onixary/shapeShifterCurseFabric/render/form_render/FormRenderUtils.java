@@ -248,6 +248,54 @@ public class FormRenderUtils {
         return matrices;
     }
 
+    @SuppressWarnings("removal")
+    public static PoseStack computeModelMatrixStack(GeoBone bone, DefaultModelAnimationSystem.partTransform transform) {
+        PoseStack matrices = new PoseStack();
+        if (bone == null) return matrices;
+        List<GeoBone> chain = new ArrayList<>();
+        for (GeoBone b = bone; b != null; b = b.parent()) {
+            chain.add(b);
+        }
+        Collections.reverse(chain);
+        for (int i = 0; i < chain.size(); i++) {
+            GeoBone b = chain.get(i);
+            BoneSnapshot s = b.frameSnapshot;
+            float posX = s != null ? s.getTranslateX() : 0f;
+            float posY = s != null ? s.getTranslateY() : 0f;
+            float posZ = s != null ? s.getTranslateZ() : 0f;
+            float rotX = s != null ? s.getRotX() : 0f;
+            float rotY = s != null ? s.getRotY() : 0f;
+            float rotZ = s != null ? s.getRotZ() : 0f;
+            float scaleX = s != null ? s.getScaleX() : 1f;
+            float scaleY = s != null ? s.getScaleY() : 1f;
+            float scaleZ = s != null ? s.getScaleZ() : 1f;
+            float pivotX = b.pivotX();
+            float pivotY = b.pivotY();
+            float pivotZ = b.pivotZ();
+            if (i == chain.size() - 1) {
+                posX += transform.pos.x();
+                posY += transform.pos.y();
+                posZ += transform.pos.z();
+                rotX += transform.rot.x();
+                rotY += transform.rot.y();
+                rotZ += transform.rot.z();
+                pivotX += transform.pivot.x();
+                pivotY += transform.pivot.y();
+                pivotZ += transform.pivot.z();
+            }
+            matrices.translate(-posX, posY, posZ);
+            matrices.translate(pivotX, pivotY, pivotZ);
+            matrices.rotate(Axis.ZP.rotation(rotZ));
+            matrices.rotate(Axis.YP.rotation(rotY));
+            matrices.rotate(Axis.XP.rotation(rotX));
+            matrices.scale(scaleX, scaleY, scaleZ);
+            if (i < chain.size() - 1) {
+                matrices.translate(-pivotX, -pivotY, -pivotZ);
+            }
+        }
+        return matrices;
+    }
+
     public static Vec3 getPartScale(ModelPart part) {
         return new Vec3(part.xScale, part.yScale, part.zScale);
     }

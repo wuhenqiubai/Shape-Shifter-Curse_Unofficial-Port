@@ -1,9 +1,13 @@
 package net.onixary.shapeShifterCurseFabric.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import io.github.apace100.apoli.component.PowerHolderComponent;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.state.BlockState;
 import net.onixary.shapeShifterCurseFabric.additional_power.*;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -33,6 +37,33 @@ public class EntityMixin {
             if (powerCount > 0) {
                 cir.setReturnValue(true);
             }
+        }
+    }
+
+    // 原版用 canClimb 而非 isClimbing 计算垂直步距和空中脚步声，保留细雪的独立判定。
+    @ModifyReturnValue(method = "isStateClimbable", at = @At("RETURN"))
+    private boolean shapeShifter$canClimbForSteps(boolean original, BlockState state) {
+        if (original && (Object) this instanceof LivingEntity entity && state.is(BlockTags.CLIMBABLE)
+                && AdditionalPowers.NO_CLIMB.isActive(entity)) {
+            return false;
+        }
+        return original;
+    }
+
+    @ModifyReturnValue(method = "canRide", at = @At("RETURN"))
+    private boolean shapeShifter$canStartRiding(boolean original, Entity vehicle) {
+        if (original && (Object) this instanceof Player player && NoSaddleRidingPower.preventsRiding(player, vehicle)) {
+            return false;
+        }
+        return original;
+    }
+
+    // 玩家可能在骑乘途中变身。
+    @Inject(method = "rideTick", at = @At("TAIL"))
+    private void shapeShifter$dismountSaddleMount(CallbackInfo ci) {
+        if ((Object) this instanceof Player player && !player.level().isClientSide()
+                && NoSaddleRidingPower.preventsRiding(player, player.getVehicle())) {
+            player.stopRiding();
         }
     }
 

@@ -3,11 +3,8 @@ package net.onixary.shapeShifterCurseFabric.player_animation.v3.AnimStateControl
 import com.google.gson.JsonObject;
 import net.minecraft.world.entity.player.Player;
 import net.onixary.shapeShifterCurseFabric.player_animation.AnimationHolder;
-import net.onixary.shapeShifterCurseFabric.player_animation.v3.AbstractAnimStateController;
-import net.onixary.shapeShifterCurseFabric.player_animation.v3.AbstractAnimStateControllerDP;
-import net.onixary.shapeShifterCurseFabric.player_animation.v3.AnimSystem;
-import net.onixary.shapeShifterCurseFabric.player_animation.v3.AnimUtils;
-import net.onixary.shapeShifterCurseFabric.util.util.DataDumper;
+import net.onixary.shapeShifterCurseFabric.player_animation.v3.*;
+// import net.onixary.shapeShifterCurseFabric.util.util.DataDumper;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -64,6 +61,7 @@ public class SneakRushAnimController extends AbstractAnimStateControllerDP {
 
     @Override
     public @NotNull List<AnimationHolder> getAllAnimations() {
-        return DataDumper.buildList(animationHolder, sneakAnimationHolder, sneakRushAnimationHolder);
+        // return DataDumper.buildList(animationHolder, sneakAnimationHolder, sneakRushAnimationHolder);
+        return null;
     }
 }

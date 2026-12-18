@@ -19,7 +19,6 @@ import net.onixary.shapeShifterCurseFabric.additional_power.*;
 import net.onixary.shapeShifterCurseFabric.items.RegCustomItem;
 import net.onixary.shapeShifterCurseFabric.perk.PerkUtils;
 import net.onixary.shapeShifterCurseFabric.player_animation.v3.IPlayerAnimController;
-import net.onixary.shapeShifterCurseFabric.player_form.DynamicForm;
 import net.onixary.shapeShifterCurseFabric.player_form.IForm;
 import net.onixary.shapeShifterCurseFabric.player_form.ISubForm;
 import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
@@ -45,12 +44,10 @@ public class ModPacketsC2S {
         BytePayload.registerC2S(SPRINTING_TO_SNEAKING_EVENT_ID);
         BytePayload.registerC2S(UPDATE_CUSTOM_SETTING);
         BytePayload.registerC2S(UPDATE_CUSTOM_COLOR);
-        BytePayload.registerC2S(OLD_SET_PATRON_FORM);
         BytePayload.registerC2S(SET_FORM);
         BytePayload.registerC2S(UPDATE_POWER_ANIM_DATA_TO_SERVER);
         BytePayload.registerC2S(REQUEST_POWER_ANIM_DATA);
-        BytePayload.registerC2S(ModPackets.UPLOAD_PATRON_AUTH_FILE);
-        BytePayload.registerC2S(ModPackets.ADD_PERK);
+        BytePayload.registerC2S(ADD_PERK);
         BytePayload.registerC2S(REQUEST_PERK_AVAILABILITY);
         BytePayload.registerC2S(REQUEST_PERK_DATA);
         BytePayload.registerC2S(REQUEST_SET_SUB_FORM);
@@ -59,27 +56,36 @@ public class ModPacketsC2S {
     public static void register() {
 	    registerClient();
 
-        ServerPlayNetworking.registerGlobalReceiver(BytePayload.id(VALIDATE_START_BOOK_BUTTON), (payload, ctx) -> {
-            ServerPlayer player = ctx.player();
-            if (player != null && RegPlayerForms.ORIGINAL_BEFORE_ENABLE.isPlayerForm(player)) {
-                TransformManager.startTransform(player, RegPlayerForms.ORIGINAL_SHIFTER, null);
-                ShapeShifterCurseFabric.ON_ENABLE_MOD.trigger(player);
-                player.sendSystemMessage(Component.translatable("info.shape-shifter-curse.on_enable_mod").withStyle(ChatFormatting.LIGHT_PURPLE));
-            }
-        });
-        ServerPlayNetworking.registerGlobalReceiver(BytePayload.id(Identifier.fromNamespaceAndPath(ShapeShifterCurseFabric.MOD_ID, "update_skin_setting")), (payload, ctx) -> {
-            FriendlyByteBuf buf = payload.data();
-            boolean keepOriginalSkin = buf.readBoolean();
-            ServerPlayer player = ctx.player();
-            PlayerSkinComponent skinComp = RegPlayerSkinComponent.SKIN_SETTINGS.get(player);
-            skinComp.setKeepOriginalSkin(keepOriginalSkin);
-            RegPlayerSkinComponent.SKIN_SETTINGS.sync(player);
-        });
-        ServerPlayNetworking.registerGlobalReceiver(BytePayload.id(JUMP_DETACH_REQUEST_ID), (payload, ctx) -> {
-            ServerPlayer player = ctx.player();
-            BatBlockAttachPower attachPower = PowerHolderComponent.getPowers(player, BatBlockAttachPower.class)
-                    .stream().filter(BatBlockAttachPower::isAttached).findFirst().orElse(null);
-            if (attachPower != null) attachPower.handleJump(player);
+        ServerPlayNetworking.registerGlobalReceiver(
+                BytePayload.id(ModPackets.VALIDATE_START_BOOK_BUTTON),
+                ModPacketsC2S::onPressStartBookButton);
+        ServerPlayNetworking.registerGlobalReceiver(
+                BytePayload.id(Identifier.fromNamespaceAndPath(
+                        ShapeShifterCurseFabric.MOD_ID, "update_skin_setting")),
+                (payload, ctx) -> {
+                    boolean keepOriginalSkin = payload.data().readBoolean();
+                    ctx.server().execute(() -> {
+                        PlayerSkinComponent skinComp = RegPlayerSkinComponent.SKIN_SETTINGS.get(ctx.player());
+                        skinComp.setKeepOriginalSkin(keepOriginalSkin);
+                        // 同步到所有客户端，包括发送者自己
+                        RegPlayerSkinComponent.SKIN_SETTINGS.sync(ctx.player());
+                    });
+                }
+        );
+
+        ServerPlayNetworking.registerGlobalReceiver(
+                BytePayload.id(JUMP_DETACH_REQUEST_ID), (payload, ctx) -> {
+            ctx.server().execute(() -> {
+                BatBlockAttachPower attachPower = PowerHolderComponent.getPowers(ctx.player(), BatBlockAttachPower.class)
+                        .stream()
+                        .filter(BatBlockAttachPower::isAttached)
+                        .findFirst()
+                        .orElse(null);
+
+                if (attachPower != null) {
+                    attachPower.handleJump(ctx.player());
+                }
+            });
         });
 
         // jump_event condition handle
@@ -109,10 +115,10 @@ public class ModPacketsC2S {
                 ModPacketsC2S::onUpdatePlayerCustomColor
         );
 
-        ServerPlayNetworking.registerGlobalReceiver(
-                BytePayload.id(OLD_SET_PATRON_FORM),
-                ModPacketsC2S::receiveSetPatronForm
-        );
+//        ServerPlayNetworking.registerGlobalReceiver(
+//                BytePayload.id(OLD_SET_PATRON_FORM),
+//                ModPacketsC2S::receiveSetPatronForm
+//        );
 
         ServerPlayNetworking.registerGlobalReceiver(
                 BytePayload.id(SET_FORM),
@@ -128,12 +134,6 @@ public class ModPacketsC2S {
                 BytePayload.id(REQUEST_POWER_ANIM_DATA),
                 ModPacketsC2S::onRequestPowerAnimationData
         );
-/*
-        ServerPlayNetworking.registerGlobalReceiver(
-                BytePayload.id(UPLOAD_PATRON_AUTH_FILE),
-                ModPacketsC2S::receivePatronAuthFile
-        );
-*/
         ServerPlayNetworking.registerGlobalReceiver(
                 BytePayload.id(ADD_PERK),
                 ModPacketsC2S::receiveAddPerk
@@ -254,6 +254,7 @@ public class ModPacketsC2S {
         }
     }
 
+    /*
     private static void receiveSetPatronForm(BytePayload payload, ServerPlayNetworking.Context ctx) {
         FriendlyByteBuf buf = payload.data();
         ServerPlayer player = ctx.player();
@@ -262,17 +263,7 @@ public class ModPacketsC2S {
             TransformManager.forceTransform(player, form, false);
         }
     }
-
-/*
-    private static void receivePatronAuthFile(BytePayload payload, ServerPlayNetworking.Context ctx) {
-        byte[] data = payload.data().readByteArray(AuthUtils.MAX_AUTH_FILE_BYTES);
-        if (data != null) {
-            ctx.server().execute(() -> {
-                AuthServer.loadAuthFile(ctx.player(), new FriendlyByteBuf(Unpooled.wrappedBuffer(data)));
-            });
-        }
-    }
- */
+     */
 
     private static void receiveAddPerk(BytePayload payload, ServerPlayNetworking.Context ctx) {
         Identifier perkTreeId = payload.data().readIdentifier();

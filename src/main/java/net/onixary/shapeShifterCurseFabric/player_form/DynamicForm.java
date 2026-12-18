@@ -14,14 +14,12 @@ import net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric;
 import net.onixary.shapeShifterCurseFabric.mixin.accessor.PowerTypeRegistryAccessor;
 import net.onixary.shapeShifterCurseFabric.perk.RegPerks;
 import net.onixary.shapeShifterCurseFabric.player_animation.AnimationHolder;
-import net.onixary.shapeShifterCurseFabric.player_animation.v3.AbstractAnimStateController;
-import net.onixary.shapeShifterCurseFabric.player_animation.v3.AnimSystem;
-import net.onixary.shapeShifterCurseFabric.player_animation.v3.AnimUtils;
+import net.onixary.shapeShifterCurseFabric.player_animation.v3.*;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.NeedCheckUsableForm;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.PlayerFormComponent;
 import net.onixary.shapeShifterCurseFabric.render.form_render.FormRenderUtils;
-import net.onixary.shapeShifterCurseFabric.util.PatronUtils;
+// import net.onixary.shapeShifterCurseFabric.util.PatronUtils;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -142,10 +140,21 @@ public class DynamicForm implements IForm, ISubForm, NeedCheckUsableForm {
 
     @Override
     public @Nullable AbstractAnimStateController getAnimStateController(Player player, AnimSystem.AnimSystemData animSystemData, @NotNull Identifier animStateID) {
+        if (AnimStateEnum.isTransformState(animStateID)) {
+            AbstractAnimStateController controller = animStateControllerMap.get(animStateID);
+            return controller != null && isModelExist() ? controller : null;
+        }
         if (!this.isModelExist()) {
             return AnimUtils.EMPTY_CONTROLLER; // 如果未加载模型则不修改动画
         }
         return animStateControllerMap.getOrDefault(animStateID, defaultAnimStateController);
+    }
+
+    @Override
+    public @NotNull AbstractAnimStateController getTransformAnim(Player player, AnimSystem.AnimSystemData data, boolean isTo) {
+        Identifier state = isTo ? AnimRegistries.ANIM_STATE_TRANSFORM_OUT : AnimRegistries.ANIM_STATE_TRANSFORM_IN;
+        AbstractAnimStateController controller = getAnimStateController(player, data, state);
+        return controller != null ? controller : ISubForm.super.getTransformAnim(player, data, isTo);
     }
 
     @Override
@@ -392,7 +401,8 @@ public class DynamicForm implements IForm, ISubForm, NeedCheckUsableForm {
         if (this.PlayerUUIDs.contains(player.getUUID())) {
             return true;
         }
-        return (this.PlayerUUIDs.isEmpty() || this.PlayerUUIDs.contains(PublicUUID)) && (PatronUtils.PatronLevels.getOrDefault(player.getUUID(), 0) >= this.RequirePatronLevel);
+        // return (this.PlayerUUIDs.isEmpty() || this.PlayerUUIDs.contains(PublicUUID)) && (PatronUtils.PatronLevels.getOrDefault(player.getUUID(), 0) >= this.RequirePatronLevel);
+        return (this.PlayerUUIDs.isEmpty() || this.PlayerUUIDs.contains(PublicUUID));
     }
 
     @Override

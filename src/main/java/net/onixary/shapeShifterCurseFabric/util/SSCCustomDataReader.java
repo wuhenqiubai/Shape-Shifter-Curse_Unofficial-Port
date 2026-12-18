@@ -22,7 +22,7 @@ public class SSCCustomDataReader {
      */
 
     static {
-        Optional<ModContainer> container = FabricLoader.getInstance().getModContainer("shape-shifter-curse-unofficial");
+        Optional<ModContainer> container = FabricLoader.getInstance().getModContainer(ShapeShifterCurseFabric.MOD_ID);
         if (container.isEmpty()) {
             ShapeShifterCurseFabric.LOGGER.error("ShapeShifterCurseFabric ModContainer is not found!");  // 除非哪个小天才直接复制代码连改都没改 否则不应该到这个分支
             Channel = "ERROR";

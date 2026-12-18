@@ -8,9 +8,13 @@ import io.github.apace100.calio.data.SerializableData;
 import io.github.apace100.calio.data.SerializableDataTypes;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.Blocks;
 import net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric;
 import net.onixary.shapeShifterCurseFabric.player_form.skin.PlayerSkinComponent;
 import net.onixary.shapeShifterCurseFabric.player_form.skin.RegPlayerSkinComponent;
@@ -23,6 +27,12 @@ public class AdditionalEntityConditions {
         register(DiggingBareHandCondition.getFactory());
         register(InstinctValueCondition.getFactory());
         register(ChanceCondition.getFactory());
+        register(SpawnHostileMobNearbyAction.createConditionFactory());
+        register(new ConditionFactory<Entity>(
+                ShapeShifterCurseFabric.identifier("sky_visible_through_leaves"),
+                new SerializableData().add("max_height", SerializableDataTypes.INT, 16),
+                (data, entity) -> skyVisibleThroughLeaves(entity, data.getInt("max_height"))
+        ));
         register(JumpEventCondition.getFactory());
         register(MustCrawlingCondition.getFactory());
         register(IdleStayCondition.getFactory());
@@ -109,6 +119,25 @@ public class AdditionalEntityConditions {
         ItemStorePower.registerCondition(AdditionalEntityConditions::register);
         ItemCooldownCA.registerCondition(AdditionalEntityConditions::register);
         TimerPower.registerConditions(AdditionalEntityConditions::register);
+    }
+
+    private static boolean skyVisibleThroughLeaves(Entity entity, int maxHeight) {
+        var world = entity.level();
+        var pos = BlockPos.containing(entity.getEyePosition()).mutable();
+        // 浸没由 Power 单独判断。眼睛露出水面时，可能仍在水方块的顶部空隙内。
+        if (world.canSeeSkyFromBelowWater(pos) || (world.getBlockState(pos).is(Blocks.WATER) && world.canSeeSkyFromBelowWater(pos.above()))) {
+            return true;
+        }
+        // A leaf below a roof or inside a cave must not count as open sky.
+        if (!world.canSeeSkyFromBelowWater(pos.above(maxHeight + 1))) return false;
+        boolean foundLeaves = false;
+        for (int i = 0; i < maxHeight; i++) {
+            var state = world.getBlockState(pos.move(Direction.UP));
+            if (state.isAir()) continue;
+            if (!state.is(BlockTags.LEAVES)) return false;
+            foundLeaves = true;
+        }
+        return foundLeaves;
     }
 
     private static void register(ConditionFactory<Entity> conditionFactory) {

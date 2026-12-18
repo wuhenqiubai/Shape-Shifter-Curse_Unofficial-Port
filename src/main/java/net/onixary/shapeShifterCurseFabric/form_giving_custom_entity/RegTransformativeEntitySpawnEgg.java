@@ -17,6 +17,7 @@ import net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric;
 import java.util.function.Function;
 
 import static net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric.*;
+import static net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric.T_DEER;
 
 
 public class RegTransformativeEntitySpawnEgg {

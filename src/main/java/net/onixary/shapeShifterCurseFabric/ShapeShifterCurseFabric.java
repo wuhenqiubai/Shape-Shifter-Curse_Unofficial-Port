@@ -23,6 +23,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.PackType;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobCategory;
@@ -59,7 +60,6 @@ import net.onixary.shapeShifterCurseFabric.minion.MinionRegister;
 import net.onixary.shapeShifterCurseFabric.networking.ModPacketsC2S;
 import net.onixary.shapeShifterCurseFabric.networking.ModPacketsS2CServer;
 import net.onixary.shapeShifterCurseFabric.networking.NetworkRegistrationSelfCheck;
-import net.onixary.shapeShifterCurseFabric.player_animation.form_animation.AnimationTransform;
 import net.onixary.shapeShifterCurseFabric.player_form.FormDataPackReloadListener;
 import net.onixary.shapeShifterCurseFabric.player_form.IForm;
 import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
@@ -196,20 +196,6 @@ public class ShapeShifterCurseFabric implements ModInitializer {
     }
 
 
-    /**
-     * 注册动画系统
-     * 这个方法需要在服务端也执行，以确保变换动画能够正确同步
-     */
-    private static void registerAnimations() {
-        try {
-            // 注册变换动画
-            AnimationTransform.registerAnims();
-            LOGGER.info("Transform animations registered successfully");
-        } catch (Exception e) {
-            LOGGER.warn("Failed to register transform animations: " + e.getMessage());
-        }
-    }
-
     @Override
     public void onInitialize() {
         // PlayerDataStorage.initialize(); // 移除这行，因为这里还没有服务器实例
@@ -225,8 +211,6 @@ public class ShapeShifterCurseFabric implements ModInitializer {
         BatAttachEventHandler.register();
         RegCustomEntity.init();
         RegCustomSound.init();
-        // 注册动画（需要在服务端也执行以支持变换动画的同步）
-        registerAnimations();
 
         AdditionalEntityConditions.register();
         AdditionalItemCondition.register();
@@ -272,7 +256,7 @@ public class ShapeShifterCurseFabric implements ModInitializer {
             // 获取主世界作为默认世界
             ServerLevel overworld = server.overworld();
             // 更新Patron状态
-            PatronUtils.OnServerLoad(server);
+            // PatronUtils.OnServerLoad(server);
             TransformManager.onServerInit();
             InstinctUtils.onServerInit();
             AccessoryUtils.onStartServer();
@@ -291,7 +275,7 @@ public class ShapeShifterCurseFabric implements ModInitializer {
                 FormUtils._loadForm(player, newForm, true);
             }
         }));
-        initLocalDataStorage();
+        // initLocalDataStorage();
 
         // Reg origins content
 
@@ -370,19 +354,19 @@ public class ShapeShifterCurseFabric implements ModInitializer {
         LOGGER.info("Shape Shifter Curse loaded, Channel: {}, Channel Version: {}, IsConnectorVersion: {}", SSCCustomDataReader.Channel, SSCCustomDataReader.ChannelVersion, IS_CONNECTOR_VERSION);
     }
 
-    private void initLocalDataStorage() {
-        if (!PatronUtils.EnablePatronFeature) {
-            return;
-        }
-        File dataFolder = MOD_LOCAL_DATA_STORAGE.toFile();
-        if (!dataFolder.isDirectory()) {
-            try {
-                Files.createDirectories(dataFolder.toPath());
-            } catch (IOException e) {
-                LOGGER.error("Failed to create local data storage folder", e);
-            }
-        }
-    }
+    // private void initLocalDataStorage() {
+    //     if (!PatronUtils.EnablePatronFeature) {
+    //         return;
+    //     }
+    //     File dataFolder = MOD_LOCAL_DATA_STORAGE.toFile();
+    //     if (!dataFolder.isDirectory()) {
+    //         try {
+    //             Files.createDirectories(dataFolder.toPath());
+    //         } catch (IOException e) {
+    //             LOGGER.error("Failed to create local data storage folder", e);
+    //         }
+    //     }
+    // }
 
     private void onPlayerEndSleeping(LivingEntity entity) {
         if (entity instanceof ServerPlayer player) {

@@ -77,6 +77,20 @@ public class TimerPower extends Power {
         setTime(defaultTime);
     }
 
+    @Override
+    public Tag toTag() {
+        CompoundTag tag = new CompoundTag();
+        tag.putInt("Time", time);
+        return tag;
+    }
+
+    @Override
+    public void fromTag(Tag nbt) {
+        if (nbt instanceof CompoundTag) {
+            this.time = ((CompoundTag) nbt).getInt("Time").orElse(0);
+        }
+    }
+
     public static @Nullable TimerPower getTimerPower(LivingEntity entity, Identifier timerID) {
         if (timerID == null) return null;
         List<TimerPower> powers = PowerHolderComponent.getPowers(entity, TimerPower.class);
