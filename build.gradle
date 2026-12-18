@@ -2,6 +2,7 @@ plugins {
     // 版本在 settings.gradle 的 pluginManagement.plugins 里统一钉死（loom 只能有一个版本在 classpath 上）
     id 'net.fabricmc.fabric-loom'
     id 'maven-publish'
+    id 'ssc.mapping-migration'
 }
 
 version = "${project.mod_version}${project.special_build_version}+${minecraft_version}"

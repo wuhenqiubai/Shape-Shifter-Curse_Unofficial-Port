@@ -38,11 +38,9 @@ import net.onixary.shapeShifterCurseFabric.util.util.CachedDataMap;
 import net.onixary.shapeShifterCurseFabric.util.util.ICachedDataMap;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.joml.Matrix3f;
-import org.joml.Matrix4f;
-import org.joml.Vector3f;
-import org.joml.Vector4f;
+import org.joml.*;
 
+import java.lang.Math;
 import java.util.*;
 import java.util.function.Predicate;
 
@@ -52,6 +50,7 @@ public class DefaultModelAnimationSystem implements IModelAnimationSystem, IModi
 
     public String leftArmGeoBoneID = "bipedLeftArm";
     public String rightArmGeoBoneID = "bipedRightArm";
+    private boolean useFirstPersonBindPose = false;
 
     // 动画由动画库处理 没法重映射
     public String RM_HeadGeoBoneID = "bipedHead";
@@ -73,9 +72,9 @@ public class DefaultModelAnimationSystem implements IModelAnimationSystem, IModi
     public @Nullable partBindConfig parrotConfigR = null;
 
     public static class partTransform {
-        private final Vec3f pos;
-        private final Vec3f rot;
-        private final Vec3f pivot;
+        public final Vec3f pos;
+        public final Vec3f rot;
+        public final Vec3f pivot;
         public partTransform(Vec3f pos, Vec3f rot, Vec3f pivot) {
             this.pos = pos;
             this.rot = rot;
@@ -383,7 +382,8 @@ public class DefaultModelAnimationSystem implements IModelAnimationSystem, IModi
     },
     "first_person_render": {
       "left_arm": "bipedLeftArm",
-      "right_arm": "bipedRightArm"
+      "right_arm": "bipedRightArm",
+      "use_bind_pose": false
     },
     "model_part_map": {
       "head": "bipedHead",
@@ -464,6 +464,9 @@ public class DefaultModelAnimationSystem implements IModelAnimationSystem, IModi
         this.rightArmGeoBoneID = "bipedRightArm";
         if (json.has("first_person_render")) {
             JsonObject firstPersonRender = json.getAsJsonObject("first_person_render");
+            if (GsonHelper.getAsBoolean(firstPersonRender, "use_bind_pose", false)) {
+                this.useFirstPersonBindPose = true;
+            }
             if (firstPersonRender.has("left_arm")) {
                 this.leftArmGeoBoneID = firstPersonRender.get("left_arm").getAsString();
             }
@@ -862,8 +865,23 @@ public class DefaultModelAnimationSystem implements IModelAnimationSystem, IModi
         PlayerModel playerModel = (PlayerModel) renderer.getModel();
         boolean IsRenderRight = arm.equals(playerModel.rightArm);
         String GeoBoneName = IsRenderRight ? this.rightArmGeoBoneID : this.leftArmGeoBoneID;
-        geoBone = model.getCachedGeoBone(GeoBoneName);
-        return geoBone;
+        return model.getCachedGeoBone(GeoBoneName);
+    }
+
+    private void resetBindPose(FormModel model, GeoBone bone) {
+        if (model.currentSnapshots == null || bone == null) {
+            return;
+        }
+        model.currentSnapshots.get(bone.name()).ifPresent(s -> {
+            s.setTranslation(0, 0, 0);
+            s.setRotation(0, 0, 0);
+            s.setScale(1, 1, 1);
+            s.skipRender(false);
+            s.skipChildrenRender(false);
+        });
+        for (GeoBone child : bone.children()) {
+            resetBindPose(model, child);
+        }
     }
 
     @Override
@@ -871,6 +889,10 @@ public class DefaultModelAnimationSystem implements IModelAnimationSystem, IModi
         PlayerModel playerModel = (PlayerModel) renderer.getModel();
         boolean IsRenderRight = arm.equals(playerModel.rightArm);
         String GeoBoneName = IsRenderRight ? this.rightArmGeoBoneID : this.leftArmGeoBoneID;
+        if (this.useFirstPersonBindPose && geoBone != null) {
+            resetBindPose(model, geoBone);
+            return geoBone;
+        }
         model.resetBone(GeoBoneName);
         model.translatePositionForBone(GeoBoneName, FormRenderUtils.getPartPosition(arm));
         model.translatePositionForBone(GeoBoneName, new Vec3(5 * (IsRenderRight ? -1.0 : 1.0), 2, 0));
