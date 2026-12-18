@@ -42,7 +42,6 @@ public class RegCustomItem {
     public static final Item MOONDUST_MATRIX = register("moondust_matrix", MoonDustMatrix::new);
     // morphscale armor
     public static final Item MORPHSCALE_CORE = register("morphscale_core", Item::new);
-    public static final Item SUPER_MORPHSCALE_CORE = register("super_morphscale_core", props -> new SuperMorphScaleCore(props.durability(64 * SuperMorphScaleCore.damagePerItem).rarity(Rarity.EPIC)));
     public static final Item MORPHSCALE_HEADRING = register("morphscale_headring", props -> new MorphScaleArmor(net.minecraft.world.item.equipment.ArmorType.HELMET, props));
     public static final Item MORPHSCALE_VEST = register("morphscale_vest", props -> new MorphScaleArmor(net.minecraft.world.item.equipment.ArmorType.CHESTPLATE, props));
     public static final Item MORPHSCALE_CUISH = register("morphscale_cuish", props -> new MorphScaleArmor(net.minecraft.world.item.equipment.ArmorType.LEGGINGS, props));

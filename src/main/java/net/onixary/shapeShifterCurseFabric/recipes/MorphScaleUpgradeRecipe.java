@@ -18,9 +18,9 @@ import net.minecraft.world.item.crafting.SmithingRecipe;
 import net.minecraft.world.level.ItemLike;
 import net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric;
 import net.onixary.shapeShifterCurseFabric.additional_power.IsMorphScaleItemCondition;
-import net.onixary.shapeShifterCurseFabric.items.RegCustomItem;
 import net.onixary.shapeShifterCurseFabric.items.tools.SuperMorphScaleCore;
 import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.NonNull;
 
 import java.util.Optional;
 
@@ -63,24 +63,24 @@ public class MorphScaleUpgradeRecipe extends UpgradeRecipe {
     }
 
     @Override
-    public Optional<Ingredient> templateIngredient() {
+    public @NonNull Optional<Ingredient> templateIngredient() {
         return Optional.of(this.template);
     }
 
     @Override
-    public Ingredient baseIngredient() {
+    public @NonNull Ingredient baseIngredient() {
         return BASE_INGREDIENT;
     }
 
     @Override
-    public Optional<Ingredient> additionIngredient() {
+    public @NonNull Optional<Ingredient> additionIngredient() {
         return Optional.of(this.addition);
     }
 
     @Override
     public @NotNull ItemStack assemble(net.minecraft.world.item.crafting.SmithingRecipeInput input, net.minecraft.core.HolderLookup.Provider lookup) {
 	    ItemStack coreStack = input.template();
-        if (coreStack.is(RegCustomItem.SUPER_MORPHSCALE_CORE)) {
+        if (coreStack.getItem() instanceof SuperMorphScaleCore) {
 	        ItemStack itemStack = input.base();
             int multiplier = SuperMorphScaleCore.getUpgradeDamageMultiplier(itemStack);
             int canCraftCount = SuperMorphScaleCore.getMaxUseCount(coreStack, multiplier);
@@ -107,7 +107,7 @@ public class MorphScaleUpgradeRecipe extends UpgradeRecipe {
     @Override
     public void onTakeOutput(SmithingMenu screenHandler, Player player, ItemStack stack) {
         ItemStack coreStack = screenHandler.inputSlots.getItem(0);
-        if (coreStack.is(RegCustomItem.SUPER_MORPHSCALE_CORE)) {
+        if (coreStack.getItem() instanceof SuperMorphScaleCore) {
             ItemStack baseStack = screenHandler.inputSlots.getItem(1);
             int multiplier = SuperMorphScaleCore.getUpgradeDamageMultiplier(baseStack);
             SuperMorphScaleCore.damageItemAfterUpgrade(coreStack, multiplier);
