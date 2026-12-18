@@ -103,6 +103,9 @@ public class ModPacketsS2C {
 
     @Environment(EnvType.CLIENT)
     private static void receivePowerList(PowerListPacket payload, ClientPlayNetworking.Context context) {
+        if (context.client().isLocalServer()) {
+            return;
+        }
         context.client().execute(() -> {
             PowerTypeRegistry.clear();
             payload.factories().forEach(PowerTypeRegistry::register);

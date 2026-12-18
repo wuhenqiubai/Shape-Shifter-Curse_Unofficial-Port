@@ -20,11 +20,11 @@ import net.minecraft.world.item.crafting.SmithingRecipeInput;
 import net.minecraft.world.level.ItemLike;
 import net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric;
 import net.onixary.shapeShifterCurseFabric.additional_power.IsMorphScaleItemCondition;
-import net.onixary.shapeShifterCurseFabric.items.RegCustomItem;
 import net.onixary.shapeShifterCurseFabric.items.tools.SuperMorphScaleCore;
 import net.onixary.shapeShifterCurseFabric.mixin.accessor.ItemCombinerMenuAccessor;
 import net.onixary.shapeShifterCurseFabric.mixin.accessor.SmithingMenuAccessor;
 import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.NonNull;
 
 import java.util.Optional;
 
@@ -67,17 +67,17 @@ public class MorphScaleUpgradeRecipe extends UpgradeRecipe {
     }
 
     @Override
-    public Optional<Ingredient> templateIngredient() {
+    public @NonNull Optional<Ingredient> templateIngredient() {
         return Optional.of(this.template);
     }
 
     @Override
-    public Ingredient baseIngredient() {
+    public @NonNull Ingredient baseIngredient() {
         return BASE_INGREDIENT;
     }
 
     @Override
-    public Optional<Ingredient> additionIngredient() {
+    public @NonNull Optional<Ingredient> additionIngredient() {
         return Optional.of(this.addition);
     }
 
@@ -85,7 +85,7 @@ public class MorphScaleUpgradeRecipe extends UpgradeRecipe {
     public @NotNull ItemStack assemble(SmithingRecipeInput input) {
         // 26.1: assemble 收敛为单参（旧的 (T, HolderLookup.Provider) 已移除）
 	    ItemStack coreStack = input.template();
-        if (coreStack.is(RegCustomItem.SUPER_MORPHSCALE_CORE)) {
+        if (coreStack.getItem() instanceof SuperMorphScaleCore) {
 	        ItemStack itemStack = input.base();
             int multiplier = SuperMorphScaleCore.getUpgradeDamageMultiplier(itemStack);
             int canCraftCount = SuperMorphScaleCore.getMaxUseCount(coreStack, multiplier);
@@ -114,7 +114,7 @@ public class MorphScaleUpgradeRecipe extends UpgradeRecipe {
         Container inputSlots = ((ItemCombinerMenuAccessor) screenHandler).ssc_getInputSlots();
         SmithingMenuAccessor smithing = (SmithingMenuAccessor) screenHandler;
         ItemStack coreStack = inputSlots.getItem(0);
-        if (coreStack.is(RegCustomItem.SUPER_MORPHSCALE_CORE)) {
+        if (coreStack.getItem() instanceof SuperMorphScaleCore) {
             ItemStack baseStack = inputSlots.getItem(1);
             int multiplier = SuperMorphScaleCore.getUpgradeDamageMultiplier(baseStack);
             SuperMorphScaleCore.damageItemAfterUpgrade(coreStack, multiplier);
