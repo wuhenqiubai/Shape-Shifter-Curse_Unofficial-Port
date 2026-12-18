@@ -22,6 +22,7 @@ public class AdditionalPowers {
 
     public static void register() {
         register(ImmuneFreezePower.createFactory());
+        register(NoSaddleRidingPower.createFactory());
         register(FrostDivePower.createFactory());
         register(AirJumpPower.createFactory());
         register(ActionOnShieldBlockPower.createFactory());
@@ -63,6 +64,7 @@ public class AdditionalPowers {
         register(ModifyStepHeightPower.createFactory());
         register(KeepSneakingPower.createFactory());
         register(DelayAttributePower.createFactory());
+        register(DelayedNightVisionPower.createFactory());
         register(AlwaysSprintSwimmingPower.createFactory());
         register(ActionOnSplashPotionTakeEffect.createFactory());
         register(ConditionScalePower.createFactory());
@@ -93,6 +95,7 @@ public class AdditionalPowers {
         register(ItemStorePower.createFactory());
         register(ModifyFallDamagePower.createFactory());
         register(VirtualShieldPower.createFactory());
+        VirtualShieldPower.registerInteractionChecks();
         register(RenderTrinketsSlotPower.createFactory());
         register(DisablePlayerRotationPower.createFactory());
         register(HideTPHeldItemPower.createFactory());

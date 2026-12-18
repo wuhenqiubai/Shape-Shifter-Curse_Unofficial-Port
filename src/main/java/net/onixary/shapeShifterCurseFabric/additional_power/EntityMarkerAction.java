@@ -1,0 +1,56 @@
+package net.onixary.shapeShifterCurseFabric.additional_power;
+
+import io.github.apace100.apoli.power.factory.action.ActionFactory;
+import io.github.apace100.calio.data.SerializableData;
+import io.github.apace100.calio.data.SerializableDataTypes;
+import net.fabricmc.fabric.api.networking.v1.FriendlyByteBufs;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.util.Tuple;
+import net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric;
+import net.onixary.shapeShifterCurseFabric.networking.BytePayload;
+import net.onixary.shapeShifterCurseFabric.networking.ModPackets;
+
+import java.util.List;
+
+public final class EntityMarkerAction {
+    public static final int MAX_SLOT = 16;
+
+    public static ActionFactory<Entity> createFactory() {
+        return new ActionFactory<>(ShapeShifterCurseFabric.identifier("show_entity_marker"),
+                new SerializableData().add("slot", SerializableDataTypes.INT).add("ticks", SerializableDataTypes.INT),
+                (data, entity) -> {
+                    if (!(entity instanceof ServerPlayer player)) return;
+                    int slot = data.getInt("slot"), ticks = data.getInt("ticks");
+                    if (slot < 1 || slot > MAX_SLOT || ticks <= 0) return;
+                    var buf = FriendlyByteBufs.create();
+                    buf.writeVarInt(slot);
+                    buf.writeVarInt(ticks);
+                    ServerPlayNetworking.send(player, new BytePayload(BytePayload.id(ModPackets.SHOW_ENTITY_MARKER), buf));
+                });
+    }
+
+    /** The actor sees only this target. Slot membership is still decided by the actor's resource pack. */
+    public static ActionFactory<Tuple<Entity, Entity>> createBIFactory() {
+        return new ActionFactory<>(ShapeShifterCurseFabric.identifier("show_entity_marker"),
+                new SerializableData().add("slot", SerializableDataTypes.INTS).add("ticks", SerializableDataTypes.INT),
+                (data, pair) -> {
+                    if (!(pair.getA() instanceof ServerPlayer player)) return;
+                    Entity target = pair.getB();
+                    if (target == null || target.level() != player.level()) return;
+                    int ticks = data.getInt("ticks");
+                    int mask = 0;
+                    List<Integer> slots = data.get("slot");
+                    for (int slot : slots) {
+                        if (slot >= 1 && slot <= MAX_SLOT) mask |= 1 << (slot - 1);
+                    }
+                    if (mask == 0 || ticks <= 0) return;
+                    var buf = FriendlyByteBufs.create();
+                    buf.writeUUID(target.getUUID());
+                    buf.writeShort(mask);
+                    buf.writeVarInt(ticks);
+                    ServerPlayNetworking.send(player, new BytePayload(BytePayload.id(ModPackets.SHOW_TARGET_ENTITY_MARKER), buf));
+                });
+    }
+}

@@ -343,15 +343,20 @@ public abstract class LivingEntityMixin {
     //     return finalDamage;
     // }
 
-    // 新方案 修改原版盾牌检查函数 对于伤害防护兼容性强 但是使用了Redirect(需要防止玩家当前使用的盾牌不会受损) 可能兼容性不太高
     @Inject(method = "applyItemBlocking", at = @At("HEAD"), cancellable = true)
-    private void blockedByShield(ServerLevel serverLevel, DamageSource source, float amount, CallbackInfoReturnable<Float> cir) {
+    private void ssc$virtualShieldBlocking(ServerLevel serverLevel, DamageSource source, float amount, CallbackInfoReturnable<Float> cir) {
         LivingEntity realThis = (LivingEntity) (Object) this;
+        int thornsLevel = 0;
+        boolean blocked = false;
         for (VirtualShieldPower power : PowerHolderComponent.getPowers(realThis, VirtualShieldPower.class)) {
             if (power.blockDamage(source)) {
-                cir.setReturnValue(amount);
-                return;
+                blocked = true;
+                thornsLevel = Math.max(thornsLevel, power.getThornsLevel());
             }
+        }
+        if (blocked) {
+            VirtualShieldPower.applyThorns(realThis, source, thornsLevel);
+            cir.setReturnValue(amount);
         }
     }
 

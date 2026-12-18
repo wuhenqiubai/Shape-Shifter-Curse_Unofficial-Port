@@ -11,6 +11,7 @@ import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.world.entity.animal.parrot.Parrot;
 import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix4f;
 
 @SuppressWarnings("removal")
 public interface IModelAnimationSystem {
@@ -33,4 +34,8 @@ public interface IModelAnimationSystem {
     public default boolean shouldModifyParrotRenderer(FormRenderer formRenderer, FormModel model, Player player, boolean leftShoulder) { return false; }
 
     public default void rendererParrot(FormRenderer formRenderer, FormModel model, Player player, ParrotModel parrotModel, PoseStack matrices, SubmitNodeCollector collector, int light, Parrot.Variant variant, float yRot, float xRot, float limbSwing, float limbSwingAmount, float ageInTicks, boolean leftShoulder) {}
+
+    public default @Nullable Matrix4f getParrotTransform(Player player, boolean leftShoulder) { return null; }
+
+    public default boolean shouldParrotFollowHeadRot(boolean leftShoulder) { return true; }
 }

@@ -39,11 +39,11 @@ import net.onixary.shapeShifterCurseFabric.util.util.CachedDataMap;
 import net.onixary.shapeShifterCurseFabric.util.util.ICachedDataMap;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.joml.Matrix3f;
-import org.joml.Matrix4f;
-import org.joml.Vector3f;
-import org.joml.Vector4f;
+import org.joml.*;
+import com.geckolib.animation.state.BoneSnapshot;
+import com.geckolib.cache.model.GeoBone;
 
+import java.lang.Math;
 import java.util.*;
 import java.util.function.Predicate;
 
@@ -53,6 +53,8 @@ public class DefaultModelAnimationSystem implements IModelAnimationSystem, IModi
 
     public String leftArmGeoBoneID = "bipedLeftArm";
     public String rightArmGeoBoneID = "bipedRightArm";
+    private boolean useFirstPersonBindPose = false;
+    private final Map<UUID, @Nullable Matrix4f[]> parrotTransformCache = new HashMap<>();
 
     // 动画由动画库处理 没法重映射
     public String RM_HeadGeoBoneID = "bipedHead";
@@ -74,9 +76,9 @@ public class DefaultModelAnimationSystem implements IModelAnimationSystem, IModi
     public @Nullable partBindConfig parrotConfigR = null;
 
     public static class partTransform {
-        private final Vec3f pos;
-        private final Vec3f rot;
-        private final Vec3f pivot;
+        public final Vec3f pos;
+        public final Vec3f rot;
+        public final Vec3f pivot;
         public partTransform(Vec3f pos, Vec3f rot, Vec3f pivot) {
             this.pos = pos;
             this.rot = rot;
@@ -384,7 +386,8 @@ public class DefaultModelAnimationSystem implements IModelAnimationSystem, IModi
     },
     "first_person_render": {
       "left_arm": "bipedLeftArm",
-      "right_arm": "bipedRightArm"
+      "right_arm": "bipedRightArm",
+      "use_bind_pose": false
     },
     "model_part_map": {
       "head": "bipedHead",
@@ -408,9 +411,6 @@ public class DefaultModelAnimationSystem implements IModelAnimationSystem, IModi
       }
     }
      */
-    public boolean shouldModifyParrotRenderer(FormRenderer formRenderer, FormModel model, Player player, boolean leftShoulder) {
-        return leftShoulder ? this.parrotConfigL != null : this.parrotConfigR != null;
-    }
 
     public void rendererParrot(FormRenderer formRenderer, FormModel model, Player player, ParrotModel parrotModel, PoseStack matrices, SubmitNodeCollector collector, int light, Parrot.Variant variant, float yRot, float xRot, float limbSwing, float limbSwingAmount, float ageInTicks, boolean leftShoulder) {
         partBindConfig config = leftShoulder ? this.parrotConfigL : this.parrotConfigR;
@@ -449,6 +449,8 @@ public class DefaultModelAnimationSystem implements IModelAnimationSystem, IModi
     @Override
     public void loadConfig(@Nullable JsonObject json) {
         this.extraPartsMap.clear();
+        this.useFirstPersonBindPose = false;
+        this.parrotTransformCache.clear();
         this.parrotConfigL = null;
         this.parrotConfigR = null;
         if (json == null) {
@@ -465,6 +467,9 @@ public class DefaultModelAnimationSystem implements IModelAnimationSystem, IModi
         this.rightArmGeoBoneID = "bipedRightArm";
         if (json.has("first_person_render")) {
             JsonObject firstPersonRender = json.getAsJsonObject("first_person_render");
+            if (GsonHelper.getAsBoolean(firstPersonRender, "use_bind_pose", false)) {
+                this.useFirstPersonBindPose = true;
+            }
             if (firstPersonRender.has("left_arm")) {
                 this.leftArmGeoBoneID = firstPersonRender.get("left_arm").getAsString();
             }
@@ -810,6 +815,7 @@ public class DefaultModelAnimationSystem implements IModelAnimationSystem, IModi
                 model.setBoneHidden(neckRoot, LongNeckRenderUtils.isFirstPersonModelActiveForSelf(player));
             }
         }
+        this.updateParrotTransforms(model, player);
     }
 
     private void hideBoneAndChildren(FormModel model, GeoBone bone) {
@@ -863,8 +869,23 @@ public class DefaultModelAnimationSystem implements IModelAnimationSystem, IModi
         PlayerModel playerModel = (PlayerModel) renderer.getModel();
         boolean IsRenderRight = arm.equals(playerModel.rightArm);
         String GeoBoneName = IsRenderRight ? this.rightArmGeoBoneID : this.leftArmGeoBoneID;
-        geoBone = model.getCachedGeoBone(GeoBoneName);
-        return geoBone;
+        return model.getCachedGeoBone(GeoBoneName);
+    }
+
+    private void resetBindPose(FormModel model, GeoBone bone) {
+        if (model.currentSnapshots == null || bone == null) {
+            return;
+        }
+        model.currentSnapshots.get(bone.name()).ifPresent(s -> {
+            s.setTranslation(0, 0, 0);
+            s.setRotation(0, 0, 0);
+            s.setScale(1, 1, 1);
+            s.skipRender(false);
+            s.skipChildrenRender(false);
+        });
+        for (GeoBone child : bone.children()) {
+            resetBindPose(model, child);
+        }
     }
 
     @Override
@@ -872,6 +893,10 @@ public class DefaultModelAnimationSystem implements IModelAnimationSystem, IModi
         PlayerModel playerModel = (PlayerModel) renderer.getModel();
         boolean IsRenderRight = arm.equals(playerModel.rightArm);
         String GeoBoneName = IsRenderRight ? this.rightArmGeoBoneID : this.leftArmGeoBoneID;
+        if (this.useFirstPersonBindPose && geoBone != null) {
+            resetBindPose(model, geoBone);
+            return geoBone;
+        }
         model.resetBone(GeoBoneName);
         model.translatePositionForBone(GeoBoneName, FormRenderUtils.getPartPosition(arm));
         model.translatePositionForBone(GeoBoneName, new Vec3(5 * (IsRenderRight ? -1.0 : 1.0), 2, 0));
@@ -905,5 +930,62 @@ public class DefaultModelAnimationSystem implements IModelAnimationSystem, IModi
         head.xRot = euler.x();
         head.yRot = -euler.y();
         head.zRot = -euler.z();
+    }
+
+    private void updateParrotTransforms(FormModel model, Player player) {
+        if (this.parrotConfigL == null && this.parrotConfigR == null) {
+            this.parrotTransformCache.remove(player.getUUID());
+            return;
+        }
+        Matrix4f[] transforms = new Matrix4f[2];
+        transforms[0] = computeParrotTransform(model, this.parrotConfigL);
+        transforms[1] = computeParrotTransform(model, this.parrotConfigR);
+        this.parrotTransformCache.put(player.getUUID(), transforms);
+    }
+
+    private @Nullable Matrix4f computeParrotTransform(FormModel model, @Nullable partBindConfig config) {
+        if (config == null || model.currentSnapshots == null) {
+            return null;
+        }
+        GeoBone bone = model.getCachedGeoBone(config.boneID);
+        if (bone == null) {
+            return null;
+        }
+        for (GeoBone b = bone; b != null; b = b.parent()) {
+            model.currentSnapshots.get(b.name());
+        }
+        Matrix4f boneMat = new Matrix4f(FormRenderUtils.computeModelMatrixStack(bone).last().pose());
+        partTransform t = config.transform;
+        Matrix4f offsetMat = new Matrix4f().identity()
+                .translate(t.pos.x(), t.pos.y(), t.pos.z())
+                .rotateXYZ(t.rot.x(), t.rot.y(), t.rot.z());
+        Matrix4f finalMat = new Matrix4f(boneMat).mul(offsetMat);
+        Vector4f pos = finalMat.transform(new Vector4f(0f, 0f, 0f, 1f));
+        Vector3f euler = finalMat.get3x3(new Matrix3f())
+                .getEulerAnglesZYX(new Vector3f());
+        float mx = pos.x() / 16.0f;
+        float my = (-pos.y() + 24.0f) / 16.0f;
+        float mz = -pos.z() / 16.0f;
+        return new Matrix4f().translation(mx, my, mz)
+                .mul(new Matrix4f().rotation(new Quaternionf().rotateZYX(-euler.z(), -euler.y(), euler.x())));
+    }
+
+    @Override
+    public boolean shouldModifyParrotRenderer(FormRenderer formRenderer, FormModel model, Player player, boolean leftShoulder) {
+        return leftShoulder ? this.parrotConfigL != null : this.parrotConfigR != null;
+    }
+
+    @Override
+    public @Nullable Matrix4f getParrotTransform(Player player, boolean leftShoulder) {
+        Matrix4f[] transforms = this.parrotTransformCache.get(player.getUUID());
+        if (transforms == null) {
+            return null;
+        }
+        return leftShoulder ? transforms[0] : transforms[1];
+    }
+
+    public boolean shouldParrotFollowHeadRot(boolean leftShoulder) {
+        partBindConfig config = leftShoulder ? this.parrotConfigL : this.parrotConfigR;
+        return config != null && config.shouldFollowHeadRot;
     }
 }

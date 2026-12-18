@@ -1,0 +1,19 @@
+{
+  "type": "shape-shifter-curse:altar_shaped",
+  "pattern": [
+    " A ",
+    "SMS",
+    " A "
+  ],
+  "key": {
+    "S": "minecraft:string",
+    "M": "shape-shifter-curse:moondust_crystal_shard",
+    "A": "minecraft:glowstone_dust"
+  },
+  "result": {
+    "id": "shape-shifter-curse:glow_antler_pendant",
+    "count": 1
+  },
+  "time": 100,
+  "fuel_cost": 40
+}

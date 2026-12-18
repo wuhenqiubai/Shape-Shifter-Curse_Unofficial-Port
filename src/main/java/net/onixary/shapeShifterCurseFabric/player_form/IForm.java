@@ -9,7 +9,10 @@ import net.onixary.shapeShifterCurseFabric.data.CodexData;
 import net.onixary.shapeShifterCurseFabric.perk.RegPerks;
 import net.onixary.shapeShifterCurseFabric.player_animation.AnimationHolder;
 import net.onixary.shapeShifterCurseFabric.player_animation.v3.AbstractAnimStateController;
+import net.onixary.shapeShifterCurseFabric.player_animation.v3.AnimRegistries;
+import net.onixary.shapeShifterCurseFabric.player_animation.v3.AnimStateControllerDP.OneAnimController;
 import net.onixary.shapeShifterCurseFabric.player_animation.v3.AnimSystem;
+import net.onixary.shapeShifterCurseFabric.player_animation.v3.AnimUtils;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -19,6 +22,19 @@ import java.util.Set;
 // 新形态变形引擎代码
 
 public interface IForm {
+    // IN 是原形态的前段，OUT 是目标形态的后段。首次播放时再读取客户端动画资源。
+    public static final @NotNull AbstractAnimStateController DEFAULT_TRANSFORM_ANIM_NORMAL_IN = transformAnimation("player_on_transform_normal_before");
+    public static final @NotNull AbstractAnimStateController DEFAULT_TRANSFORM_ANIM_NORMAL_OUT = transformAnimation("player_on_transform_normal_after");
+    public static final @NotNull AbstractAnimStateController DEFAULT_TRANSFORM_ANIM_FERAL_IN = transformAnimation("player_on_transform_feral_before");
+    public static final @NotNull AbstractAnimStateController DEFAULT_TRANSFORM_ANIM_FERAL_OUT = transformAnimation("player_on_transform_feral_after");
+
+    // 旧扩展可能把未知状态映射到待机或行走，暂不向它们查询新状态。
+    public static final boolean TRANSFORM_ANIM_READ_ANIM_STATE_CONTROLLER = false;
+
+    private static OneAnimController transformAnimation(String path) {
+        return new OneAnimController(new AnimUtils.AnimationHolderData(ShapeShifterCurseFabric.identifier(path)));
+    }
+
     public @NotNull Identifier getFormID();
 
     // HasSlowFall 整合进 flag 系统
@@ -179,5 +195,21 @@ public interface IForm {
 
     default Identifier getPerkTreeID() {
         return RegPerks.EMPTY_PERK_TREE;
+    }
+
+    /** 形态可单独覆写前段（isTo=false）或后段（isTo=true），其余沿用体型默认动画。 */
+    default @NotNull AbstractAnimStateController getTransformAnim(Player player, AnimSystem.AnimSystemData animSystemData, boolean isTo) {
+        if (TRANSFORM_ANIM_READ_ANIM_STATE_CONTROLLER) {
+            @Nullable AbstractAnimStateController systemResult = this.getAnimStateController(player, animSystemData, isTo ? AnimRegistries.ANIM_STATE_TRANSFORM_OUT : AnimRegistries.ANIM_STATE_TRANSFORM_IN);
+            if (systemResult != null) {
+                return systemResult;
+            }
+        }
+        boolean isFeral = this.getBodyType() == PlayerFormBodyType.FERAL;
+        if (isFeral) {
+            return isTo ? DEFAULT_TRANSFORM_ANIM_FERAL_OUT : DEFAULT_TRANSFORM_ANIM_FERAL_IN;
+        } else {
+            return isTo ? DEFAULT_TRANSFORM_ANIM_NORMAL_OUT : DEFAULT_TRANSFORM_ANIM_NORMAL_IN;
+        }
     }
 }

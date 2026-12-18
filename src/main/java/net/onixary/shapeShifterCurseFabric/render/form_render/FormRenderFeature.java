@@ -38,8 +38,18 @@ import net.onixary.shapeShifterCurseFabric.util.FormTextureUtils;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
-// 26.1 的 GeckoLib 包名已由 software.bernie.geckolib 改为 com.geckolib（见文件顶部那组 import），
-// 故 1.21.11 侧的这组 software.bernie.* import 不适用，整块删除。
+import com.geckolib.cache.model.BakedGeoModel;
+import com.geckolib.cache.model.GeoBone;
+import com.geckolib.constant.DataTickets;
+import com.geckolib.renderer.base.BoneSnapshots;
+import com.geckolib.renderer.base.GeoRenderState;
+import com.geckolib.renderer.base.RenderPassInfo;
+import net.minecraft.client.model.animal.parrot.ParrotModel;
+import net.minecraft.client.renderer.entity.ParrotRenderer;
+import net.minecraft.client.renderer.entity.state.ParrotRenderState;
+import net.minecraft.world.entity.animal.parrot.Parrot;
+import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
+import org.joml.Matrix4f;
 
 import java.util.Collections;
 import java.util.IdentityHashMap;
@@ -363,5 +373,45 @@ public class FormRenderFeature<S extends EntityRenderState, M extends EntityMode
                 snapshots.get(topBone.name()).ifPresent(s -> s.skipRender(true).skipChildrenRender(true));
             }
         }
+    }
+
+    public static boolean rSPF(ParrotModel parrotModel, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int light, AvatarRenderState renderState, Parrot.Variant variant, float yRot, float xRot, boolean leftShoulder) {
+        if (Minecraft.getInstance().level == null) {
+            return false;
+        }
+        Entity entity = Minecraft.getInstance().level.getEntity(renderState.id);
+        if (!(entity instanceof AbstractClientPlayer player)) {
+            return false;
+        }
+        if (RegPlayerForms.ORIGINAL_BEFORE_ENABLE.isPlayerForm(player)) {
+            return false;
+        }
+        FormRenderer renderer = FormRenderUtils.searchFirstRenderer(player, formRenderer -> {
+            if (formRenderer.realModel == null) {
+                return false;
+            }
+            return formRenderer.realModel.AnimationSystem.shouldModifyParrotRenderer(formRenderer, formRenderer.realModel, player, leftShoulder);
+        });
+        if (renderer == null) {
+            return false;
+        }
+        Matrix4f transform = renderer.realModel.AnimationSystem.getParrotTransform(player, leftShoulder);
+        if (transform == null) {
+            return false;
+        }
+        boolean followHead = renderer.realModel.AnimationSystem.shouldParrotFollowHeadRot(leftShoulder);
+        poseStack.pushPose();
+        poseStack.mulPose(transform);
+        ParrotRenderState parrotState = new ParrotRenderState();
+        parrotState.pose = ParrotModel.Pose.ON_SHOULDER;
+        parrotState.ageInTicks = renderState.ageInTicks;
+        parrotState.walkAnimationPos = renderState.walkAnimationPos;
+        parrotState.walkAnimationSpeed = renderState.walkAnimationSpeed;
+        parrotState.yRot = followHead ? yRot : 0f;
+        parrotState.xRot = followHead ? xRot : 0f;
+        parrotState.variant = variant;
+        submitNodeCollector.submitModel(parrotModel, parrotState, poseStack, parrotModel.renderType(ParrotRenderer.getVariantTexture(variant)), light, OverlayTexture.NO_OVERLAY, renderState.outlineColor, null);
+        poseStack.popPose();
+        return true;
     }
 }

@@ -11,10 +11,10 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
 import net.onixary.shapeShifterCurseFabric.networking.ModPacketsS2CServer;
-import net.onixary.shapeShifterCurseFabric.util.PatronUtils;
 
 import java.util.function.Consumer;
 
+/*
 public class PatronFormItem extends Item {
     public PatronFormItem(Properties settings) {
         super(settings);
@@ -36,3 +36,4 @@ public class PatronFormItem extends Item {
         consumer.accept(Component.nullToEmpty("This Feature Is In Development"));
     }
 }
+*/

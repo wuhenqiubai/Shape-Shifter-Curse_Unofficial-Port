@@ -1,0 +1,16 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "shape-shifter-curse:item/custom_deer_spawn_egg",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": 9460016
+      },
+      {
+        "type": "minecraft:constant",
+        "value": 16048057
+      }
+    ]
+  }
+}

@@ -4,6 +4,9 @@ import net.minecraft.resources.Identifier;
 import net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric;
 
 public class ModPackets {
+    public static final Identifier SHOW_ENTITY_MARKER = ShapeShifterCurseFabric.identifier("show_entity_marker");
+    public static final Identifier SHOW_TARGET_ENTITY_MARKER = ShapeShifterCurseFabric.identifier("show_target_entity_marker");
+    public static final Identifier START_WORLD_DEPTH_PULSE = ShapeShifterCurseFabric.identifier("start_world_depth_pulse");
     public static final Identifier CHANNEL = Identifier.fromNamespaceAndPath(ShapeShifterCurseFabric.MOD_ID, "main");
 
     public static final Identifier VALIDATE_START_BOOK_BUTTON = Identifier.fromNamespaceAndPath(ShapeShifterCurseFabric.MOD_ID, "validate_start_book_button");
@@ -45,9 +48,9 @@ public class ModPackets {
     public static final Identifier ACTIVE_VIRTUAL_TOTEM = Identifier.fromNamespaceAndPath(ShapeShifterCurseFabric.MOD_ID, "active_virtual_totem");
 
     // 老版
-    public static final Identifier OLD_UPDATE_PATRON_LEVEL = Identifier.fromNamespaceAndPath(ShapeShifterCurseFabric.MOD_ID, "old_update_patron_level");
-    public static final Identifier OLD_OPEN_PATRON_FORM_SELECT_MENU = Identifier.fromNamespaceAndPath(ShapeShifterCurseFabric.MOD_ID, "old_open_patron_form_select_menu");
-    public static final Identifier OLD_SET_PATRON_FORM = Identifier.fromNamespaceAndPath(ShapeShifterCurseFabric.MOD_ID, "old_set_patron_form");
+//    public static final Identifier OLD_UPDATE_PATRON_LEVEL = Identifier.fromNamespaceAndPath(ShapeShifterCurseFabric.MOD_ID, "old_update_patron_level");
+//    public static final Identifier OLD_OPEN_PATRON_FORM_SELECT_MENU = Identifier.fromNamespaceAndPath(ShapeShifterCurseFabric.MOD_ID, "old_open_patron_form_select_menu");
+//    public static final Identifier OLD_SET_PATRON_FORM = Identifier.fromNamespaceAndPath(ShapeShifterCurseFabric.MOD_ID, "old_set_patron_form");
 
     // S2C 结构: UUID-玩家UUID Boolean-是否启用动画, (仅在启用动画时包含)Identifier-动画ID, Int-动画次数. Int-动画时长
     public static final Identifier UPDATE_POWER_ANIM_DATA_TO_CLIENT = Identifier.fromNamespaceAndPath(ShapeShifterCurseFabric.MOD_ID, "update_power_anim_data_to_client");
@@ -64,10 +67,6 @@ public class ModPackets {
 
     public static final Identifier OPEN_FORM_COLOR_SELECT_MENU = Identifier.fromNamespaceAndPath(ShapeShifterCurseFabric.MOD_ID, "open_form_color_select_menu");
     public static final Identifier MODIFY_FCD_DATA = Identifier.fromNamespaceAndPath(ShapeShifterCurseFabric.MOD_ID, "modify_fcd_data");
-
-    public static final Identifier REQUEST_PATRON_AUTH_FILE = Identifier.fromNamespaceAndPath(ShapeShifterCurseFabric.MOD_ID, "request_patron_auth_file");
-    public static final Identifier UPLOAD_PATRON_AUTH_FILE = Identifier.fromNamespaceAndPath(ShapeShifterCurseFabric.MOD_ID, "upload_patron_auth_file");
-    public static final Identifier MELT_AUTH_SUB_KEY = Identifier.fromNamespaceAndPath(ShapeShifterCurseFabric.MOD_ID, "melt_auth_sub_key");
 
     public static final Identifier SET_SUPER_USER_LEVEL = Identifier.fromNamespaceAndPath(ShapeShifterCurseFabric.MOD_ID, "set_super_user_level");
 

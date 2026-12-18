@@ -43,6 +43,7 @@ public class Form_Axolotl3 extends NormalForm {
 
     @Override
     public @Nullable AbstractAnimStateController getAnimStateController(Player player, AnimSystem.AnimSystemData animSystemData, @NotNull Identifier animStateID) {
+        if (AnimStateEnum.isTransformState(animStateID)) return null;
         @Nullable AnimStateEnum animStateEnum = AnimStateEnum.getStateEnum(animStateID);
         Item holdItem = player.getMainHandItem().getItem();
         List<AnimItem.AnimItemTag> animItemTags = AnimItem.getAnimItemTags(holdItem);
