@@ -75,7 +75,7 @@ dependencyResolutionManagement {
             name = 'GeckoLib'
             url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
             content {
-                includeGroup 'software.bernie.geckolib'
+                includeGroup 'com.geckolib'
             }
         }
         maven {
@@ -90,6 +90,7 @@ dependencyResolutionManagement {
             url = 'https://repo.redlance.org/public'
             content {
                 includeGroupByRegex 'com\\.zigythebird(\\..*)?'
+                includeGroupByRegex 'org\\.redlance(\\..*)?'
             }
         }
         maven {

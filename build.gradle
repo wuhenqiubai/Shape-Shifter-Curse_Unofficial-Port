@@ -89,7 +89,11 @@ dependencies {
 
     implementation "com.terraformersmc:modmenu:${project.modmenu_version}"
 
-    implementation "com.zigythebird.playeranim:PlayerAnimationLibFabric:$pal_version"
+    implementation("com.zigythebird.playeranim:PlayerAnimationLib:${pal_version}") {
+        capabilities {
+            requireCapability("com.zigythebird.playeranim:PlayerAnimationLib-26.1-fabric")
+        }
+    }
 
     compileOnly "maven.modrinth:trinkets-updated:${project.trinkets_version}"
 
