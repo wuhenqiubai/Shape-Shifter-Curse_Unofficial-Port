@@ -505,7 +505,7 @@ public class FormModel extends GeoModel<FormAnimatable> {
 
     public final void setBoneHidden(@Nullable GeoBone bone, boolean hidden) {
         if (currentSnapshots == null || bone == null) return;
-        currentSnapshots.get(bone.name()).ifPresent(s -> s.skipRender(hidden));
+        currentSnapshots.get(bone.name()).ifPresent(s -> s.skipRender(hidden).skipChildrenRender(hidden));
     }
 
     @Override
