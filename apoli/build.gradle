@@ -9,55 +9,6 @@ base {
 	archivesName = project.archives_base_name
 }
 
-repositories {
-	mavenLocal()
-	mavenCentral()
-	exclusiveContent {
-
-		forRepository {
-			maven {
-				name = "Modrinth"
-				url = "https://api.modrinth.com/maven"
-			}
-		}
-
-		filter {
-			includeGroup "maven.modrinth"
-		}
-
-	}
-	maven {
-		name = "QuiltMC"
-		url = "https://maven.quiltmc.org/repository/release"
-	}
-	maven {
-		name = 'Ladysnake Mods'
-		url = 'https://maven.ladysnake.org/releases'
-	}
-	maven {
-		name = "JitPack"
-		url = 'https://jitpack.io'
-	}
-	maven {
-		url = 'https://maven.cafeteria.dev'
-		content {
-			includeGroup 'net.adriantodt.fabricmc'
-		}
-	}
-	maven {
-		url "https://maven.jamieswhiteshirt.com/libs-release"
-		content {
-			includeGroup "com.jamieswhiteshirt"
-		}
-	}
-	maven {
-		url "https://maven.shedaniel.me/"
-	}
-	maven {
-		url "https://maven.terraformersmc.com/"
-	}
-}
-
 loom {
 	accessWidenerPath = file("src/main/resources/apoli.accesswidener")
 	mods {
