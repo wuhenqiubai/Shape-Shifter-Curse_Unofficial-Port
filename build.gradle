@@ -1,5 +1,4 @@
 plugins {
-    // 版本在 settings.gradle 的 pluginManagement.plugins 里统一钉死（loom 只能有一个版本在 classpath 上）
     id 'net.fabricmc.fabric-loom'
     id 'maven-publish'
     id 'ssc.mapping-migration'
@@ -56,107 +55,6 @@ loom {
     accessWidenerPath = file("src/main/resources/shape-shifter-curse.accesswidener")
 }
 
-
-repositories {
-    mavenLocal()
-    mavenCentral()
-
-    maven {
-        url 'https://maven.aliyun.com/nexus/content/groups/public'
-    }
-    maven {
-        name = "NeoForge"
-        url = "https://maven.neoforged.net/releases/"
-    }
-
-    exclusiveContent {
-        forRepository {
-            maven {
-                name = "Modrinth"
-                url = "https://api.modrinth.com/maven"
-            }
-        }
-        filter {
-            includeGroup "maven.modrinth"
-        }
-    }
-    exclusiveContent {
-        forRepository {
-            maven {
-                url "https://cursemaven.com"
-            }
-        }
-        filter {
-            includeGroup "curse.maven"
-        }
-    }
-    maven {
-        name = "Ladysnake Mods"
-        url = "https://maven.ladysnake.org/releases"
-    }
-    exclusiveContent {
-        forRepository {
-            maven {
-                name = "Ladysnake Mods"
-                url = "https://maven.ladysnake.org/releases"
-            }
-        }
-        filter {
-            includeGroup "org.ladysnake"
-            includeGroup "dev.onyxstudios"
-        }
-    }
-    maven {
-        url = "https://maven.cafeteria.dev"
-        content {
-            includeGroup "net.adriantodt.fabricmc"
-        }
-    }
-    maven {
-        url = "https://maven.jamieswhiteshirt.com/libs-release"
-        content {
-            includeGroup "com.jamieswhiteshirt"
-        }
-    }
-    maven {
-        url = "https://masa.dy.fi/maven"
-    }
-    maven {
-        url = "https://jitpack.io"
-    }
-
-    maven {
-        url "https://maven.terraformersmc.com/releases/"
-    }
-
-    maven {
-        name = "Fuzs Mod Resources"
-        url = "https://raw.githubusercontent.com/Fuzss/modresources/main/maven/"
-    }
-    maven {
-        url "https://maven.ryanliptak.com/"
-    }
-    maven {
-        name = "Jared's maven"
-        url = "https://maven.blamejared.com/"
-    }
-    maven {
-        name = "RedlanceMinecraft"
-        url = "https://repo.redlance.org/public"
-    }
-    maven {
-        url "https://maven.shedaniel.me/"
-    }
-    exclusiveContent {
-        forRepository {
-            maven {
-                name = 'GeckoLib'
-                url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
-            }
-        }
-        filter { includeGroupAndSubgroups('com.geckolib') }
-    }
-}
 
 dependencies {
 
