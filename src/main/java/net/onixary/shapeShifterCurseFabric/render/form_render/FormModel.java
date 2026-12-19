@@ -1,7 +1,5 @@
 package net.onixary.shapeShifterCurseFabric.render.form_render;
 
-import net.onixary.shapeShifterCurseFabric.player_form.skin.FormColorSetting;
-
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -13,6 +11,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric;
+import net.onixary.shapeShifterCurseFabric.player_form.skin.FormColorSetting;
 import net.onixary.shapeShifterCurseFabric.util.FormSkinSystem;
 import net.onixary.shapeShifterCurseFabric.util.FormTextureUtils;
 import net.onixary.shapeShifterCurseFabric.util.util.CachedDataMap;
@@ -506,7 +505,7 @@ public class FormModel extends GeoModel<FormAnimatable> {
 
     public final void setBoneHidden(@Nullable GeoBone bone, boolean hidden) {
         if (currentSnapshots == null || bone == null) return;
-        currentSnapshots.get(bone.name()).ifPresent(s -> s.skipRender(hidden));
+        currentSnapshots.get(bone.name()).ifPresent(s -> s.skipRender(hidden).skipChildrenRender(hidden));
     }
 
     @Override
