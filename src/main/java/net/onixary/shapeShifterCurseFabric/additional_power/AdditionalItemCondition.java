@@ -30,7 +30,7 @@ public class AdditionalItemCondition {
                             }
                         }
                     }
-                    return false;
+                    return totalAdd > 1;
                 }
         ));
         FoodUtilsCondition.registerCondition(AdditionalItemCondition::register);

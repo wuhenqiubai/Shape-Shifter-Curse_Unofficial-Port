@@ -58,6 +58,7 @@ import net.onixary.shapeShifterCurseFabric.form_giving_custom_entity.deer.Transf
 import net.onixary.shapeShifterCurseFabric.items.RegCustomItem;
 import net.onixary.shapeShifterCurseFabric.mana.ManaRegistries;
 import net.onixary.shapeShifterCurseFabric.mana.ManaUtils;
+import net.onixary.shapeShifterCurseFabric.minion.MinionRegister;
 import net.onixary.shapeShifterCurseFabric.player_animation.v3.AnimRegistries;
 import net.onixary.shapeShifterCurseFabric.player_animation.v3.AnimRegistry;
 import net.onixary.shapeShifterCurseFabric.player_animation.v3.AnimSystem;
@@ -273,11 +274,17 @@ public class SikaDeerCheck {
             var form = new NormalForm(identifier("deer_scale_test"));
             var eyes = ScaleTypes.EYE_HEIGHT.getScaleData(player);
             var hitbox = ScaleTypes.HITBOX_HEIGHT.getScaleData(player);
-            float scale = 4f / 3f;
-            NormalForm.NORMAL_SCALE_FUNC_BUILDER.apply(scale, 0.75f).accept(player);
+            float legacyScale = 4f / 3f;
+            NormalForm.NORMAL_SCALE_FUNC_BUILDER.apply(legacyScale, 0.75f).accept(player);
             c.assertTrue(eyes.getBaseScale() == 0.75f && hitbox.getBaseScale() == 0.75f,
                     "The legacy builder applies the eye multiplier to both heights");
 
+            RegPlayerForms.SIKA_DEER_0.applyScale(player);
+            c.assertTrue(Math.abs(player.getDimensions(Pose.STANDING).height() - 1.8f) < 1e-5f,
+                    "Stage 0 keeps the vanilla standing hitbox");
+            RegPlayerForms.SIKA_DEER_1.applyScale(player);
+            c.assertTrue(Math.abs(player.getDimensions(Pose.STANDING).height() - 2.0f) < 1e-5f,
+                    "Stage 1 standing hitbox is 2 blocks tall");
             RegPlayerForms.SIKA_DEER_2.applyScale(player);
             c.assertTrue(Math.abs(player.getDimensions(Pose.STANDING).height() - 2.3f) < 1e-5f,
                     "Stage 2 standing hitbox is 2.3 blocks tall");
@@ -286,11 +293,15 @@ public class SikaDeerCheck {
             RegPlayerForms.SIKA_DEER_3.applyScale(player);
             c.assertTrue(Math.abs(player.getDimensions(Pose.STANDING).height() - 2.0f) < 1e-5f,
                     "Stage 3 standing hitbox is 2 blocks tall");
-            c.assertTrue(Math.abs(player.getEyeHeight(Pose.STANDING) - 1.215f) < 1e-5f, "Stage 3 eye height: " + player.getEyeHeight(Pose.STANDING));
+            c.assertTrue(eyes.getBaseScale() == 0.87f && RegPlayerForms.SIKA_DEER_3.getEyeScale() == 0.87f,
+                    "Stage 3 uses the same Pehkui and first-person eye scale");
+            c.assertTrue(Math.abs(player.getEyeHeight(Pose.STANDING) - 1.62f * 0.87f) < 1e-5f, "Stage 3 eye height");
             c.assertTrue(ScaleTypes.WIDTH.getScaleData(player).getBaseScale() == 1f
-                    && ScaleTypes.HEIGHT.getScaleData(player).getBaseScale() == 1f, "Stage 3 resets the overall scale");
+                    && ScaleTypes.HEIGHT.getScaleData(player).getBaseScale() == 1f
+                    && Math.abs(player.getDimensions(Pose.STANDING).width() - 0.6f) < 1e-5f,
+                    "Render compensation must not affect Pehkui dimensions or hitbox width");
 
-            form.applyScaleFunc(scale, 0.75f).applyScale(player);
+            form.applyScaleFunc(legacyScale, 0.75f).applyScale(player);
             c.assertTrue(hitbox.getBaseScale() == 0.75f, "Two arguments restore the shared multiplier");
             NormalForm.RESET_SCALE_FUNC.accept(player);
             c.assertTrue(eyes.getBaseScale() == 1f && hitbox.getBaseScale() == 1f, "Reset both heights");
@@ -504,7 +515,7 @@ public class SikaDeerCheck {
         c.succeed();
     }
 
-    // Apoli's initial lastUseTime is zero; start after the four-tick guard window.
+    // Apoli's initial lastUseTime is zero; start after the initial guard window.
     @GameTest(setupTicks = 5)
     public void antlerShieldAnimationFollowsHeldTime(GameTestHelper c) {
         var player = createMockServerPlayer(c);
@@ -576,7 +587,7 @@ public class SikaDeerCheck {
             upkeep.tick();
             animations.shape_shifter_curse$playAnimationLoop(AnimRegistries.POWER_ANIM_ATTACH_SIDE);
             upkeep.tick();
-            held.modify(-held.getRemainingTicks());
+            AdditionalPowers.releaseAntlerBlock(player);
             upkeep.tick();
             c.assertTrue(AnimRegistries.POWER_ANIM_ATTACH_SIDE.equals(animations.shape_shifter_curse$getPowerAnimationID()),
                     "Upkeep must neither restart the guard nor stop an unrelated animation");
@@ -592,6 +603,51 @@ public class SikaDeerCheck {
             player.discard();
         }
         c.succeed();
+    }
+
+    @GameTest(maxTicks = 200)
+    public void antlerReleaseAndRefreshTimeout(GameTestHelper c) {
+        var player = createMockServerPlayer(c);
+        var target = c.spawn(EntityType.COW, new BlockPos(2, 1, 2));
+        target.setNoAi(true);
+        var holder = PowerHolderComponent.KEY.get(player);
+        var source = identifier("deer_test");
+        holder.addPower(PowerTypeRegistry.get(identifier("form_sika_deer_brave_bar")), source);
+        holder.addPower(PowerTypeRegistry.get(identifier("form_sika_deer_3_antler_block")), source);
+        var raise = (ActiveCooldownPower) holder.getPower(PowerTypeRegistry.get(identifier("form_sika_deer_3_antler_block_raise_antlers")));
+        var guard = (VirtualShieldPower) holder.getPower(PowerTypeRegistry.get(identifier("form_sika_deer_3_antler_block_guard")));
+        var courage = ManaUtils.getManaComponent(player);
+        courage.setMana(60);
+        raise.onUse();
+        c.runAfterDelay(2, () -> {
+            player.setYRot(0);
+            player.setXRot(0);
+            target.setPos(player.position().add(0, 0, 2));
+            var hit = player.damageSources().mobAttack(target);
+            c.assertTrue(VirtualShieldPower.blocksInteractions(player) && guard.blockDamage(hit),
+                    "The guard must still block frontal damage across server ticks");
+            double beforeRelease = courage.getMana();
+            AdditionalPowers.releaseAntlerBlock(player);
+            c.assertTrue(!VirtualShieldPower.blocksInteractions(player) && !guard.blockDamage(hit),
+                    "Release immediately ends both the lock and damage protection");
+            float health = target.getHealth();
+            player.attack(target);
+            c.assertTrue(target.getHealth() < health, "The release tick permits a counterattack");
+            c.runAfterDelay(1, () -> {
+                c.assertTrue(courage.getMana() == beforeRelease
+                                && ((IPlayerAnimController) player).shape_shifter_curse$getPowerAnimationID() == null,
+                        "No further guard upkeep or animation after release");
+                raise.onUse();
+            });
+        });
+        c.runAfterDelay(6, () -> c.assertTrue(VirtualShieldPower.blocksInteractions(player),
+                "A new guard survives a gap in refresh packets"));
+        c.runAfterDelay(7, () -> {
+            c.assertTrue(!VirtualShieldPower.blocksInteractions(player), "Missing release expires after four ticks");
+            player.discard();
+            target.discard();
+            c.succeed();
+        });
     }
 
     // The test server has no accessory mod. Use sneaking as the switch for the same virtual shield hook.
@@ -681,11 +737,64 @@ public class SikaDeerCheck {
     }
 
     @GameTest
+    public void deerMeleeModifiersExcludeWeaponsAndTools(GameTestHelper c) {
+        var player = createMockServerPlayer(c);
+        try {
+            var holder = PowerHolderComponent.KEY.get(player);
+            var source = identifier("deer_test");
+            holder.addPower(PowerTypeRegistry.get(identifier("form_sika_deer_brave_bar")), source);
+            var courage = ManaUtils.getManaComponent(player);
+            var damage = Attributes.ATTACK_DAMAGE;
+            var speed = Attributes.ATTACK_SPEED;
+            player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.IRON_SWORD));
+            int[] bonuses = {4, 6, 8};
+            double[] speeds = {1.6, 1.2, 1.0};
+            for (int stage = 1; stage <= bonuses.length; stage++) {
+                var damagePower = PowerTypeRegistry.get(identifier("form_sika_deer_" + stage + "_brave_melee_up"));
+                var speedPower = PowerTypeRegistry.get(identifier("form_sika_deer_" + stage + "_melee_speed_down"));
+                player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                double base = player.getAttributeValue(damage);
+                holder.addPower(damagePower, source);
+                holder.addPower(speedPower, source);
+                courage.setMana(50);
+                c.assertTrue(player.getAttributeValue(damage) == base, "No bonus at exactly 50 courage");
+                c.assertTrue(Math.abs(player.getAttributeValue(speed) - speeds[stage - 1]) < 1e-5,
+                        "Stage " + stage + " limits empty-hand speed even without the courage bonus");
+                courage.setMana(50.1);
+                double boosted = base + bonuses[stage - 1];
+                c.assertTrue(player.getAttributeValue(damage) == boosted, "Stage " + stage + " unarmed damage");
+                for (var item : new Item[]{Items.IRON_SWORD, Items.IRON_AXE, Items.BOW, Items.TRIDENT,
+                        Items.WOODEN_PICKAXE, Items.WOODEN_HOE, Items.SHEARS}) {
+                    player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
+                    player.tick();
+                    double itemSpeed = player.getAttributeValue(speed);
+                    c.assertTrue(Math.abs(player.getCurrentItemAttackStrengthDelay() - 20 / itemSpeed) < 1e-5,
+                            "Stage " + stage + " preserves the attack cooldown of " + item);
+                    double armed = player.getAttributeValue(damage);
+                    courage.setMana(50);
+                    c.assertTrue(player.getAttributeValue(damage) == armed, "Stage " + stage + " excludes " + item);
+                    courage.setMana(50.1);
+                }
+                player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.APPLE));
+                player.tick();
+                c.assertTrue(player.getAttributeValue(damage) == boosted, "A normal item restores the bonus immediately");
+                c.assertTrue(Math.abs(player.getAttributeValue(speed) - speeds[stage - 1]) < 1e-5,
+                        "A normal item restores the stage " + stage + " speed limit");
+                holder.removePower(speedPower, source);
+                holder.removePower(damagePower, source);
+            }
+        } finally {
+            player.discard();
+        }
+        c.succeed();
+    }
+
+    @GameTest
     public void courageAndSprintThresholds(GameTestHelper c) {
         var player = createMockServerPlayer(c);
         var holder = PowerHolderComponent.KEY.get(player);
         var source = identifier("deer_test");
-        for (var path : new String[]{"brave_bar", "3_brave_melee_up", "3_brave_fear", "3_melee_speed_down", "3_sprint_speed_accelerate"}) {
+        for (var path : new String[]{"brave_bar", "3_brave_fear", "3_melee_speed_down", "3_sprint_speed_accelerate"}) {
             holder.addPower(PowerTypeRegistry.get(identifier("form_sika_deer_" + path)), source);
         }
         var courage = ManaUtils.getManaComponent(player);
@@ -694,11 +803,7 @@ public class SikaDeerCheck {
         c.assertTrue(fear.isActive(), "Fear below five courage");
         courage.setMana(5);
         c.assertTrue(!fear.isActive(), "No fear at five courage");
-        courage.setMana(50);
-        double base = player.getAttributeValue(Attributes.ATTACK_DAMAGE);
-        courage.setMana(50.1);
-        c.assertTrue(player.getAttributeValue(Attributes.ATTACK_DAMAGE) == base + 10, "Kick requires more than half courage");
-        c.assertTrue(Math.abs(player.getAttributeValue(Attributes.ATTACK_SPEED) - 1.2) < 1e-5, "Final attack speed");
+        c.assertTrue(Math.abs(player.getAttributeValue(Attributes.ATTACK_SPEED) - 1.0) < 1e-5, "Stage 3 unarmed attack speed");
         player.setSprinting(true);
         var timer = (VariableIntPower)holder.getPower(PowerTypeRegistry.get(identifier("form_sika_deer_3_sprint_speed_accelerate_ticks")));
         double sprint = player.getAttributes().getValue(Attributes.MOVEMENT_SPEED);
@@ -878,6 +983,25 @@ public class SikaDeerCheck {
         player.tickCount += 20;
         scan.tick();
         c.assertTrue(bar.getMana() == 50, "Recover 5 courage without a pursuer");
+
+        var summoner = createMockServerPlayer(c);
+        summoner.setPos(player.position());
+        var ownSpirit = MinionRegister.SpawnMinion(MinionRegister.ANUBIS_WOLF_MINION, c.getLevel(), player.blockPosition(), player);
+        var otherSpirit = MinionRegister.SpawnMinion(MinionRegister.ANUBIS_WOLF_MINION, c.getLevel(), wolf.blockPosition(), summoner);
+        c.assertTrue(ownSpirit != null && otherSpirit != null, "Both players summoned wolf spirits");
+        try {
+            ownSpirit.setTarget(player);
+            otherSpirit.setTarget(bear);
+            player.tickCount += 20; scan.tick();
+            c.assertTrue(bar.getMana() == 55, "Own spirits and spirits chasing someone else do not stop recovery");
+            otherSpirit.setTarget(player);
+            player.tickCount += 20; scan.tick();
+            c.assertTrue(bar.getMana() == 50, "Another player's pursuing wolf spirit drains 5 courage");
+        } finally {
+            ownSpirit.discard();
+            otherSpirit.discard();
+            summoner.discard();
+        }
 
         holder.addPower(PowerTypeRegistry.get(identifier("form_sika_deer_3_antler_block")), identifier("deer_test"));
         var held = (CooldownPower) holder.getPower(PowerTypeRegistry.get(identifier("form_sika_deer_3_antler_block_held")));
