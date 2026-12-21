@@ -608,7 +608,7 @@ public class SikaDeerCheck {
     @GameTest(maxTicks = 200)
     public void antlerReleaseAndRefreshTimeout(GameTestHelper c) {
         var player = createMockServerPlayer(c);
-        var target = c.spawn(EntityType.COW, new BlockPos(2, 1, 2));
+        var target = c.spawn(EntityTypes.COW, new BlockPos(2, 1, 2));
         target.setNoAi(true);
         var holder = PowerHolderComponent.KEY.get(player);
         var source = identifier("deer_test");
