@@ -39,6 +39,15 @@ public abstract class PlayerEntityRendererMixin extends LivingEntityRenderer<Abs
         this.addLayer(new FormRenderFeature<>((PlayerRenderer) (Object) this));
     }
 
+    // 在玩家本体和形态层共用的矩阵上抵消原版缩放，不改变实体尺寸。
+    @Inject(method = "scale(Lnet/minecraft/client/network/AbstractClientPlayerEntity;Lnet/minecraft/client/util/math/MatrixStack;F)V", at = @At("TAIL"))
+    private void shape_shifter_curse$compensateDeerScale(AbstractClientPlayerEntity player, MatrixStack matrices, float tickDelta, CallbackInfo ci) {
+        if (FormTextureUtils.getPlayerForm_Render(player).getFormGroup() == RegPlayerForms.SIKA_DEER_FORM) {
+            float scale = 1.0f / 0.9375f;
+            matrices.scale(scale, scale, scale);
+        }
+    }
+
     // 第一人称 渲染
     @Unique
     private static final ResourceLocation CUSTOM_SKIN = ResourceLocation.fromNamespaceAndPath(ShapeShifterCurseFabric.MOD_ID, "textures/entity/base_player/ssc_base_skin.png");

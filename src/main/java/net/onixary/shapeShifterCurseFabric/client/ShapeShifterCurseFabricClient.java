@@ -7,6 +7,7 @@ import io.github.apace100.apoli.component.PowerHolderComponent;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.CoreShaderRegistrationCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.minecraft.client.KeyMapping;
@@ -44,6 +45,7 @@ import net.onixary.shapeShifterCurseFabric.mana.ManaUtils;
 import net.onixary.shapeShifterCurseFabric.minion.MinionRegisterClient;
 import net.onixary.shapeShifterCurseFabric.minion.mobs.AnubisWolfMinionEntityRenderer;
 import net.onixary.shapeShifterCurseFabric.networking.ModPacketsC2S;
+import net.onixary.shapeShifterCurseFabric.networking.ModPackets;
 import net.onixary.shapeShifterCurseFabric.networking.ModPacketsS2C;
 import net.onixary.shapeShifterCurseFabric.networking.NetworkRegistrationSelfCheck;
 import net.onixary.shapeShifterCurseFabric.perk.PerkUtils;
@@ -94,6 +96,25 @@ public class ShapeShifterCurseFabricClient implements ClientModInitializer {
 	public static KeyMapping openTestUIKeybind;
 
 	public static boolean isBlockingClipAtLedge = false;
+
+    private ClientPlayerEntity antlerKeyOwner;
+
+    private void tickAntlerBlock(LocalPlayer player) {
+        if (player == null || !AdditionalPowers.ANTLER_BLOCK_HELD.isActive(player)) {
+            antlerKeyOwner = null;
+            return;
+        }
+        if (useActiveSkill2PowerKeybind.isPressed()) {
+            antlerKeyOwner = player;
+            return;
+        }
+        // 按键松开期间忽略迟到的举盾同步，只在松开的一刻发送一次请求。
+        AdditionalPowers.releaseAntlerBlock(player);
+        if (antlerKeyOwner == player && ClientPlayNetworking.canSend(ModPackets.RELEASE_ANTLER_BLOCK)) {
+            ClientPlayNetworking.send(ModPackets.RELEASE_ANTLER_BLOCK, PacketByteBufs.empty());
+        }
+        antlerKeyOwner = null;
+    }
 
 	public static void openBookScreen(Player user) {
 		if (!(Minecraft.getInstance().screen instanceof BookOfShapeShifterScreenV2_P1)) {
@@ -272,6 +293,8 @@ public class ShapeShifterCurseFabricClient implements ClientModInitializer {
 		// 客户端能力处理
 		ClientTickEvents.START_CLIENT_TICK.register((minecraftClient) -> {
 			LocalPlayer clientPlayer = minecraftClient.player;
+            // 必须先于原版攻击输入处理，确保同一刻的反击排在松盾包之后。
+            tickAntlerBlock(clientPlayer);
 			if(clientPlayer == null){
 				return;
 			}

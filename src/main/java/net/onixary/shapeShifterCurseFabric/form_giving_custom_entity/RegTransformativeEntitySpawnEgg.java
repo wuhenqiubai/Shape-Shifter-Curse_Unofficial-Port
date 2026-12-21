@@ -41,7 +41,7 @@ public class RegTransformativeEntitySpawnEgg {
     ));
 
     public static final Item T_DEER_SPAWN_EGG = register("custom_deer_spawn_egg", new SpawnEggItem(
-            ShapeShifterCurseFabric.T_DEER, 0x905930, 0xF4DFB9, new Item.Properties()
+            ShapeShifterCurseFabric.T_DEER, 0x8B8B8B, 0xE6EBF0, new Item.Properties()
     ));
 
     public static <T extends Item> T register(String path, T item) {
