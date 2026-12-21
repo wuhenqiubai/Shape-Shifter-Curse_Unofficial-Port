@@ -9,7 +9,7 @@ import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
-import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
+import net.fabricmc.fabric.api.networking.v1.FriendlyByteBufs;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -107,7 +107,7 @@ public class ShapeShifterCurseFabricClient implements ClientModInitializer {
         // 按键松开期间忽略迟到的举盾同步，只在松开的一刻发送一次请求。
         AdditionalPowers.releaseAntlerBlock(player);
         if (antlerKeyOwner == player && ClientPlayNetworking.canSend(ModPackets.RELEASE_ANTLER_BLOCK)) {
-            ClientPlayNetworking.send(new BytePayload(BytePayload.id(ModPackets.RELEASE_ANTLER_BLOCK), PacketByteBufs.empty()));
+            ClientPlayNetworking.send(new BytePayload(BytePayload.id(ModPackets.RELEASE_ANTLER_BLOCK), FriendlyByteBufs.create()));
         }
         antlerKeyOwner = null;
     }

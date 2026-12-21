@@ -11,6 +11,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.display.SlotDisplay;
 import net.minecraft.world.item.enchantment.Enchantment;
@@ -52,14 +53,14 @@ public final class StoredEnchantmentIngredient implements CustomIngredient {
     }
 
     @Override
-    public Stream<Holder<Item>> getMatchingItems() {
+    public Stream<Holder<Item>> items() {
         return Stream.of(Items.ENCHANTED_BOOK.builtInRegistryHolder());
     }
 
     @Override
-    public SlotDisplay toDisplay() {
+    public SlotDisplay display() {
         return new SlotDisplay.Composite(getLevelExamples().stream()
-                .<SlotDisplay>map(SlotDisplay.ItemStackSlotDisplay::new).toList());
+                .<SlotDisplay>map(stack -> new SlotDisplay.ItemStackSlotDisplay(ItemStackTemplate.fromNonEmptyStack(stack))).toList());
     }
 
     @Override
@@ -101,7 +102,7 @@ public final class StoredEnchantmentIngredient implements CustomIngredient {
         }
 
         @Override
-        public StreamCodec<RegistryFriendlyByteBuf, StoredEnchantmentIngredient> getPacketCodec() {
+        public StreamCodec<RegistryFriendlyByteBuf, StoredEnchantmentIngredient> getStreamCodec() {
             return STREAM_CODEC;
         }
     }
