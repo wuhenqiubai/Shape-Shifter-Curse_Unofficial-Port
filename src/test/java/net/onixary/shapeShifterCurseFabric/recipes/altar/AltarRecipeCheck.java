@@ -32,9 +32,14 @@ import net.onixary.shapeShifterCurseFabric.recipes.RecipeSerializerRegister;
 import net.onixary.shapeShifterCurseFabric.recipes.RecipeUtils;
 import net.onixary.shapeShifterCurseFabric.util.TrinketUtils;
 import org.jetbrains.annotations.Nullable;
-
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.EnchantmentInstance;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
+import net.onixary.shapeShifterCurseFabric.integration.jei.AltarIngredientExamples;
+import java.util.Arrays;
+
 
 public final class AltarRecipeCheck {
     private static final Identifier ID = Identifier.fromNamespaceAndPath("test", "altar");
@@ -299,4 +304,74 @@ public final class AltarRecipeCheck {
         context.succeed();
     }
 
+    @GameTest
+    public void fragrantKnotMixedFlowers(GameTestHelper context) {
+        var world = context.getLevel();
+        var altar = new AltarBlockEntity(BlockPos.ZERO, RegCustomBlock.ALTAR_BLOCK.defaultBlockState());
+        altar.setLevel(world);
+        altar.fuelTime = 4000;
+        altar.setItem(1, new ItemStack(RegCustomItem.MOONDUST_CRYSTAL_SHARD));
+        int[] slots = {0, 2, 3, 5, 6, 7, 8};
+        for (int slot : slots) altar.setItem(slot, new ItemStack(Items.POPPY));
+        var knot = altar.nowRecipe;
+        check(knot instanceof AltarShapedRecipe, "Fragrant knot recipe is shaped");
+        var knotRecipe = (AltarShapedRecipe) knot;
+        check(knotRecipe.output.is(RegCustomItem.FRAGRANT_KNOT),
+                "Seven of the same flower still work");
+        long distinct = Arrays.stream(slots)
+                .mapToObj(slot -> AltarIngredientExamples.forSlot(knotRecipe.pattern.ingredients().get(slot).orElseThrow(), slot).get(0).getItem())
+                .distinct().count();
+        check(distinct == slots.length, "Recipe examples show seven different flowers at once");
+        altar.setItem(0, new ItemStack(Items.STICK));
+        check(altar.nowRecipe == null, "A non-flower cannot replace a flower");
+
+        var flowers = List.of(Items.POPPY, Items.DANDELION, Items.ALLIUM, Items.CORNFLOWER,
+                Items.SUNFLOWER, Items.LILAC, Items.PEONY);
+        for (int i = 0; i < slots.length; i++) altar.setItem(slots[i], new ItemStack(flowers.get(i)));
+        for (int tick = 0; tick < 100; tick++) altar.tick(world, BlockPos.ZERO, altar.getBlockState(), altar);
+        check(altar.getItem(11).is(RegCustomItem.FRAGRANT_KNOT), "Small and tall flowers can be mixed");
+        for (int slot : slots) check(altar.getItem(slot).isEmpty(), "Each flower is consumed");
+        context.succeed();
+    }
+
+    @GameTest
+    public void thornAntlerRingBooks(GameTestHelper context) {
+        var world = context.getLevel();
+        var enchantments = world.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+        var thorns = enchantments.getOrThrow(Enchantments.THORNS);
+        var altar = new AltarBlockEntity(BlockPos.ZERO, RegCustomBlock.ALTAR_BLOCK.defaultBlockState());
+        altar.setLevel(world);
+        altar.fuelTime = 4000;
+        for (int slot : new int[]{3, 5, 7}) altar.setItem(slot, new ItemStack(Items.VINE));
+        altar.setItem(4, new ItemStack(RegCustomItem.MOONDUST_CRYSTAL_SHARD));
+        ItemStack book = EnchantmentHelper.createBook(new EnchantmentInstance(enchantments.getOrThrow(Enchantments.MENDING), 1));
+        altar.setItem(1, new ItemStack(Items.STRING));
+        check(altar.nowRecipe == null, "String no longer makes the ring");
+        altar.setItem(1, book);
+        check(altar.nowRecipe == null, "A book without Thorns is rejected");
+        for (int level = 1; level <= 3; level++) {
+            altar.setItem(1, EnchantmentHelper.createBook(new EnchantmentInstance(thorns, level)));
+            check(altar.nowRecipe instanceof AltarShapedRecipe, "Thorns level " + level + " matches");
+        }
+        var recipe = (AltarShapedRecipe) altar.nowRecipe;
+        RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), world.registryAccess());
+        try {
+            RecipeSerializerRegister.ALTAR_SHAPED_RECIPE.streamCodec().encode(buf, recipe);
+            var synced = RecipeSerializerRegister.ALTAR_SHAPED_RECIPE.streamCodec().decode(buf);
+            var levels = AltarIngredientExamples.forSlot(synced.pattern.ingredients().get(1).orElseThrow(), 1).stream()
+                    .map(stack -> stack.getOrDefault(DataComponents.STORED_ENCHANTMENTS, ItemEnchantments.EMPTY).getLevel(thorns)).toList();
+            check(levels.equals(List.of(1, 2, 3)), "Synced examples show all three Thorns levels, not level zero");
+            altar.setItem(1, book);
+            check(!synced.matches(input(altar), world), "Synced recipe still checks stored enchantments");
+            book.enchant(thorns, 2);
+            altar.setItem(1, book);
+            check(synced.matches(input(altar), world), "Thorns need not be the only or first enchantment");
+        } finally {
+            buf.release();
+        }
+        for (int tick = 0; tick < 100; tick++) altar.tick(world, BlockPos.ZERO, altar.getBlockState(), altar);
+        check(altar.getItem(11).is(RegCustomItem.THORN_ANTLER_RING) && altar.getItem(1).isEmpty(),
+                "The altar consumes the enchanted book and produces the ring");
+        context.succeed();
+    }
 }

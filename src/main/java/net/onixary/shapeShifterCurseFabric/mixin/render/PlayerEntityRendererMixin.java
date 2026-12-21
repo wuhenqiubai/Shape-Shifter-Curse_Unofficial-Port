@@ -20,6 +20,7 @@ import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
 import net.onixary.shapeShifterCurseFabric.player_form.skin.RegPlayerSkinComponent;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.RegPlayerFormComponent;
 import net.onixary.shapeShifterCurseFabric.render.form_render.FormRenderFeature;
+import net.onixary.shapeShifterCurseFabric.util.FormTextureUtils;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -37,6 +38,16 @@ public abstract class PlayerEntityRendererMixin extends LivingEntityRenderer<Abs
     @Inject(method = "<init>", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/entity/player/AvatarRenderer;addLayer(Lnet/minecraft/client/renderer/entity/layers/RenderLayer;)Z", ordinal = 0))
     public void onInit(EntityRendererProvider.Context context, boolean slimSteve, CallbackInfo ci) {
         this.addLayer(new FormRenderFeature<>((AvatarRenderer) (Object) this));
+    }
+
+    // 在玩家本体和形态层共用的矩阵上抵消原版缩放，不改变实体尺寸。
+    @Inject(method = "scale(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;)V", at = @At("TAIL"))
+    private void shape_shifter_curse$compensateDeerScale(AvatarRenderState state, PoseStack matrices, CallbackInfo ci) {
+        Entity entity = Minecraft.getInstance().level == null ? null : Minecraft.getInstance().level.getEntity(state.id);
+        if (entity instanceof Player player && FormTextureUtils.getPlayerForm_Render(player).getFormGroup() == RegPlayerForms.SIKA_DEER_FORM) {
+            float scale = 1.0f / 0.9375f;
+            matrices.scale(scale, scale, scale);
+        }
     }
 
     // 第一人称 渲染
