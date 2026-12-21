@@ -7,7 +7,7 @@ import io.github.apace100.apoli.power.PowerTypeReference;
 import io.github.apace100.apoli.power.factory.PowerFactory;
 import io.github.apace100.apoli.registry.ApoliRegistries;
 import net.minecraft.core.Registry;
-import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.world.entity.player.Player;
 import net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric;
 
 public class AdditionalPowers {
@@ -23,13 +23,13 @@ public class AdditionalPowers {
     public static final PowerType<?> NO_CLIMB = new PowerTypeReference<>(ShapeShifterCurseFabric.identifier("no_climb"));
     public static final PowerType<?> ANTLER_BLOCK_HELD = new PowerTypeReference<>(ShapeShifterCurseFabric.identifier("form_sika_deer_3_antler_block_held"));
 
-    public static void releaseAntlerBlock(PlayerEntity player) {
+    public static void releaseAntlerBlock(Player player) {
         if (!(ANTLER_BLOCK_HELD.get(player) instanceof CooldownPower held)) return;
         int remaining = held.getRemainingTicks();
         if (remaining <= 0) return;
         // Apoli 的 setCooldown(0) 会重新开始冷却，扣掉剩余时间才是立即结束。
         held.modify(-remaining);
-        if (!player.getWorld().isClient) PowerHolderComponent.syncPower(player, held.getType());
+        if (!player.level().isClientSide) PowerHolderComponent.syncPower(player, held.getType());
     }
 
     public static void register() {

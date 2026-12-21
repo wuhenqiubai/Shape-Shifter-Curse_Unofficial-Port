@@ -33,7 +33,7 @@ public class ModPackets {
 
     // jump_event packets
     public static final ResourceLocation JUMP_EVENT_ID = ResourceLocation.fromNamespaceAndPath(ShapeShifterCurseFabric.MOD_ID, "jump_event");
-    public static final Identifier RELEASE_ANTLER_BLOCK = ShapeShifterCurseFabric.identifier("release_antler_block");
+    public static final ResourceLocation RELEASE_ANTLER_BLOCK = ShapeShifterCurseFabric.identifier("release_antler_block");
 
     public static final ResourceLocation SPRINTING_TO_SNEAKING_EVENT_ID = ResourceLocation.fromNamespaceAndPath(ShapeShifterCurseFabric.MOD_ID, "sprinting_to_sneaking_event");
 

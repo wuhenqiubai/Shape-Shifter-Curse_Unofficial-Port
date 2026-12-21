@@ -140,7 +140,13 @@ public class DepthPulseCheck {
 
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
     public void recastReplacesPendingActions(GameTestHelper c) {
+        var world = c.getLevel();
         var player = c.makeMockServerPlayerInLevel();
+        var originalHandler = player.connection;
+        player.connection = new ServerGamePacketListenerImpl(world.getServer(), new Connection(PacketFlow.SERVERBOUND), player,
+                CommonListenerCookie.createInitial(player.getGameProfile(), false)) {
+            @Override public void send(Packet<?> packet) {}
+        };
         var origin = c.absoluteVec(new Vec3(4.5, 144, 4.5));
         player.setPos(origin);
         var pig = c.spawn(EntityType.PIG, 4, 144, 4);
@@ -167,6 +173,7 @@ public class DepthPulseCheck {
             c.assertTrue(pig.hasEffect(MobEffects.MOVEMENT_SLOWDOWN) && !player.hasEffect(MobEffects.MOVEMENT_SLOWDOWN),
                     "A custom target action runs on the scanned entity, not the caster");
             pig.discard();
+            player.connection = originalHandler;
             player.discard();
             c.succeed();
         });

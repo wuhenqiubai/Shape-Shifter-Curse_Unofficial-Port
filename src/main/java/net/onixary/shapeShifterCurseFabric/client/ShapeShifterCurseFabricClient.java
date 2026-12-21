@@ -10,6 +10,7 @@ import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.CoreShaderRegistrationCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -44,10 +45,7 @@ import net.onixary.shapeShifterCurseFabric.mana.ManaRegistriesClient;
 import net.onixary.shapeShifterCurseFabric.mana.ManaUtils;
 import net.onixary.shapeShifterCurseFabric.minion.MinionRegisterClient;
 import net.onixary.shapeShifterCurseFabric.minion.mobs.AnubisWolfMinionEntityRenderer;
-import net.onixary.shapeShifterCurseFabric.networking.ModPacketsC2S;
-import net.onixary.shapeShifterCurseFabric.networking.ModPackets;
-import net.onixary.shapeShifterCurseFabric.networking.ModPacketsS2C;
-import net.onixary.shapeShifterCurseFabric.networking.NetworkRegistrationSelfCheck;
+import net.onixary.shapeShifterCurseFabric.networking.*;
 import net.onixary.shapeShifterCurseFabric.perk.PerkUtils;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.InstinctUtils;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.TransformManager;
@@ -97,21 +95,21 @@ public class ShapeShifterCurseFabricClient implements ClientModInitializer {
 
 	public static boolean isBlockingClipAtLedge = false;
 
-    private ClientPlayerEntity antlerKeyOwner;
+    private LocalPlayer antlerKeyOwner;
 
     private void tickAntlerBlock(LocalPlayer player) {
         if (player == null || !AdditionalPowers.ANTLER_BLOCK_HELD.isActive(player)) {
             antlerKeyOwner = null;
             return;
         }
-        if (useActiveSkill2PowerKeybind.isPressed()) {
+        if (useActiveSkill2PowerKeybind.isDown()) {
             antlerKeyOwner = player;
             return;
         }
         // 按键松开期间忽略迟到的举盾同步，只在松开的一刻发送一次请求。
         AdditionalPowers.releaseAntlerBlock(player);
         if (antlerKeyOwner == player && ClientPlayNetworking.canSend(ModPackets.RELEASE_ANTLER_BLOCK)) {
-            ClientPlayNetworking.send(ModPackets.RELEASE_ANTLER_BLOCK, PacketByteBufs.empty());
+            ClientPlayNetworking.send(new BytePayload(BytePayload.id(ModPackets.RELEASE_ANTLER_BLOCK), PacketByteBufs.empty()));
         }
         antlerKeyOwner = null;
     }

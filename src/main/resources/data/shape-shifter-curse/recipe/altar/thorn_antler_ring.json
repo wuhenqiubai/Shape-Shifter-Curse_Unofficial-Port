@@ -7,16 +7,8 @@
   ],
   "key": {
     "B": {
-      "fabric:type": "fabric:nbt",
-      "base": {
-        "item": "minecraft:enchanted_book"
-      },
-      "nbt": {
-        "StoredEnchantments": [
-          { "id": "minecraft:thorns" }
-        ]
-      },
-      "strict": false
+      "fabric:type": "shape-shifter-curse:stored_enchantment",
+      "enchantment": "minecraft:thorns"
     },
     "M": {
       "item": "shape-shifter-curse:moondust_crystal_shard"

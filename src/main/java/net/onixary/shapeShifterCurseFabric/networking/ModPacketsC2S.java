@@ -47,6 +47,7 @@ public class ModPacketsC2S {
         BytePayload.registerC2S(REQUEST_PERK_AVAILABILITY);
         BytePayload.registerC2S(REQUEST_PERK_DATA);
         BytePayload.registerC2S(REQUEST_SET_SUB_FORM);
+        BytePayload.registerC2S(RELEASE_ANTLER_BLOCK);
     }
 
     public static void register() {
@@ -84,8 +85,8 @@ public class ModPacketsC2S {
             });
         });
 
-        ServerPlayNetworking.registerGlobalReceiver(RELEASE_ANTLER_BLOCK, (server, player, handler, buf, responseSender) ->
-                server.execute(() -> AdditionalPowers.releaseAntlerBlock(player)));
+        ServerPlayNetworking.registerGlobalReceiver(BytePayload.id(RELEASE_ANTLER_BLOCK), (payload, ctx) ->
+                ctx.server().execute(() -> AdditionalPowers.releaseAntlerBlock(ctx.player())));
 
         // jump_event condition handle
         ServerPlayNetworking.registerGlobalReceiver(BytePayload.id(JUMP_EVENT_ID), (payload, ctx) -> ctx.server().execute(() -> {

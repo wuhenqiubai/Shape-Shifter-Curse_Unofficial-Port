@@ -1,5 +1,6 @@
 package net.onixary.shapeShifterCurseFabric.recipes;
 
+import net.fabricmc.fabric.api.recipe.v1.ingredient.CustomIngredientSerializer;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -17,7 +18,7 @@ public class RecipeSerializerRegister {
     public static RecipeSerializer<BuiltinAltarRecipe> BUILTIN_ALTAR_RECIPE = register(ShapeShifterCurseFabric.identifier("builtin_altar"), new BuiltinAltarRecipe.Serializer());
 
     public static void register() {
-        // 用于加载静态注册
+        CustomIngredientSerializer.register(StoredEnchantmentIngredient.SERIALIZER);
     }
 
     public static <S extends RecipeSerializer<T>, T extends Recipe<?>> S register(ResourceLocation id, S serializer) {
