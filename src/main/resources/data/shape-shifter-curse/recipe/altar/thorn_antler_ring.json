@@ -1,12 +1,15 @@
 {
   "type": "shape-shifter-curse:altar_shaped",
   "pattern": [
-    " S ",
+    " B ",
     "AMA",
     " A "
   ],
   "key": {
-    "S": "minecraft:string",
+    "B": {
+      "fabric:type": "shape-shifter-curse:stored_enchantment",
+      "enchantment": "minecraft:thorns"
+    },
     "M": "shape-shifter-curse:moondust_crystal_shard",
     "A": "minecraft:vine"
   },
