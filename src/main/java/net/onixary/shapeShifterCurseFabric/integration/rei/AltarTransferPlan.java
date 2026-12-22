@@ -1,8 +1,8 @@
 package net.onixary.shapeShifterCurseFabric.integration.rei;
 
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.item.ItemStack;
-import net.minecraft.recipe.Ingredient;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.onixary.shapeShifterCurseFabric.custom_ui.AltarCraftUIHandler;
 
 import java.util.ArrayList;
@@ -26,7 +26,7 @@ record AltarTransferPlan(List<Click> clicks, List<Integer> missing, boolean inve
 
     private static final class Planner {
         private final List<Ingredient> inputs;
-        private final ItemStack[] slots = new ItemStack[PLAYER_START + PlayerInventory.MAIN_SIZE];
+        private final ItemStack[] slots = new ItemStack[PLAYER_START + Inventory.INVENTORY_SIZE];
         private final List<ItemStack> stock = new ArrayList<>();
         private final int[] preferred = new int[CATALYST + 1];
         private final ItemStack[] chosen = new ItemStack[CATALYST + 1];
@@ -38,13 +38,13 @@ record AltarTransferPlan(List<Click> clicks, List<Integer> missing, boolean inve
             this.inputs = inputs;
             for (int i = 0; i < slots.length; i++) {
                 if (i > CATALYST && i < PLAYER_START) continue;
-                ItemStack stack = slots[i] = menu.getSlot(i).getStack().copy();
+                ItemStack stack = slots[i] = menu.getSlot(i).getItem().copy();
                 if (stack.isEmpty()) continue;
                 // One target slot must hold a single stackable variant, even for a tag ingredient.
                 int variant = 0;
-                while (variant < stock.size() && !ItemStack.canCombine(stock.get(variant), stack)) variant++;
+                while (variant < stock.size() && !ItemStack.isSameItemSameComponents(stock.get(variant), stack)) variant++;
                 if (variant == stock.size()) stock.add(stack.copy());
-                else stock.get(variant).increment(stack.getCount());
+                else stock.get(variant).grow(stack.getCount());
                 if (i <= CATALYST) preferred[i] = variant;
             }
         }
@@ -83,7 +83,7 @@ record AltarTransferPlan(List<Click> clicks, List<Integer> missing, boolean inve
                 ItemStack stack = stock.get(j);
                 // A variant visited while moving a whole batch can still have one spare catalyst.
                 if (seen[j] && slot != CATALYST) continue;
-                if (stack.getMaxCount() < need || stack.getCount() < need || !inputs.get(slot).test(stack)) continue;
+                if (stack.getMaxStackSize() < need || stack.getCount() < need || !inputs.get(slot).test(stack)) continue;
                 seen[j] = true;
                 int remaining = stack.getCount();
                 for (int i = 0; i < CATALYST; i++) {
@@ -109,8 +109,8 @@ record AltarTransferPlan(List<Click> clicks, List<Integer> missing, boolean inve
                 ItemStack stack = slots[i];
                 if (stack.isEmpty() || matches(i)) continue;
                 for (int j = PLAYER_START; j < slots.length && !stack.isEmpty(); j++) {
-                    if (ItemStack.canCombine(stack, slots[j])) {
-                        move(i, j, Math.min(stack.getCount(), stack.getMaxCount() - slots[j].getCount()));
+                    if (ItemStack.isSameItemSameComponents(stack, slots[j])) {
+                        move(i, j, Math.min(stack.getCount(), stack.getMaxStackSize() - slots[j].getCount()));
                     }
                 }
                 for (int j = PLAYER_START; j < slots.length && !stack.isEmpty(); j++) {
@@ -123,14 +123,14 @@ record AltarTransferPlan(List<Click> clicks, List<Integer> missing, boolean inve
         }
 
         private boolean matches(int slot) {
-            return chosen[slot] != null && ItemStack.canCombine(slots[slot], chosen[slot]);
+            return chosen[slot] != null && ItemStack.isSameItemSameComponents(slots[slot], chosen[slot]);
         }
 
         private void fill() {
             for (int i = 0; i <= CATALYST; i++) {
                 if (chosen[i] == null || (!slots[i].isEmpty() && !matches(i))) continue;
                 for (int j = 0; j < slots.length && slots[i].getCount() < required(i); j++) {
-                    if (j == i || slots[j] == null || !ItemStack.canCombine(slots[j], chosen[i])) continue;
+                    if (j == i || slots[j] == null || !ItemStack.isSameItemSameComponents(slots[j], chosen[i])) continue;
                     int reserve = j <= CATALYST && matches(j) ? required(j) : 0;
                     move(j, i, Math.min(slots[j].getCount() - reserve, required(i) - slots[i].getCount()));
                 }
@@ -141,7 +141,7 @@ record AltarTransferPlan(List<Click> clicks, List<Integer> missing, boolean inve
             if (count <= 0) return;
             ItemStack stack = slots[from];
             int available = stack.getCount();
-            int space = stack.getMaxCount() - slots[to].getCount();
+            int space = stack.getMaxStackSize() - slots[to].getCount();
             if (count == available || count == space) {
                 clicks.add(new Click(from, 0));
                 clicks.add(new Click(to, 0));
@@ -158,8 +158,8 @@ record AltarTransferPlan(List<Click> clicks, List<Integer> missing, boolean inve
                 clicks.add(new Click(count < excess ? from : to, 0));
             }
             if (slots[to].isEmpty()) slots[to] = stack.copyWithCount(count);
-            else slots[to].increment(count);
-            stack.decrement(count);
+            else slots[to].grow(count);
+            stack.shrink(count);
         }
     }
 }

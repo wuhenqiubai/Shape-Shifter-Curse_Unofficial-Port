@@ -1,7 +1,8 @@
 {
   "display": {
     "icon": {
-      "item": "shape-shifter-curse:altar"
+      "id": "shape-shifter-curse:altar",
+      "count": 1
     },
     "title": {
       "translate": "advancements.shape-shifter-curse.on_get_altar.title"
@@ -21,11 +22,12 @@
       "conditions": {
         "items": [
           {
-            "items": ["shape-shifter-curse:altar"]
+            "items": [
+              "shape-shifter-curse:altar"
+            ]
           }
         ]
       }
     }
-  },
-  "requirements": []
+  }
 }

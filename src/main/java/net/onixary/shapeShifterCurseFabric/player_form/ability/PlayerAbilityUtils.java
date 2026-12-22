@@ -2,21 +2,21 @@ package net.onixary.shapeShifterCurseFabric.player_form.ability;
 
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.EventFactory;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.Identifier;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
 import net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric;
 
 public class PlayerAbilityUtils {
-    public static final Identifier PowerSource = ShapeShifterCurseFabric.identifier("form_power_engine");
+    public static final ResourceLocation PowerSource = ShapeShifterCurseFabric.identifier("form_power_engine");
 
-    public static final Identifier PRE_PHASE = ShapeShifterCurseFabric.identifier("pre");
-    public static final Identifier ON_PHASE = ShapeShifterCurseFabric.identifier("on");
-    public static final Identifier AFTER_PHASE = ShapeShifterCurseFabric.identifier("after");
-    public static final Identifier END_PHASE = ShapeShifterCurseFabric.identifier("end");
+    public static final ResourceLocation PRE_PHASE = ShapeShifterCurseFabric.identifier("pre");
+    public static final ResourceLocation ON_PHASE = ShapeShifterCurseFabric.identifier("on");
+    public static final ResourceLocation AFTER_PHASE = ShapeShifterCurseFabric.identifier("after");
+    public static final ResourceLocation END_PHASE = ShapeShifterCurseFabric.identifier("end");
 
     @FunctionalInterface
     public static interface ModifyLayerCalc {
-        void modifyLayerCalc(PowerCalcContext context, PlayerEntity player);
+        void modifyLayerCalc(PowerCalcContext context, Player player);
     }
 
     // 用于修改Context的ModifyLayer 只能修改PowerCalcContext.layers 修改别的可能会炸

@@ -1,7 +1,8 @@
 {
   "display": {
     "icon": {
-      "item": "shape-shifter-curse:jungle_catalyst_core"
+      "id": "shape-shifter-curse:jungle_catalyst_core",
+      "count": 1
     },
     "title": {
       "translate": "advancements.shape-shifter-curse.on_get_catalyst_core.title"
@@ -35,6 +36,5 @@
         ]
       }
     }
-  },
-  "requirements": []
+  }
 }

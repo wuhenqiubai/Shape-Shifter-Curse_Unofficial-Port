@@ -1,7 +1,8 @@
 {
   "display": {
     "icon": {
-      "item": "shape-shifter-curse:morphscale_catalyst_core"
+      "id": "shape-shifter-curse:morphscale_catalyst_core",
+      "count": 1
     },
     "title": {
       "translate": "advancements.shape-shifter-curse.on_get_morphscale_catalyst_core.title"
@@ -21,11 +22,12 @@
       "conditions": {
         "items": [
           {
-            "items": ["shape-shifter-curse:morphscale_catalyst_core"]
+            "items": [
+              "shape-shifter-curse:morphscale_catalyst_core"
+            ]
           }
         ]
       }
     }
-  },
-  "requirements": []
+  }
 }

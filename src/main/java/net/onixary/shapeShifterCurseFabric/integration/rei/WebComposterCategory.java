@@ -14,8 +14,8 @@ import me.shedaniel.rei.api.common.display.basic.BasicDisplay;
 import me.shedaniel.rei.api.common.entry.type.VanillaEntryTypes;
 import me.shedaniel.rei.api.common.util.EntryIngredients;
 import me.shedaniel.rei.api.common.util.EntryStacks;
-import net.minecraft.item.ItemStack;
-import net.minecraft.text.Text;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
 import net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric;
 import net.onixary.shapeShifterCurseFabric.blocks.RegCustomBlock;
 import net.onixary.shapeShifterCurseFabric.blocks.WebComposterBlock;
@@ -50,8 +50,8 @@ final class WebComposterCategory implements DisplayCategory<WebComposterCategory
     }
 
     @Override
-    public Text getTitle() {
-        return Text.translatable("gui.shape_shifter_curse.category.web_compostable");
+    public Component getTitle() {
+        return Component.translatable("gui.shape_shifter_curse.category.web_compostable");
     }
 
     @Override
@@ -82,9 +82,9 @@ final class WebComposterCategory implements DisplayCategory<WebComposterCategory
     }
 
     private static Widget chanceLabel(int x, int y, String levels, int percent) {
-        return Widgets.createLabel(new Point(x, y), Text.literal(levels + ": " + percent + "%"))
+        return Widgets.createLabel(new Point(x, y), Component.literal(levels + ": " + percent + "%"))
                 .centered().noShadow().color(0xFF404040, 0xFFE0E0E0)
-                .tooltip(Text.translatable("text.rei.composting.chance", percent));
+                .tooltip(Component.translatable("text.rei.composting.chance", percent));
     }
 
     static final class DigestionDisplay extends BasicDisplay {

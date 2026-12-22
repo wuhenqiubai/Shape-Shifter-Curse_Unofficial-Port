@@ -1,7 +1,8 @@
 {
   "display": {
     "icon": {
-      "item": "shape-shifter-curse:ripple_mirror"
+      "id": "shape-shifter-curse:ripple_mirror",
+      "count": 1
     },
     "title": {
       "translate": "advancements.shape-shifter-curse.on_get_ripple_mirror.title"
@@ -21,11 +22,12 @@
       "conditions": {
         "items": [
           {
-            "items": ["shape-shifter-curse:ripple_mirror"]
+            "items": [
+              "shape-shifter-curse:ripple_mirror"
+            ]
           }
         ]
       }
     }
-  },
-  "requirements": []
+  }
 }

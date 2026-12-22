@@ -106,10 +106,10 @@ public class BookOfShapeShifterScreenV2_P1 extends Screen implements WidgetEXUti
         int commissionY = BookPosY + 196 * BookScale;
         int appearanceHeight = showCommission ? commissionY - 3 * BookScale - appearanceY : 184 * BookScale;
         this.addRenderableWidget(BuildDetailScreenButton(311, 13, 9, 9, appearance));
-        this.addRenderableWidget(new StringWidget(appearanceX, BookPosY + 11 * BookScale, appearanceWidth, 8 * BookScale, CodexData.headerAppearance, textRenderer).setTextColor(HeaderTextColor));
+        this.addRenderableWidget(new StringWidget(appearanceX, BookPosY + 11 * BookScale, appearanceWidth, 8 * BookScale, CodexData.headerAppearance, font).setColor(HeaderTextColor));
         ScaleScrollTextWidget AppearanceLabel = new ScaleScrollTextWidget(appearanceX, appearanceY, appearanceWidth, appearanceHeight, Scale, appearance, scaleTextRenderer);
-        AppearanceLabel.shadow(false).setEnableScrollableIconRender(true).setTextColor(DefaultTextColor);
-        this.addWidget(AppearanceLabel);
+        AppearanceLabel.shadow(false).setEnableScrollableIconRender(true).setColor(DefaultTextColor);
+        this.addWidget((WidgetEXUtils.IWidgetEX) AppearanceLabel);
         this.addRenderableWidget(AppearanceLabel);
         if (showCommission) {
             // 固定使用紫色诅咒之月，署名与正文独立滚动，向下预留两行。
@@ -122,8 +122,8 @@ public class BookOfShapeShifterScreenV2_P1 extends Screen implements WidgetEXUti
                     appearanceX + inset + iconSize + gap, commissionY + BookScale,
                     appearanceWidth - 2 * inset - iconSize - gap, 2 * Math.round(font.lineHeight * Scale),
                     Scale, commission, scaleTextRenderer);
-            credit.shadow(false).setTextColor(DefaultTextColor);
-            this.addWidget(credit);
+            credit.shadow(false).setColor(DefaultTextColor);
+            this.addWidget((WidgetEXUtils.IWidgetEX) credit);
             this.addRenderableWidget(credit);
         }
         // 下一页按钮

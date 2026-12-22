@@ -1,7 +1,8 @@
 {
   "display": {
     "icon": {
-      "item": "shape-shifter-curse:form_attuner"
+      "id": "shape-shifter-curse:form_attuner",
+      "count": 1
     },
     "title": {
       "translate": "advancements.shape-shifter-curse.on_get_form_attuner.title"
@@ -21,11 +22,12 @@
       "conditions": {
         "items": [
           {
-            "items": ["shape-shifter-curse:form_attuner"]
+            "items": [
+              "shape-shifter-curse:form_attuner"
+            ]
           }
         ]
       }
     }
-  },
-  "requirements": []
+  }
 }

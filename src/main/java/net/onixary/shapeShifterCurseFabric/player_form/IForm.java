@@ -61,10 +61,10 @@ public interface IForm {
     }
 
     // 同组各阶段共用一条约稿文案，未配置文案时不显示署名。
-    public default @NotNull Text getCommissionText() {
+    public default @NotNull Component getCommissionText() {
         IFormGroup group = getFormGroup();
-        if (group == null || !group.isCommisionForm()) return Text.empty();
-        return Text.translatableWithFallback(group.getGroupID().toTranslationKey("codex.form_group", "commission"), "");
+        if (group == null || !group.isCommisionForm()) return Component.empty();
+        return Component.translatableWithFallback(group.getGroupID().toLanguageKey("codex.form_group", "commission"), "");
     }
 
     // 变形系统

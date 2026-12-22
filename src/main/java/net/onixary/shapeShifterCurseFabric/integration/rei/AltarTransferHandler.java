@@ -2,8 +2,8 @@ package net.onixary.shapeShifterCurseFabric.integration.rei;
 
 import me.shedaniel.rei.api.client.gui.widgets.Slot;
 import me.shedaniel.rei.api.client.registry.transfer.TransferHandler;
-import net.minecraft.screen.slot.SlotActionType;
-import net.minecraft.text.Text;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.inventory.ClickType;
 import net.onixary.shapeShifterCurseFabric.custom_ui.AltarCraftUIHandler;
 
 import java.util.List;
@@ -22,9 +22,9 @@ final class AltarTransferHandler implements TransferHandler {
             return Result.createNotApplicable();
         }
         var client = context.getMinecraft();
-        if (client.player == null || client.interactionManager == null || client.player.currentScreenHandler != menu
-                || !menu.getCursorStack().isEmpty()) {
-            return Result.createFailed(Text.translatable("error.rei.not.supported.move.items"));
+        if (client.player == null || client.gameMode == null || client.player.containerMenu != menu
+                || !menu.getCarried().isEmpty()) {
+            return Result.createFailed(Component.translatable("error.rei.not.supported.move.items"));
         }
 
         var plan = AltarTransferPlan.create(menu, display.ingredients(), context.isStackedCrafting());
@@ -32,18 +32,18 @@ final class AltarTransferHandler implements TransferHandler {
             return missingMaterials(display, plan.missing());
         }
         if (plan.inventoryFull()) {
-            return Result.createFailed(Text.translatable("rei.rei.no.slot.in.inv"));
+            return Result.createFailed(Component.translatable("rei.rei.no.slot.in.inv"));
         }
         if (context.isActuallyCrafting()) {
             for (var click : plan.clicks()) {
-                client.interactionManager.clickSlot(menu.syncId, click.slot(), click.button(), SlotActionType.PICKUP, client.player);
+                client.gameMode.handleInventoryMouseClick(menu.containerId, click.slot(), click.button(), ClickType.PICKUP, client.player);
             }
         }
         return Result.createSuccessful().blocksFurtherHandling();
     }
 
     private static Result missingMaterials(AltarDisplay display, List<Integer> missing) {
-        return Result.createFailed(Text.translatable("error.rei.not.enough.materials"))
+        return Result.createFailed(Component.translatable("error.rei.not.enough.materials"))
                 .tooltipMissing(missing.stream().map(display.getInputEntries()::get).toList())
                 .renderer((graphics, mouseX, mouseY, delta, widgets, bounds, recipe) -> {
                     int index = 0;

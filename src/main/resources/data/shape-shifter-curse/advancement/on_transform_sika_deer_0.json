@@ -1,7 +1,8 @@
 {
   "display": {
     "icon": {
-      "item": "minecraft:grass"
+      "id": "minecraft:short_grass",
+      "count": 1
     },
     "title": {
       "translate": "advancements.shape-shifter-curse.on_transform_sika_deer_0.title"
@@ -24,6 +25,5 @@
         ]
       }
     }
-  },
-  "requirements": []
+  }
 }

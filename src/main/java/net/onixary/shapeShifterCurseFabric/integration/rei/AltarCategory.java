@@ -8,8 +8,8 @@ import me.shedaniel.rei.api.client.gui.widgets.Widgets;
 import me.shedaniel.rei.api.client.registry.display.DisplayCategory;
 import me.shedaniel.rei.api.common.category.CategoryIdentifier;
 import me.shedaniel.rei.api.common.util.EntryStacks;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric;
 import net.onixary.shapeShifterCurseFabric.blocks.RegCustomBlock;
 import net.onixary.shapeShifterCurseFabric.integration.AltarRecipeInfo;
@@ -18,7 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 final class AltarCategory implements DisplayCategory<AltarDisplay> {
-    private static final Identifier TEXTURE = ShapeShifterCurseFabric.identifier("textures/gui/altar_craft_ui.png");
+    private static final ResourceLocation TEXTURE = ShapeShifterCurseFabric.identifier("textures/gui/altar_craft_ui.png");
     private final CategoryIdentifier<AltarDisplay> id;
 
     AltarCategory(CategoryIdentifier<AltarDisplay> id) {
@@ -31,8 +31,8 @@ final class AltarCategory implements DisplayCategory<AltarDisplay> {
     }
 
     @Override
-    public Text getTitle() {
-        return Text.translatable("gui.shape_shifter_curse.category." + id.getIdentifier().getPath());
+    public Component getTitle() {
+        return Component.translatable("gui.shape_shifter_curse.category." + id.getIdentifier().getPath());
     }
 
     @Override

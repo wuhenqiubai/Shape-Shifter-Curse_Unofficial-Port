@@ -61,6 +61,7 @@ dependencyResolutionManagement {
             url = 'https://maven.shedaniel.me/'
             content {
                 includeGroup 'me.shedaniel.cloth'
+                includeGroup 'me.shedaniel'
             }
         }
         maven {
@@ -97,6 +98,13 @@ dependencyResolutionManagement {
             url = 'https://maven.ryanliptak.com/'
             content {
                 includeGroup 'squeek.appleskin'
+            }
+        }
+        maven {
+            name = 'Architectury API'
+            url = "https://maven.architectury.dev"
+            content {
+                includeGroup "dev.architectury"
             }
         }
     }

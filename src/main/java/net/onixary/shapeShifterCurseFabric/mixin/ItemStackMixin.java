@@ -61,7 +61,7 @@ public abstract class ItemStackMixin {
             } else if (stack.getItem() == Items.MILK_BUCKET) {
                 // 指令等来源可能使用普通 StatusEffectInstance，按效果类型保留本次饮奶前的原实例。
                 List<MobEffectInstance> effects = player.getActiveEffects().stream()
-                        .filter(effect -> effect.getEffect() instanceof BaseTransformativeStatusEffect)
+                        .filter(effect -> effect.getEffect().value() instanceof BaseTransformativeStatusEffect)
                         .toList();
                 if (!effects.isEmpty()) {
                     player.sendSystemMessage(Component.translatable("info.shape-shifter-curse.milk_cannot_remove_effect").withStyle(ChatFormatting.YELLOW));

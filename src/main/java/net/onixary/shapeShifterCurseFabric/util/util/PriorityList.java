@@ -1,18 +1,19 @@
 package net.onixary.shapeShifterCurseFabric.util.util;
 
-import net.minecraft.util.Identifier;
+import net.minecraft.resources.ResourceLocation;
+
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.function.Predicate;
 
 public class PriorityList<T> {
-    public record Entry<T>(T value, int priority, Identifier id) {
+    public record Entry<T>(T value, int priority, ResourceLocation id) {
     }
 
     private final List<Entry<T>> entries = new ArrayList<>();
 
-    public void add(T value, int priority, Identifier id) {
+    public void add(T value, int priority, ResourceLocation id) {
         entries.add(new Entry<>(value, priority, id));
     }
 
@@ -20,11 +21,11 @@ public class PriorityList<T> {
         return entries.removeIf(predicate);
     }
 
-    public void removeById(Identifier id) {
+    public void removeById(ResourceLocation id) {
         entries.removeIf(e -> e.id().equals(id));
     }
 
-    public boolean removeFirstById(Identifier id) {
+    public boolean removeFirstById(ResourceLocation id) {
         for (int i = 0; i < entries.size(); i++) {
             if (entries.get(i).id().equals(id)) {
                 entries.remove(i);

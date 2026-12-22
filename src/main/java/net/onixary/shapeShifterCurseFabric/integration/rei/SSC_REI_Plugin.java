@@ -8,7 +8,7 @@ import me.shedaniel.rei.api.client.registry.transfer.TransferHandlerRegistry;
 import me.shedaniel.rei.api.common.category.CategoryIdentifier;
 import me.shedaniel.rei.api.common.util.EntryStacks;
 import me.shedaniel.rei.plugin.common.displays.DefaultInformationDisplay;
-import net.minecraft.text.Text;
+import net.minecraft.network.chat.Component;
 import net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric;
 import net.onixary.shapeShifterCurseFabric.blocks.RegCustomBlock;
 import net.onixary.shapeShifterCurseFabric.custom_ui.AltarCraftUI;
@@ -37,8 +37,8 @@ public final class SSC_REI_Plugin implements REIClientPlugin {
         registry.registerRecipeFiller(AltarShapedRecipe.class, RecipeUtils.ALTAR_RECIPE, AltarDisplay::new);
         registry.registerRecipeFiller(AltarShapelessRecipe.class, RecipeUtils.ALTAR_RECIPE, AltarDisplay::new);
         for (var core : AltarRecipeInfo.catalystCores()) {
-            registry.add(DefaultInformationDisplay.createFromEntry(EntryStacks.of(core), core.getName())
-                    .line(Text.translatable("jei.shape-shifter-curse.catalyst_core.info")));
+            registry.add(DefaultInformationDisplay.createFromEntry(EntryStacks.of(core), core.getHoverName())
+                    .line(Component.translatable("jei.shape-shifter-curse.catalyst_core.info")));
         }
         WebComposterCategory.registerDisplays(registry);
     }

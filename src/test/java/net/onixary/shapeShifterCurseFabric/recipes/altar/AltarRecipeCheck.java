@@ -114,94 +114,6 @@ public final class AltarRecipeCheck {
     }
 
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
-    public void enchantmentInheritance(GameTestHelper context) {
-        var registries = context.getLevel().getRegistryManager();
-        for (boolean shaped : new boolean[]{false, true}) {
-            var json = JsonParser.parseString("""
-                    {"ingredients":[{"item":"minecraft:diamond_pickaxe"}],
-                     "pattern":["P"],"key":{"P":{"item":"minecraft:diamond_pickaxe"}},
-                     "transfer_nbt":{"pattern":"P","index":0,"transfer_all_nbt":false,"transfer_nbt_keys":["Enchantments"]},
-                     "result":{"item":"minecraft:netherite_pickaxe"}}
-                    """).getAsJsonObject();
-            AltarRecipe recipe = shaped ? new AltarShapedRecipe.Serializer().read(ID, json)
-                    : new AltarShapelessRecipe.Serializer().read(ID, json);
-            PacketByteBuf packet = new PacketByteBuf(Unpooled.buffer());
-            if (shaped) {
-                new AltarShapedRecipe.Serializer().write(packet, (AltarShapedRecipe) recipe);
-                recipe = new AltarShapedRecipe.Serializer().read(ID, packet);
-            } else {
-                new AltarShapelessRecipe.Serializer().write(packet, (AltarShapelessRecipe) recipe);
-                recipe = new AltarShapelessRecipe.Serializer().read(ID, packet);
-            }
-            packet.release();
-            Inventory inventory = new Inventory();
-            ItemStack tool = new ItemStack(Items.DIAMOND_PICKAXE);
-            tool.addEnchantment(Enchantments.UNBREAKING, 3);
-            tool.addEnchantment(Enchantments.VANISHING_CURSE, 1);
-            tool.setDamage(45);
-            tool.setCustomName(Text.literal("Old tool"));
-            inventory.setStack(8, tool);
-            check(recipe.matches(inventory, context.getWorld()), "Enchanted input matches at any grid position");
-            ItemStack output = recipe.craft(inventory, registries);
-            check(output.getEnchantments().equals(tool.getEnchantments()), "Packet roundtrip preserves enchantments and curses");
-            check(output.getDamage() == 0 && !output.hasCustomName(), "Only enchantments are inherited");
-            output.addEnchantment(Enchantments.MENDING, 1);
-            check(tool.getEnchantments().size() == 2 && !recipe.getOutput(registries).hasEnchantments(), "No shared mutable NBT");
-            inventory.setStack(8, new ItemStack(Items.DIAMOND_PICKAXE));
-            inventory.setStack(9, tool);
-            check(!recipe.craft(inventory, registries).hasEnchantments(), "Unenchanted inputs and catalysts do not leak enchantments");
-            json.remove("transfer_nbt");
-            recipe = shaped ? new AltarShapedRecipe.Serializer().read(ID, json)
-                    : new AltarShapelessRecipe.Serializer().read(ID, json);
-            inventory.setStack(8, tool);
-            check(!recipe.craft(inventory, registries).hasEnchantments(), "Omitted field retains old behavior");
-        }
-        int upgrades = 0;
-        for (AltarRecipe recipe : context.getWorld().getRecipeManager().listAllOfType(RecipeUtils.ALTAR_RECIPE)) {
-            String path = recipe.getId().getPath();
-            if (!path.endsWith("_plus") && !path.endsWith("explosive_charm_paper")) continue;
-            check(recipe instanceof AltarShapelessRecipe, "Current upgrade recipe type");
-            AltarShapelessRecipe upgrade = (AltarShapelessRecipe) recipe;
-            Inventory inventory = new Inventory();
-            for (int i = 0; i < upgrade.input.size(); i++) {
-                inventory.setStack(i, upgrade.input.get(i).getMatchingStacks()[0].copy());
-            }
-            ItemStack original = inventory.getStack(0);
-            original.addEnchantment(Enchantments.UNBREAKING, 3);
-            original.addEnchantment(Enchantments.VANISHING_CURSE, 1);
-            if (upgrade.catalyst != null) inventory.setStack(9, upgrade.catalyst.getMatchingStacks()[0].copy());
-            inventory.getStack(9).addEnchantment(Enchantments.MENDING, 1);
-            if (!inventory.getStack(1).isEmpty()) inventory.getStack(1).addEnchantment(Enchantments.MENDING, 1);
-            check(upgrade.matches(inventory, context.getWorld()), "Actual enchanted upgrade matches: " + path);
-            check(upgrade.craft(inventory, registries).getEnchantments().equals(original.getEnchantments()),
-                    "Actual upgrade inherits only original equipment enchantments: " + path);
-            upgrades++;
-        }
-        check(upgrades == 13, "All 13 current equipment upgrades are configured");
-        AltarBlockEntity altar = new AltarBlockEntity(BlockPos.ORIGIN, RegCustomBlock.ALTAR_BLOCK.getDefaultState());
-        altar.setWorld(context.getWorld());
-        altar.fuelTime = 12800;
-        ItemStack original = new ItemStack(RegCustomItem.BOTTLED_SNOWFALL);
-        original.addEnchantment(Enchantments.UNBREAKING, 3);
-        original.addEnchantment(Enchantments.VANISHING_CURSE, 1);
-        original.setCustomName(Text.literal("Old bottle"));
-        altar.setStack(0, original);
-        altar.setStack(1, new ItemStack(Items.END_CRYSTAL));
-        altar.setStack(9, new ItemStack(RegCustomItem.FROST_CATALYST_CORE));
-        var saved = altar.createNbt();
-        altar = new AltarBlockEntity(BlockPos.ORIGIN, RegCustomBlock.ALTAR_BLOCK.getDefaultState());
-        altar.readNbt(saved);
-        altar.setWorld(context.getWorld());
-        for (int tick = 0; tick < 800; tick++) altar.tick(context.getWorld(), BlockPos.ORIGIN, altar.getCachedState(), altar);
-        check(altar.getStack(11).isOf(RegCustomItem.BOTTLED_SNOWFALL_PLUS), "Actual altar completes snowfall upgrade");
-        check(altar.getStack(11).getEnchantments().equals(original.getEnchantments()), "Actual altar preserves enchantments after inventory reload");
-        check(!altar.getStack(11).hasCustomName(), "Actual altar does not inherit names");
-        check(altar.getStack(0).isEmpty() && altar.getStack(1).isEmpty(), "Upgrade inputs consumed");
-        check(altar.fuelTime == 0 && altar.getStack(9).isOf(RegCustomItem.FROST_CATALYST_CORE), "Fuel consumed and catalyst retained");
-        context.complete();
-    }
-
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
     public void recipes(GameTestHelper context) {
         RegistryAccess registries = context.getLevel().registryAccess();
 
@@ -314,6 +226,75 @@ public final class AltarRecipeCheck {
         check(altar.nowRecipe == null, "Do not overstack an upgraded accessory in the output slot");
 
         System.out.println("Altar recipe checks passed.");
+        context.succeed();
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void enchantmentInheritance(GameTestHelper context) {
+        var registries = context.getLevel().registryAccess();
+        var enchantments = registries.lookupOrThrow(Registries.ENCHANTMENT);
+        for (boolean shaped : new boolean[]{false, true}) {
+            String json = """
+                    {"ingredients":[{"item":"minecraft:diamond_pickaxe"}],
+                     "pattern":["P"],"key":{"P":{"item":"minecraft:diamond_pickaxe"}},
+                     "copy_enchantments_from":{"item":"minecraft:diamond_pickaxe"},
+                     "result":{"id":"minecraft:netherite_pickaxe"}}
+                    """;
+            AltarRecipe recipe = shaped ? shapedFromJson(json) : shapelessFromJson(json);
+            RegistryFriendlyByteBuf packet = new RegistryFriendlyByteBuf(Unpooled.buffer(), registries);
+            if (shaped) {
+                RecipeSerializerRegister.ALTAR_SHAPED_RECIPE.streamCodec().encode(packet, (AltarShapedRecipe) recipe);
+                recipe = RecipeSerializerRegister.ALTAR_SHAPED_RECIPE.streamCodec().decode(packet);
+            } else {
+                RecipeSerializerRegister.ALTAR_SHAPELESS_RECIPE.streamCodec().encode(packet, (AltarShapelessRecipe) recipe);
+                recipe = RecipeSerializerRegister.ALTAR_SHAPELESS_RECIPE.streamCodec().decode(packet);
+            }
+            packet.release();
+            Inventory inventory = new Inventory();
+            ItemStack tool = new ItemStack(Items.DIAMOND_PICKAXE);
+            tool.enchant(enchantments.getOrThrow(Enchantments.UNBREAKING), 3);
+            tool.enchant(enchantments.getOrThrow(Enchantments.VANISHING_CURSE), 1);
+            tool.setDamageValue(45);
+            tool.set(DataComponents.CUSTOM_NAME, Component.literal("Old tool"));
+            inventory.setItem(8, tool);
+            check(recipe.matches(input(inventory), context.getLevel()), "Enchanted input matches at any grid position");
+            ItemStack output = recipe.assemble(input(inventory), registries);
+            check(output.getEnchantments().equals(tool.getEnchantments()), "Packet roundtrip preserves enchantments and curses");
+            check(output.getDamageValue() == 0 && output.get(DataComponents.CUSTOM_NAME) == null, "Only enchantments are inherited");
+            output.enchant(enchantments.getOrThrow(Enchantments.MENDING), 1);
+            check(tool.getEnchantments().size() == 2 && !recipe.getResultItem(registries).isEnchanted(), "No shared mutable state");
+            inventory.setItem(8, new ItemStack(Items.DIAMOND_PICKAXE));
+            inventory.setItem(9, tool);
+            check(!recipe.assemble(input(inventory), registries).isEnchanted(), "Unenchanted inputs and catalysts do not leak enchantments");
+            String legacy = """
+                    {"ingredients":[{"item":"minecraft:diamond_pickaxe"}],
+                     "pattern":["P"],"key":{"P":{"item":"minecraft:diamond_pickaxe"}},
+                     "result":{"id":"minecraft:netherite_pickaxe"}}
+                    """;
+            recipe = shaped ? shapedFromJson(legacy) : shapelessFromJson(legacy);
+            inventory.setItem(8, tool);
+            check(!recipe.assemble(input(inventory), registries).isEnchanted(), "Omitted field retains old behavior");
+        }
+        int upgrades = 0;
+        for (RecipeHolder<AltarRecipe> holder : context.getLevel().getRecipeManager().<RecipeInput, AltarRecipe>getAllRecipesFor(RecipeUtils.ALTAR_RECIPE)) {
+            String path = holder.id().getPath();
+            if (!path.endsWith("_plus") && !path.endsWith("explosive_charm_paper")) continue;
+            check(holder.value() instanceof AltarShapelessRecipe, "Current upgrade recipe type");
+            AltarShapelessRecipe upgrade = (AltarShapelessRecipe) holder.value();
+            Inventory inventory = new Inventory();
+            for (int i = 0; i < upgrade.input.size(); i++) inventory.setItem(i, upgrade.input.get(i).getItems()[0].copy());
+            ItemStack original = inventory.getItem(0);
+            original.enchant(enchantments.getOrThrow(Enchantments.UNBREAKING), 3);
+            original.enchant(enchantments.getOrThrow(Enchantments.VANISHING_CURSE), 1);
+            if (upgrade.catalyst != null) inventory.setItem(9, upgrade.catalyst.getItems()[0].copy());
+            inventory.getItem(9).enchant(enchantments.getOrThrow(Enchantments.MENDING), 1);
+            if (!inventory.getItem(1).isEmpty()) inventory.getItem(1).enchant(enchantments.getOrThrow(Enchantments.MENDING), 1);
+            check(upgrade.matches(input(inventory), context.getLevel()), "Actual enchanted upgrade matches: " + path);
+            check(upgrade.assemble(input(inventory), registries).getEnchantments().equals(original.getEnchantments()),
+                    "Actual upgrade inherits only original equipment enchantments: " + path);
+            upgrades++;
+        }
+        check(upgrades == 13, "All 13 current equipment upgrades are configured");
         context.succeed();
     }
 

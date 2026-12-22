@@ -78,6 +78,24 @@ import static net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric.identi
 
 @SuppressWarnings("removal")
 public class SikaDeerCheck {
+    private static final Holder<MobEffect> SIKA_DEER_TRANSFORM = BuiltInRegistries.MOB_EFFECT.wrapAsHolder(RegTStatusEffect.TO_SIKA_DEER_0_EFFECT);
+
+    private static Player createMockSurvivalPlayer(GameTestHelper helper) {
+        return helper.makeMockPlayer(GameType.SURVIVAL);
+    }
+
+    private static ServerPlayer createMockSurvivalServerPlayer(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        GameProfile profile = new GameProfile(java.util.UUID.randomUUID(), "test-mock-player");
+        CommonListenerCookie cookie = CommonListenerCookie.createInitial(profile, false);
+        ServerPlayer player = new ServerPlayer(level.getServer(), level, profile, cookie.clientInformation());
+        Connection connection = new Connection(PacketFlow.SERVERBOUND);
+        new EmbeddedChannel(connection);
+        level.getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
+        player.setGameMode(GameType.SURVIVAL);
+        return player;
+    }
+
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
     public void deerStagesShareCommissionCredit(GameTestHelper c) {
         var credit = Component.translatableWithFallback("codex.form_group.shape-shifter-curse.sika_deer_form.commission", "");

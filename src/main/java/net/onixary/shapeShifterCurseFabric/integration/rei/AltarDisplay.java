@@ -4,8 +4,9 @@ import me.shedaniel.rei.api.common.category.CategoryIdentifier;
 import me.shedaniel.rei.api.common.display.basic.BasicDisplay;
 import me.shedaniel.rei.api.common.entry.EntryIngredient;
 import me.shedaniel.rei.api.common.util.EntryIngredients;
-import net.minecraft.recipe.Ingredient;
-import net.minecraft.util.Identifier;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.onixary.shapeShifterCurseFabric.integration.AltarRecipeInfo;
 import net.onixary.shapeShifterCurseFabric.integration.jei.AltarIngredientExamples;
 import net.onixary.shapeShifterCurseFabric.recipes.altar.AltarRecipe;
@@ -21,26 +22,31 @@ import java.util.Optional;
 final class AltarDisplay extends BasicDisplay {
     private final AltarRecipe recipe;
     private final List<Ingredient> ingredients;
-    final @Nullable Identifier requireAdvancement;
+    final @Nullable ResourceLocation requireAdvancement;
 
-    AltarDisplay(AltarShapedRecipe recipe) {
-        this(recipe, grid(recipe, recipe.width, recipe.catalyst), recipe.requireAdvancement);
+    AltarDisplay(RecipeHolder<? extends AltarRecipe> holder) {
+        this(holder.id(), holder.value(), grid(holder.value()), advancement(holder.value()));
     }
 
-    AltarDisplay(AltarShapelessRecipe recipe) {
-        this(recipe, grid(recipe, 3, recipe.catalyst), recipe.requireAdvancement);
-    }
-
-    private AltarDisplay(AltarRecipe recipe, List<Ingredient> ingredients, @Nullable Identifier advancement) {
-        super(inputs(recipe, ingredients), List.of(EntryIngredients.of(recipe.getOutput(registryAccess()))),
-                Optional.of(recipe.getId()));
+    private AltarDisplay(ResourceLocation id, AltarRecipe recipe, List<Ingredient> ingredients, @Nullable ResourceLocation advancement) {
+        super(inputs(recipe, ingredients), List.of(EntryIngredients.of(recipe.getResultItem(registryAccess()))),
+                Optional.of(id));
         this.recipe = recipe;
         this.ingredients = ingredients;
         this.requireAdvancement = advancement;
     }
 
+    private static @Nullable ResourceLocation advancement(AltarRecipe recipe) {
+        if (recipe instanceof AltarShapedRecipe shaped) return shaped.requireAdvancement;
+        if (recipe instanceof AltarShapelessRecipe shapeless) return shapeless.requireAdvancement;
+        return null;
+    }
+
     // 与祭坛槽位号一致：0–8 为材料，9 为催化剂。燃料单独展示，不参与自动填充。
-    private static List<Ingredient> grid(AltarRecipe recipe, int width, @Nullable Ingredient catalyst) {
+    private static List<Ingredient> grid(AltarRecipe recipe) {
+        int width = recipe instanceof AltarShapedRecipe shaped ? shaped.pattern.width() : 3;
+        Ingredient catalyst = recipe instanceof AltarShapedRecipe shaped ? shaped.catalyst
+                : recipe instanceof AltarShapelessRecipe shapeless ? shapeless.catalyst : null;
         List<Ingredient> slots = new ArrayList<>(Collections.nCopies(10, Ingredient.EMPTY));
         var input = recipe.getIngredients();
         for (int i = 0; i < input.size(); i++) {

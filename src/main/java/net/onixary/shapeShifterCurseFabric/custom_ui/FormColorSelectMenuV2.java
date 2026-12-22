@@ -1275,7 +1275,7 @@ public class FormColorSelectMenuV2 extends Screen implements FormTextureUtils.Te
         if (super.keyPressed(keyCode, scanCode, modifiers)) {
             return true;
         } else if (this.minecraft.options.keyInventory.matches(keyCode, scanCode)
-                && !(this.getFocused() instanceof TextFieldWidget field && field.isActive())) {
+                && !(this.getFocused() instanceof EditBox field && field.isActive())) {
             this.onClose();
             return true;
         }
