@@ -10,6 +10,7 @@ import java.util.Map;
 
 public class NormalGroup implements IFormGroup {
     public final ResourceLocation id;
+    private boolean isCommisionForm;
     public Map<Integer, List<Tuple<Integer, IForm>>> groupData = new HashMap<>();
 
     public NormalGroup(ResourceLocation id) {
@@ -19,6 +20,16 @@ public class NormalGroup implements IFormGroup {
     @Override
     public @NotNull ResourceLocation getGroupID() {
         return this.id;
+    }
+
+    public NormalGroup isCommisionForm(boolean isCommisionForm) {
+        this.isCommisionForm = isCommisionForm;
+        return this;
+    }
+
+    @Override
+    public boolean isCommisionForm() {
+        return isCommisionForm;
     }
 
     @Override

@@ -14,6 +14,10 @@ import java.util.function.Predicate;
 public interface IFormGroup {
     @NotNull ResourceLocation getGroupID();
 
+    default boolean isCommisionForm() {
+        return false;
+    }
+
     @NotNull Map<Integer, List<Tuple<Integer, IForm>>> getGroupData();
 
     default @NotNull IFormGroup registerForm(int formTier, int formWeight, IForm form) {

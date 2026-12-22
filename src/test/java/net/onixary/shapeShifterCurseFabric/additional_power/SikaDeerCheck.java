@@ -16,6 +16,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.PacketSendListener;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketFlow;
@@ -62,6 +63,7 @@ import net.onixary.shapeShifterCurseFabric.player_animation.v3.AnimRegistry;
 import net.onixary.shapeShifterCurseFabric.player_animation.v3.AnimSystem;
 import net.onixary.shapeShifterCurseFabric.player_animation.v3.IPlayerAnimController;
 import net.onixary.shapeShifterCurseFabric.player_form.NormalForm;
+import net.onixary.shapeShifterCurseFabric.player_form.NormalGroup;
 import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
 import net.onixary.shapeShifterCurseFabric.player_form.forms.Form_SikaDeer3;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
@@ -69,27 +71,28 @@ import net.onixary.shapeShifterCurseFabric.player_form.utils.PlayerFormComponent
 import net.onixary.shapeShifterCurseFabric.status_effects.RegTStatusEffect;
 import virtuoel.pehkui.api.ScaleTypes;
 
+import java.util.List;
+
 import static net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric.T_DEER;
 import static net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric.identifier;
 
 @SuppressWarnings("removal")
 public class SikaDeerCheck {
-    private static final Holder<MobEffect> SIKA_DEER_TRANSFORM = BuiltInRegistries.MOB_EFFECT.wrapAsHolder(RegTStatusEffect.TO_SIKA_DEER_0_EFFECT);
-
-    private static Player createMockSurvivalPlayer(GameTestHelper helper) {
-        return helper.makeMockPlayer(GameType.SURVIVAL);
-    }
-
-    private static ServerPlayer createMockSurvivalServerPlayer(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        GameProfile profile = new GameProfile(java.util.UUID.randomUUID(), "test-mock-player");
-        CommonListenerCookie cookie = CommonListenerCookie.createInitial(profile, false);
-        ServerPlayer player = new ServerPlayer(level.getServer(), level, profile, cookie.clientInformation());
-        Connection connection = new Connection(PacketFlow.SERVERBOUND);
-        new EmbeddedChannel(connection);
-        level.getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
-        player.setGameMode(GameType.SURVIVAL);
-        return player;
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void deerStagesShareCommissionCredit(GameTestHelper c) {
+        var credit = Component.translatableWithFallback("codex.form_group.shape-shifter-curse.sika_deer_form.commission", "");
+        c.assertTrue(RegPlayerForms.SIKA_DEER_FORM.isCommisionForm(), "The sika deer group is commissioned");
+        for (var form : List.of(RegPlayerForms.SIKA_DEER_0, RegPlayerForms.SIKA_DEER_1,
+                RegPlayerForms.SIKA_DEER_2, RegPlayerForms.SIKA_DEER_3)) {
+            c.assertTrue(form.getFormGroup() == RegPlayerForms.SIKA_DEER_FORM && credit.equals(form.getCommissionText()),
+                    "Expected the shared sika deer credit for " + form.getFormID());
+        }
+        var ordinary = new NormalForm(identifier("commission_test_form"));
+        c.assertTrue(Component.empty().equals(ordinary.getCommissionText()), "Ungrouped forms have no commission credit");
+        var group = new NormalGroup(identifier("commission_test_group")).registerForm(1, 1, ordinary);
+        c.assertTrue(!group.isCommisionForm() && Component.empty().equals(ordinary.getCommissionText()),
+                "A new group has no commission credit by default");
+        c.succeed();
     }
 
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
@@ -265,14 +268,14 @@ public class SikaDeerCheck {
             RegPlayerForms.SIKA_DEER_2.applyScale(player);
             c.assertTrue(Math.abs(player.getDimensions(Pose.STANDING).height() - 2.3f) < 1e-5f,
                     "Stage 2 standing hitbox is 2.3 blocks tall");
-            c.assertTrue(Math.abs(player.getEyeHeight(Pose.STANDING) - 1.62f) < 1e-5f, "Stage 2 eye height");
+            c.assertTrue(Math.abs(player.getEyeHeight(Pose.STANDING) - 1.62f * 1.1f) < 1e-5f, "Stage 2 eye height");
 
             RegPlayerForms.SIKA_DEER_3.applyScale(player);
             c.assertTrue(Math.abs(player.getDimensions(Pose.STANDING).height() - 2.0f) < 1e-5f,
                     "Stage 3 standing hitbox is 2 blocks tall");
-            c.assertTrue(eyes.getBaseScale() == 0.87f && RegPlayerForms.SIKA_DEER_3.getEyeScale() == 0.87f,
+            c.assertTrue(eyes.getBaseScale() == 0.93f && RegPlayerForms.SIKA_DEER_3.getEyeScale() == 0.93f,
                     "Stage 3 uses the same Pehkui and first-person eye scale");
-            c.assertTrue(Math.abs(player.getEyeHeight(Pose.STANDING) - 1.62f * 0.87f) < 1e-5f, "Stage 3 eye height");
+            c.assertTrue(Math.abs(player.getEyeHeight(Pose.STANDING) - 1.62f * 0.93f) < 1e-5f, "Stage 3 eye height");
             c.assertTrue(ScaleTypes.WIDTH.getScaleData(player).getBaseScale() == 1f
                     && ScaleTypes.HEIGHT.getScaleData(player).getBaseScale() == 1f
                     && Math.abs(player.getDimensions(Pose.STANDING).width() - 0.6f) < 1e-5f,

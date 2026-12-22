@@ -125,8 +125,12 @@ dependencies {
 
      modCompileOnly "maven.modrinth:biomes-o-plenty:21.1.0.14-fabric"
 
-    // 官方Maven仓库速度太慢 改为CurseMaven的源
+    // 仅编译配方查看器的兼容代码，开发客户端通过 run/client/mods 切换。
+    // modCompileOnly "mezz.jei:jei-${minecraft_version}-fabric:${jei_version}"
     modImplementation "maven.modrinth:jei:19.51.0.418-fabric,1.21.1"
+    modCompileOnly("me.shedaniel:RoughlyEnoughItems-api-fabric:${rei_version}") { transitive = false }
+    modCompileOnly("me.shedaniel:RoughlyEnoughItems-default-plugin-fabric:${rei_version}") { transitive = false }
+    modCompileOnly("dev.architectury:architectury-fabric:13.0.12") { transitive = false }
     // 调用频率有点高 所以直接项目依赖吧
     modImplementation "maven.modrinth:carry-on:2.2.6-fabric,1.21.1"
     // Accessories
