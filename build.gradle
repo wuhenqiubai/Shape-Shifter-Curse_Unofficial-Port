@@ -119,6 +119,9 @@ dependencies {
 
     // 官方Maven仓库速度太慢 改为CurseMaven的源
      modImplementation "maven.modrinth:jei:${project.jei_version}-fabric"
+    modCompileOnly("me.shedaniel:RoughlyEnoughItems-api-fabric:${rei_version}") { transitive = false }
+    modCompileOnly("me.shedaniel:RoughlyEnoughItems-default-plugin-fabric:${rei_version}") { transitive = false }
+    modCompileOnly("dev.architectury:architectury-fabric:19.0.1") { transitive = false }
     // 调用频率有点高 所以直接项目依赖吧
     modImplementation "maven.modrinth:carry-on:2.9.2-fabric,1.21.11"
 }

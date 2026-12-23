@@ -7,6 +7,7 @@
   "refmap": "shape-shifter-curse-unofficial-refmap.json",
   "mixins": [
     "AbstractArrowAccessor",
+    "AdvancementDisplaysMixin",
     "AreaEffectCloudEntityMixin",
     "ArmorSlotMixin",
     "ArrowEntityMixin",
@@ -52,6 +53,7 @@
     "RecipeManagerMixin",
     "ServerAdvancementMixin",
     "ServerGamePacketListenerImplMixin",
+    "ServerPlayerAbilitiesMixin",
     "ServerPlayerEntityForceInputMixin",
     "ServerPlayerEntityMixin",
     "ServerPlayerSleepMixin",

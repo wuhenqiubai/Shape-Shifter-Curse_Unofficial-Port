@@ -18,6 +18,7 @@ import net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric;
 import net.onixary.shapeShifterCurseFabric.additional_power.NoRenderArmPower;
 import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
 import net.onixary.shapeShifterCurseFabric.player_form.skin.RegPlayerSkinComponent;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.RegPlayerFormComponent;
 import net.onixary.shapeShifterCurseFabric.render.form_render.FormRenderFeature;
 import net.onixary.shapeShifterCurseFabric.util.FormTextureUtils;
@@ -44,7 +45,7 @@ public abstract class PlayerEntityRendererMixin extends LivingEntityRenderer<Abs
     @Inject(method = "scale(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;)V", at = @At("TAIL"))
     private void shape_shifter_curse$compensateDeerScale(AvatarRenderState state, PoseStack matrices, CallbackInfo ci) {
         Entity entity = Minecraft.getInstance().level == null ? null : Minecraft.getInstance().level.getEntity(state.id);
-        if (entity instanceof Player player && FormTextureUtils.getPlayerForm_Render(player).getFormGroup() == RegPlayerForms.SIKA_DEER_FORM) {
+        if (entity instanceof Player player && FormUtils.NoVanillaScaleModify.hasFlag(FormTextureUtils.getPlayerForm_Render(player))) {
             float scale = 1.0f / 0.9375f;
             matrices.scale(scale, scale, scale);
         }

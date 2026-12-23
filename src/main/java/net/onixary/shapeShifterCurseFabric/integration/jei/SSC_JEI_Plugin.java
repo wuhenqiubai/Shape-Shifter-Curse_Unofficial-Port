@@ -17,7 +17,7 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric;
 import net.onixary.shapeShifterCurseFabric.blocks.RegCustomBlock;
-import net.onixary.shapeShifterCurseFabric.items.RegCustomItem;
+import net.onixary.shapeShifterCurseFabric.integration.AltarRecipeInfo;
 import net.onixary.shapeShifterCurseFabric.recipes.RecipeUtils;
 import net.onixary.shapeShifterCurseFabric.recipes.altar.AltarRecipe;
 import net.onixary.shapeShifterCurseFabric.recipes.altar.AltarShapedRecipe;
@@ -56,16 +56,7 @@ public class SSC_JEI_Plugin implements IModPlugin {
 
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
-        registration.addItemStackInfo(List.of(
-                new ItemStack(RegCustomItem.JUNGLE_CATALYST_CORE),
-                new ItemStack(RegCustomItem.WEB_CATALYST_CORE),
-                new ItemStack(RegCustomItem.FROST_CATALYST_CORE),
-                new ItemStack(RegCustomItem.FOXFIRE_CATALYST_CORE),
-                new ItemStack(RegCustomItem.SURGE_CATALYST_CORE),
-                new ItemStack(RegCustomItem.DUNE_CATALYST_CORE),
-                new ItemStack(RegCustomItem.NIGHT_CATALYST_CORE),
-                new ItemStack(RegCustomItem.MORPHSCALE_CATALYST_CORE)
-        ), Component.translatable("jei.shape-shifter-curse.catalyst_core.info"));
+        registration.addItemStackInfo(AltarRecipeInfo.catalystCores(), Component.translatable("jei.shape-shifter-curse.catalyst_core.info"));
 
         IIngredientManager ingredientManager = registration.getIngredientManager();
         registration.addRecipes(WEB_COMPOSTING, WebComposterRecipe.getRecipes(ingredientManager));
