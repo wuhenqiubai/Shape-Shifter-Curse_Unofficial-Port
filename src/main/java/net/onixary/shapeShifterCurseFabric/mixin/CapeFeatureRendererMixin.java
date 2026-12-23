@@ -7,6 +7,7 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.layers.CapeLayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.onixary.shapeShifterCurseFabric.player_form.IForm;
 import net.onixary.shapeShifterCurseFabric.player_form.PlayerFormBodyType;
@@ -15,6 +16,7 @@ import net.onixary.shapeShifterCurseFabric.util.FormTextureUtils;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Coerce;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -27,10 +29,10 @@ public class CapeFeatureRendererMixin {
     private AbstractClientPlayer currentPlayer;
 
     @Inject(method = "render*", at = @At("HEAD"))
-    private void capturePlayer(PoseStack matrixStack, MultiBufferSource vertexConsumerProvider,
-                               int i, AbstractClientPlayer player, float f, float g, float h,
-                               float j, float k, float l, CallbackInfo ci) {
-        this.currentPlayer = player;
+    private void capturePlayer(PoseStack poseStack, MultiBufferSource multiBufferSource, int i, @Coerce Entity entity, float f, float g, float h, float j, float k, float l, CallbackInfo ci) {
+        if (entity instanceof AbstractClientPlayer player) {
+            this.currentPlayer = player;
+        }
     }
 
     @ModifyArg(method = "render*",
