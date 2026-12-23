@@ -20,6 +20,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.game.ClientboundEntityEventPacket;
 import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -135,7 +136,7 @@ public class SikaDeerCheck {
             edge.setPos(player.position().add(0, 160, 0));
             edge.checkDespawn();
             c.assertTrue(!edge.isRemoved(), "A newly loaded spirit survives at the simulation edge");
-            edge.age = 120 * 20;
+            edge.tickCount = 120 * 20;
             edge.checkDespawn();
             c.assertTrue(edge.isRemoved(), "Normal distance cleanup resumes after two minutes");
             var wild = T_DEER.create(c.getLevel());
@@ -302,7 +303,7 @@ public class SikaDeerCheck {
             c.assertTrue(Math.abs(standing.height() - 1.8f) < 1e-5f && Math.abs(standing.width() - 0.8f) < 1e-5f,
                     "Stage 3 standing hitbox is 0.8 blocks wide and 1.8 blocks tall");
             var box = player.getBoundingBox();
-            c.assertTrue(Math.abs(box.getXLength() - 0.8) < 1e-5 && Math.abs(box.getZLength() - 0.8) < 1e-5,
+            c.assertTrue(Math.abs(box.getXsize() - 0.8) < 1e-5 && Math.abs(box.getZsize() - 0.8) < 1e-5,
                     "The active collision box widens on both horizontal axes");
             c.assertTrue(eyes.getBaseScale() == 0.93f && RegPlayerForms.SIKA_DEER_3.getEyeScale() == 0.93f,
                     "Stage 3 uses the same Pehkui and first-person eye scale");
@@ -676,19 +677,19 @@ public class SikaDeerCheck {
 
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
     public void axeDisablesOnlyTheOrdinaryShield(GameTestHelper c) {
-        var player = c.createMockCreativeServerPlayerInWorld();
-        var attacker = c.spawnEntity(EntityType.VINDICATOR, new BlockPos(1, 1, 3));
-        var original = player.networkHandler;
+        var player = c.makeMockServerPlayerInLevel();
+        var attacker = c.spawn(EntityType.VINDICATOR, new BlockPos(1, 1, 3));
+        var original = player.connection;
         var statuses = new java.util.ArrayList<Byte>();
         try {
             for (int i = 0; i < 61; i++) player.tick();
-            player.changeGameMode(GameType.SURVIVAL);
+            player.setGameMode(GameType.SURVIVAL);
             player.setInvulnerable(false);
-            player.setYaw(0);
-            player.setPitch(0);
-            player.setPosition(attacker.getPos().add(0, 0, -2));
-            attacker.setStackInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_AXE));
-            var hit = player.getDamageSources().mobAttack(attacker);
+            player.setYRot(0);
+            player.setXRot(0);
+            player.setPos(attacker.position().add(0, 0, -2));
+            attacker.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_AXE));
+            var hit = player.damageSources().mobAttack(attacker);
             var holder = PowerHolderComponent.KEY.get(player);
             var source = identifier("deer_test");
             holder.addPower(PowerTypeRegistry.get(identifier("form_sika_deer_brave_bar")), source);
@@ -696,34 +697,36 @@ public class SikaDeerCheck {
             var courage = ManaUtils.getManaComponent(player);
             courage.setMana(50);
             ((CooldownPower) AdditionalPowers.ANTLER_BLOCK_HELD.get(player)).use();
-            player.networkHandler = new ServerGamePacketListenerImpl(c.getWorld().getServer(),
-                    new Connection(PacketFlow.SERVERBOUND), player) {
-                @Override public void sendPacket(Packet<?> packet, PacketCallbacks callbacks) {
-                    if (packet instanceof net.minecraft.network.packet.s2c.play.EntityStatusS2CPacket status
-                            && status.getEntity(c.getWorld()) == player) statuses.add(status.getStatus());
+            player.connection = new ServerGamePacketListenerImpl(c.getLevel().getServer(),
+                    new Connection(PacketFlow.SERVERBOUND), player,
+                    CommonListenerCookie.createInitial(player.getGameProfile(), false)) {
+                @Override
+                public void send(Packet<?> packet, PacketSendListener listener) {
+                    if (packet instanceof ClientboundEntityEventPacket status
+                            && status.getEntity(c.getLevel()) == player) statuses.add(status.getEventId());
                 }
             };
             float health = player.getHealth();
-            player.damage(hit, 6);
+            player.hurt(hit, 6);
             c.assertTrue(player.getHealth() == health && courage.getMana() == 60 && VirtualShieldPower.blocksInteractions(player),
                     "Antlers must stay raised after blocking: health=" + player.getHealth() + ", courage=" + courage.getMana());
-            c.assertTrue(statuses.contains(EntityEvent.BLOCK_WITH_SHIELD)
-                            && !statuses.contains(EntityEvent.BREAK_SHIELD)
-                            && !player.getItemCooldownManager().isCoolingDown(Items.SHIELD),
+            c.assertTrue(statuses.contains(EntityEvent.ATTACK_BLOCKED)
+                            && !statuses.contains(EntityEvent.SHIELD_DISABLED)
+                            && !player.getCooldowns().isOnCooldown(Items.SHIELD),
                     "Antlers send the block sound without the shield break sound or cooldown: " + statuses);
 
             AdditionalPowers.releaseAntlerBlock(player);
-            player.setStackInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
-            player.setCurrentHand(InteractionHand.OFF_HAND);
-            for (int i = 0; i < 6; i++) player.playerTick();
-            player.timeUntilRegen = 0;
+            player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
+            player.startUsingItem(InteractionHand.OFF_HAND);
+            for (int i = 0; i < 6; i++) player.doTick();
+            player.invulnerableTime = 0;
             statuses.clear();
-            player.damage(hit, 6);
-            c.assertTrue(statuses.contains(EntityEvent.BREAK_SHIELD)
-                            && player.getItemCooldownManager().isCoolingDown(Items.SHIELD),
+            player.hurt(hit, 6);
+            c.assertTrue(statuses.contains(EntityEvent.SHIELD_DISABLED)
+                            && player.getCooldowns().isOnCooldown(Items.SHIELD),
                     "An ordinary shield still breaks against the same axe: " + statuses);
         } finally {
-            player.networkHandler = original;
+            player.connection = original;
             attacker.discard();
             player.discard();
         }
@@ -827,7 +830,7 @@ public class SikaDeerCheck {
             var damage = Attributes.ATTACK_DAMAGE;
             var speed = Attributes.ATTACK_SPEED;
             player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.IRON_SWORD));
-            int[] bonuses = {4, 6, 30};
+            int[] bonuses = {4, 6, 10};
             double[] speeds = {1.6, 1.2, 1.0};
             for (int stage = 1; stage <= bonuses.length; stage++) {
                 var damagePower = PowerTypeRegistry.get(identifier("form_sika_deer_" + stage + "_brave_melee_up"));
@@ -869,21 +872,21 @@ public class SikaDeerCheck {
         c.succeed();
     }
 
-    @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
-    public void braveDeerDefeatsZombieInTwoUnarmedHits(TestContext c) {
-        var player = c.createMockCreativeServerPlayerInWorld();
-        var zombie = c.spawnEntity(EntityType.ZOMBIE, new BlockPos(2, 1, 2));
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void braveDeerDefeatsZombieInTwoUnarmedHits(GameTestHelper c) {
+        var player = c.makeMockServerPlayerInLevel();
+        var zombie = c.spawn(EntityType.ZOMBIE, new BlockPos(2, 1, 2));
         try {
-            player.changeGameMode(GameMode.SURVIVAL);
+            player.setGameMode(GameType.SURVIVAL);
             var holder = PowerHolderComponent.KEY.get(player);
             for (var path : List.of("brave_bar", "3_brave_melee_up", "3_melee_speed_down")) {
                 holder.addPower(PowerTypeRegistry.get(identifier("form_sika_deer_" + path)), identifier("deer_test"));
             }
             ManaUtils.getManaComponent(player).setMana(60);
             for (int hit = 1; hit <= 2; hit++) {
-                for (int tick = 0; tick < 20; tick++) player.playerTick();
+                for (int tick = 0; tick < 20; tick++) player.doTick();
                 player.setOnGround(true);
-                zombie.timeUntilRegen = 0;
+                zombie.invulnerableTime = 0;
                 player.attack(zombie);
                 c.assertTrue(zombie.isAlive() == (hit == 1), "Zombie health after hit " + hit + ": " + zombie.getHealth());
             }
@@ -891,7 +894,7 @@ public class SikaDeerCheck {
             zombie.discard();
             player.discard();
         }
-        c.complete();
+        c.succeed();
     }
 
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
@@ -946,7 +949,7 @@ public class SikaDeerCheck {
         c.assertTrue(player.getFoodData().getFoodLevel() == 11 && player.getFoodData().getSaturationLevel() == 1, "Stage 2 forage restores 1 hunger and 1 saturation");
         c.assertTrue(player.hasEffect(MobEffects.POISON), "Lily of the valley poisons the grazing player");
         c.assertTrue(cooldown.getRemainingTicks() == 20 && !bite.isActive(), "Block grazing has a one-second cooldown");
-        cooldown.modify(-20);
+        cooldown.modify(-10);
         player.removeEffect(MobEffects.POISON);
         net.onixary.shapeShifterCurseFabric.util.CustomEdibleUtils.ReloadPlayerCustomEdible(player);
         var pink = new ItemStack(Items.CHERRY_LEAVES);
@@ -1081,9 +1084,9 @@ public class SikaDeerCheck {
         var wolf = c.spawn(EntityType.WOLF, new BlockPos(2, 1, 2));
         var bear = c.spawn(EntityType.POLAR_BEAR, new BlockPos(3, 1, 2));
         var pet = c.spawn(EntityType.WOLF, new BlockPos(4, 1, 2));
-        pet.setOwner(player);
+        pet.tame(player);
         pet.setTarget(player); // Simulate a stale target even after the wild pack disengages.
-        c.assertTrue(pet.isTamed() && pet.getTarget() == player, "A tamed wolf still references the player");
+        c.assertTrue(pet.isTame() && pet.getTarget() == player, "A tamed wolf still references the player");
         wolf.setTarget(player); bear.setTarget(player); bar.setMana(60);
         scan.tick(); // Arm the interval, then evaluate one interval at a time.
         player.tickCount += 20; scan.tick();

@@ -108,7 +108,7 @@ public class AnimSystem {
         return null;
     }
 
-    static boolean isFlyingForAnimation(PlayerEntity player, boolean mainPlayer) {
+    static boolean isFlyingForAnimation(Player player, boolean mainPlayer) {
         // 本机玩家直接读原版状态，只有其他玩家需要依赖形态组件同步的飞行标记。
         return mainPlayer ? player.getAbilities().flying : PlayerFormComponent.COMPONENT.get(player).isFlying;
     }
@@ -117,7 +117,7 @@ public class AnimSystem {
         return checkOnGroundSuper(player, player.getAbilities().flying);
     }
 
-    private static boolean checkOnGroundSuper(PlayerEntity player, boolean flying) {
+    private static boolean checkOnGroundSuper(Player player, boolean flying) {
         if (player.onGround()) {
             return true;
         }
@@ -139,7 +139,7 @@ public class AnimSystem {
             this.data.ContinueSwingAnimCounter = 0;
         }
         boolean wasOnGround = this.data.IsOnGround;
-        this.data.isFlying = isFlyingForAnimation(player, !player.getWorld().isClient || player.isMainPlayer());
+        this.data.isFlying = isFlyingForAnimation(player, !player.level().isClientSide || player.isLocalPlayer());
         this.data.IsOnGround = checkOnGroundSuper(this.player, this.data.isFlying);
         if (wasOnGround && !this.data.IsOnGround) {
             this.data.sprintingAtTakeoff = this.player.isSprinting();

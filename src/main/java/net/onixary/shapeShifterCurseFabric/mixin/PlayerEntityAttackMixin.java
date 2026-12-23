@@ -24,11 +24,11 @@ import net.onixary.shapeShifterCurseFabric.additional_power.ActionOnCombatHitPow
 public abstract class PlayerEntityAttackMixin {
 
     // 鹿角格挡保留原版击退和格挡声，但不能触发普通盾牌的冷却及破盾声。
-    @ModifyExpressionValue(method = "takeShieldHit", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/entity/LivingEntity;disablesShield()Z"))
+    @ModifyExpressionValue(method = "blockUsingShield", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/entity/LivingEntity;canDisableShield()Z"))
     private boolean ssc$canDisableShield(boolean disablesShield) {
         if (!disablesShield) return false;
-        PlayerEntity player = (PlayerEntity) (Object) this;
+        Player player = (Player) (Object) this;
         return player.isBlocking() || !(AdditionalPowers.ANTLER_BLOCK_HELD.get(player) instanceof CooldownPower held)
                 || held.getRemainingTicks() <= 0;
     }

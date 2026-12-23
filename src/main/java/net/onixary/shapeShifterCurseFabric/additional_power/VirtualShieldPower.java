@@ -50,8 +50,8 @@ public class VirtualShieldPower extends Power {
         if (this.cooldown <= 0) {
             return true;
         }
-        UUID key = attacker != null ? attacker.getUuid() : FALLBACK_ATTACKER;
-        long now = this.entity.getWorld().getTime();
+        UUID key = attacker != null ? attacker.getUUID() : FALLBACK_ATTACKER;
+        long now = this.entity.level().getGameTime();
         Long last = this.cooldownTracker.get(key);
         if (last != null && now - last < this.cooldown) {
             return false;
@@ -110,7 +110,7 @@ public class VirtualShieldPower extends Power {
             Vec3 vec3d3 = vec3d.vectorTo(this.entity.position()).normalize();
             vec3d3 = new Vec3(vec3d3.x, 0.0, vec3d3.z);
         if (vec3d3.dot(vec3d2) < 0.0) {
-            Entity cooldownKey = source.getAttacker() != null ? source.getAttacker() : source.getSource();
+            Entity cooldownKey = source.getEntity() != null ? source.getEntity() : source.getDirectEntity();
             if (canTrigger(cooldownKey)) {
                 if (this.takenDamageAction != null) {
                     this.takenDamageAction.accept(this.entity);

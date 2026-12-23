@@ -77,7 +77,7 @@ public class TransformativeDeerEntity extends Animal implements ITMob, GeoEntity
     public boolean removeWhenFarAway(double distanceSquared) {
         // Forest chunks can start ticking beyond the vanilla 128-block despawn radius.
         // Give the player time to reach a newly loaded spirit before normal cleanup.
-        return age >= DESPAWN_GRACE_TICKS || distanceSquared > DESPAWN_GRACE_RANGE * DESPAWN_GRACE_RANGE;
+        return tickCount >= DESPAWN_GRACE_TICKS || distanceSquared > DESPAWN_GRACE_RANGE * DESPAWN_GRACE_RANGE;
     }
 
     public static HitResult interactionTarget(Entity camera, Vec3 start, HitResult original, double reach) {
@@ -107,7 +107,7 @@ public class TransformativeDeerEntity extends Animal implements ITMob, GeoEntity
         if (isInvisible()) return;
 
         // Drift just outside the coat so the opaque model doesn't hide the motes.
-        int phase = age + getId();
+        int phase = tickCount + getId();
         if (phase % 40 == 0) {
             double angle = random.nextDouble() * Math.PI * 2;
             double radius = getBbWidth() * (0.6 + random.nextDouble() * 0.3);

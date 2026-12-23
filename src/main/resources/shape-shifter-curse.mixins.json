@@ -53,6 +53,7 @@
     "RecipeManagerMixin",
     "ServerAdvancementMixin",
     "ServerGamePacketListenerImplMixin",
+    "ServerPlayerAbilitiesMixin",
     "ServerPlayerEntityForceInputMixin",
     "ServerPlayerEntityMixin",
     "ShearsItemMixin",

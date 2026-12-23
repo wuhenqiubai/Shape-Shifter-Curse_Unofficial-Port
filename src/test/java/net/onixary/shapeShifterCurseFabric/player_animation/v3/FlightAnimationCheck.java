@@ -1,20 +1,21 @@
 package net.onixary.shapeShifterCurseFabric.player_animation.v3;
 
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
-import net.minecraft.entity.player.PlayerAbilities;
-import net.minecraft.network.packet.c2s.play.UpdatePlayerAbilitiesC2SPacket;
-import net.minecraft.test.GameTest;
-import net.minecraft.test.TestContext;
-import net.minecraft.world.GameMode;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.protocol.game.ServerboundPlayerAbilitiesPacket;
+import net.minecraft.world.entity.player.Abilities;
+import net.minecraft.world.level.GameType;
 import net.onixary.shapeShifterCurseFabric.player_animation.v3.AnimFSM.InAirFSM;
 import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
 import net.onixary.shapeShifterCurseFabric.player_form.forms.Form_SikaDeer3;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.PlayerFormComponent;
 
+@SuppressWarnings("removal")
 public class FlightAnimationCheck {
-    @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
-    public void leavingFlightRestoresFeralJump(TestContext c) {
-        var player = c.createMockCreativeServerPlayerInWorld();
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void leavingFlightRestoresFeralJump(GameTestHelper c) {
+        var player = c.makeMockServerPlayerInLevel();
         try {
             var component = PlayerFormComponent.COMPONENT.get(player);
             var data = new AnimSystem.AnimSystemData(player);
@@ -22,29 +23,29 @@ public class FlightAnimationCheck {
             data.IsOnGround = false;
             var air = new InAirFSM();
 
-            player.changeGameMode(GameMode.CREATIVE);
-            var request = new PlayerAbilities();
+            player.setGameMode(GameType.CREATIVE);
+            var request = new Abilities();
             request.flying = true;
-            player.networkHandler.onUpdatePlayerAbilities(new UpdatePlayerAbilitiesC2SPacket(request));
+            player.connection.handlePlayerAbilities(new ServerboundPlayerAbilitiesPacket(request));
             data.isFlying = AnimSystem.isFlyingForAnimation(player, false);
             c.assertTrue(component.isFlying && air.getStateID(player, data).equals(AnimRegistries.ANIM_STATE_FLYING),
                     "Observers see creative flight after a client toggle");
 
-            player.changeGameMode(GameMode.SURVIVAL);
+            player.setGameMode(GameType.SURVIVAL);
             c.assertTrue(!component.isFlying, "Server-side mode change clears flight without another client packet");
-            player.jump();
-            data.fakeVelocity = player.getVelocity();
+            player.jumpFromGround();
+            data.fakeVelocity = player.getDeltaMovement();
             data.isFlying = AnimSystem.isFlyingForAnimation(player, false);
             var state = air.getStateID(player, data);
             c.assertTrue(state.equals(AnimRegistries.ANIM_STATE_JUMP)
                             && data.playerForm.getAnimStateController(player, data, state) == Form_SikaDeer3.JUMP_CONTROLLER,
                     "The next jump uses the deer jump animation");
 
-            player.changeGameMode(GameMode.SPECTATOR);
+            player.setGameMode(GameType.SPECTATOR);
             // Mirror the client's locked-flight update when spectator mode grants permission only.
-            player.networkHandler.onUpdatePlayerAbilities(new UpdatePlayerAbilitiesC2SPacket(request));
+            player.connection.handlePlayerAbilities(new ServerboundPlayerAbilitiesPacket(request));
             c.assertTrue(AnimSystem.isFlyingForAnimation(player, false), "Observers see spectator flight");
-            player.changeGameMode(GameMode.SURVIVAL);
+            player.setGameMode(GameType.SURVIVAL);
             c.assertTrue(!component.isFlying, "Leaving spectator mode clears flight");
 
             player.startFallFlying();
@@ -54,12 +55,12 @@ public class FlightAnimationCheck {
         } finally {
             player.discard();
         }
-        c.complete();
+        c.succeed();
     }
 
-    @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
-    public void localAndRemoteFlightUseDifferentSources(TestContext c) {
-        var player = c.createMockCreativeServerPlayerInWorld();
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void localAndRemoteFlightUseDifferentSources(GameTestHelper c) {
+        var player = c.makeMockServerPlayerInLevel();
         try {
             for (boolean flying : new boolean[]{false, true}) {
                 player.getAbilities().flying = flying;
@@ -72,6 +73,6 @@ public class FlightAnimationCheck {
         } finally {
             player.discard();
         }
-        c.complete();
+        c.succeed();
     }
 }
