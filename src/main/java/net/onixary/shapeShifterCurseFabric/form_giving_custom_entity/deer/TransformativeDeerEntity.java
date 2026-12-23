@@ -42,6 +42,8 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 
 public class TransformativeDeerEntity extends Animal implements ITMob, GeoEntity {
     private static final double RESONANCE_RANGE = 4.0;
+    private static final int DESPAWN_GRACE_TICKS = 120 * 20;
+    private static final int DESPAWN_GRACE_RANGE = 256;
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
 
     public TransformativeDeerEntity(EntityType<? extends Animal> entityType, Level world) {
@@ -73,8 +75,9 @@ public class TransformativeDeerEntity extends Animal implements ITMob, GeoEntity
 
     @Override
     public boolean removeWhenFarAway(double distanceSquared) {
-        // Opt back into MobEntity's distance rules for non-persistent spirits.
-        return true;
+        // Forest chunks can start ticking beyond the vanilla 128-block despawn radius.
+        // Give the player time to reach a newly loaded spirit before normal cleanup.
+        return age >= DESPAWN_GRACE_TICKS || distanceSquared > DESPAWN_GRACE_RANGE * DESPAWN_GRACE_RANGE;
     }
 
     public static HitResult interactionTarget(Entity camera, Vec3 start, HitResult original, double reach) {

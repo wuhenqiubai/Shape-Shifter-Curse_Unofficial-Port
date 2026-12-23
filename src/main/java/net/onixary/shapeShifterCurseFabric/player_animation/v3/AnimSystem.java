@@ -108,11 +108,20 @@ public class AnimSystem {
         return null;
     }
 
+    static boolean isFlyingForAnimation(PlayerEntity player, boolean mainPlayer) {
+        // 本机玩家直接读原版状态，只有其他玩家需要依赖形态组件同步的飞行标记。
+        return mainPlayer ? player.getAbilities().flying : PlayerFormComponent.COMPONENT.get(player).isFlying;
+    }
+
     public static boolean checkOnGroundSuper(Player player) {
+        return checkOnGroundSuper(player, player.getAbilities().flying);
+    }
+
+    private static boolean checkOnGroundSuper(PlayerEntity player, boolean flying) {
         if (player.onGround()) {
             return true;
         }
-        if (player.getAbilities().flying) {
+        if (flying) {
             return false;
         }
         return !player.level().noCollision(player.getBoundingBox().move(0, -0.01, 0).setMaxY(player.getY()));
@@ -130,7 +139,8 @@ public class AnimSystem {
             this.data.ContinueSwingAnimCounter = 0;
         }
         boolean wasOnGround = this.data.IsOnGround;
-        this.data.IsOnGround = checkOnGroundSuper(this.player);
+        this.data.isFlying = isFlyingForAnimation(player, !player.getWorld().isClient || player.isMainPlayer());
+        this.data.IsOnGround = checkOnGroundSuper(this.player, this.data.isFlying);
         if (wasOnGround && !this.data.IsOnGround) {
             this.data.sprintingAtTakeoff = this.player.isSprinting();
         }
@@ -141,7 +151,6 @@ public class AnimSystem {
         }
         this.data.fallDistance = this.data.fallDistanceTemp - nowPos.y;
         this.data.ContinueIdleStayTickCounter = FSMUtils.IsIdleStayCondition(this.player, this.data) ? this.data.ContinueIdleStayTickCounter + 1 : 0;
-        this.data.isFlying = this.player.getAbilities().flying || PlayerFormComponent.COMPONENT.get(player).isFlying;
         this.NPPA_Tick();
     }
 

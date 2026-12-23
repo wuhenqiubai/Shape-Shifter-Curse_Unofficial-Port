@@ -33,6 +33,7 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityEvent;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.Saddleable;
@@ -62,6 +63,7 @@ import net.onixary.shapeShifterCurseFabric.player_animation.v3.AnimRegistries;
 import net.onixary.shapeShifterCurseFabric.player_animation.v3.AnimRegistry;
 import net.onixary.shapeShifterCurseFabric.player_animation.v3.AnimSystem;
 import net.onixary.shapeShifterCurseFabric.player_animation.v3.IPlayerAnimController;
+import net.onixary.shapeShifterCurseFabric.player_form.DynamicForm;
 import net.onixary.shapeShifterCurseFabric.player_form.NormalForm;
 import net.onixary.shapeShifterCurseFabric.player_form.NormalGroup;
 import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
@@ -129,6 +131,13 @@ public class SikaDeerCheck {
             c.assertTrue(!deer.isInvulnerableTo(sources.fellOutOfWorld()), "Void cleanup remains available");
             // TestContext.spawnEntity marks mobs persistent, so create a wild spirit directly.
             player.setGameMode(GameType.SURVIVAL);
+            var edge = T_DEER.create(c.getLevel());
+            edge.setPos(player.position().add(0, 160, 0));
+            edge.checkDespawn();
+            c.assertTrue(!edge.isRemoved(), "A newly loaded spirit survives at the simulation edge");
+            edge.age = 120 * 20;
+            edge.checkDespawn();
+            c.assertTrue(edge.isRemoved(), "Normal distance cleanup resumes after two minutes");
             var wild = T_DEER.create(c.getLevel());
             wild.setPos(player.position().add(0, 500, 0));
             wild.checkDespawn();
@@ -289,20 +298,38 @@ public class SikaDeerCheck {
             c.assertTrue(Math.abs(player.getEyeHeight(Pose.STANDING) - 1.62f * 1.1f) < 1e-5f, "Stage 2 eye height");
 
             RegPlayerForms.SIKA_DEER_3.applyScale(player);
-            c.assertTrue(Math.abs(player.getDimensions(Pose.STANDING).height() - 2.0f) < 1e-5f,
-                    "Stage 3 standing hitbox is 2 blocks tall");
+            var standing = player.getDimensions(Pose.STANDING);
+            c.assertTrue(Math.abs(standing.height() - 1.8f) < 1e-5f && Math.abs(standing.width() - 0.8f) < 1e-5f,
+                    "Stage 3 standing hitbox is 0.8 blocks wide and 1.8 blocks tall");
+            var box = player.getBoundingBox();
+            c.assertTrue(Math.abs(box.getXLength() - 0.8) < 1e-5 && Math.abs(box.getZLength() - 0.8) < 1e-5,
+                    "The active collision box widens on both horizontal axes");
             c.assertTrue(eyes.getBaseScale() == 0.93f && RegPlayerForms.SIKA_DEER_3.getEyeScale() == 0.93f,
                     "Stage 3 uses the same Pehkui and first-person eye scale");
             c.assertTrue(Math.abs(player.getEyeHeight(Pose.STANDING) - 1.62f * 0.93f) < 1e-5f, "Stage 3 eye height");
             c.assertTrue(ScaleTypes.WIDTH.getScaleData(player).getBaseScale() == 1f
-                    && ScaleTypes.HEIGHT.getScaleData(player).getBaseScale() == 1f
-                    && Math.abs(player.getDimensions(Pose.STANDING).width() - 0.6f) < 1e-5f,
-                    "Render compensation must not affect Pehkui dimensions or hitbox width");
+                    && ScaleTypes.HEIGHT.getScaleData(player).getBaseScale() == 1f,
+                    "Hitbox width must not scale the player model");
 
             form.applyScaleFunc(legacyScale, 0.75f).applyScale(player);
-            c.assertTrue(hitbox.getBaseScale() == 0.75f, "Two arguments restore the shared multiplier");
+            var width = ScaleTypes.HITBOX_WIDTH.getScaleData(player);
+            c.assertTrue(hitbox.getBaseScale() == 0.75f && width.getBaseScale() == 1f,
+                    "Two arguments restore the shared height multiplier and clear the extra width");
+            form.applyScaleFunc(0.5f, 1f, 1f, 1.5f).applyScale(player);
+            c.assertTrue(Math.abs(player.getDimensions(Pose.STANDING).width() - 0.45f) < 1e-5f,
+                    "Hitbox width multiplies the already scaled width");
+            RegPlayerForms.SIKA_DEER_2.applyScale(player);
+            c.assertTrue(Math.abs(player.getDimensions(Pose.STANDING).width() - 0.6f) < 1e-5f,
+                    "Three arguments restore the default width");
+            RegPlayerForms.SIKA_DEER_3.applyScale(player);
+            new DynamicForm(identifier("deer_width_test"), JsonParser.parseString("""
+                    {"originLayerID":"origins:origin","originID":"shape-shifter-curse:form_deer_width_test"}
+                    """).getAsJsonObject()).applyScale(player);
+            c.assertTrue(width.getBaseScale() == 1f, "Dynamic forms do not inherit the extra width");
+            RegPlayerForms.SIKA_DEER_3.applyScale(player);
             NormalForm.RESET_SCALE_FUNC.accept(player);
-            c.assertTrue(eyes.getBaseScale() == 1f && hitbox.getBaseScale() == 1f, "Reset both heights");
+            c.assertTrue(eyes.getBaseScale() == 1f && hitbox.getBaseScale() == 1f && width.getBaseScale() == 1f,
+                    "Reset both heights and hitbox width");
         } finally {
             player.discard();
         }
@@ -647,6 +674,62 @@ public class SikaDeerCheck {
         });
     }
 
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void axeDisablesOnlyTheOrdinaryShield(GameTestHelper c) {
+        var player = c.createMockCreativeServerPlayerInWorld();
+        var attacker = c.spawnEntity(EntityType.VINDICATOR, new BlockPos(1, 1, 3));
+        var original = player.networkHandler;
+        var statuses = new java.util.ArrayList<Byte>();
+        try {
+            for (int i = 0; i < 61; i++) player.tick();
+            player.changeGameMode(GameType.SURVIVAL);
+            player.setInvulnerable(false);
+            player.setYaw(0);
+            player.setPitch(0);
+            player.setPosition(attacker.getPos().add(0, 0, -2));
+            attacker.setStackInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_AXE));
+            var hit = player.getDamageSources().mobAttack(attacker);
+            var holder = PowerHolderComponent.KEY.get(player);
+            var source = identifier("deer_test");
+            holder.addPower(PowerTypeRegistry.get(identifier("form_sika_deer_brave_bar")), source);
+            holder.addPower(PowerTypeRegistry.get(identifier("form_sika_deer_3_antler_block")), source);
+            var courage = ManaUtils.getManaComponent(player);
+            courage.setMana(50);
+            ((CooldownPower) AdditionalPowers.ANTLER_BLOCK_HELD.get(player)).use();
+            player.networkHandler = new ServerGamePacketListenerImpl(c.getWorld().getServer(),
+                    new Connection(PacketFlow.SERVERBOUND), player) {
+                @Override public void sendPacket(Packet<?> packet, PacketCallbacks callbacks) {
+                    if (packet instanceof net.minecraft.network.packet.s2c.play.EntityStatusS2CPacket status
+                            && status.getEntity(c.getWorld()) == player) statuses.add(status.getStatus());
+                }
+            };
+            float health = player.getHealth();
+            player.damage(hit, 6);
+            c.assertTrue(player.getHealth() == health && courage.getMana() == 60 && VirtualShieldPower.blocksInteractions(player),
+                    "Antlers must stay raised after blocking: health=" + player.getHealth() + ", courage=" + courage.getMana());
+            c.assertTrue(statuses.contains(EntityEvent.BLOCK_WITH_SHIELD)
+                            && !statuses.contains(EntityEvent.BREAK_SHIELD)
+                            && !player.getItemCooldownManager().isCoolingDown(Items.SHIELD),
+                    "Antlers send the block sound without the shield break sound or cooldown: " + statuses);
+
+            AdditionalPowers.releaseAntlerBlock(player);
+            player.setStackInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
+            player.setCurrentHand(InteractionHand.OFF_HAND);
+            for (int i = 0; i < 6; i++) player.playerTick();
+            player.timeUntilRegen = 0;
+            statuses.clear();
+            player.damage(hit, 6);
+            c.assertTrue(statuses.contains(EntityEvent.BREAK_SHIELD)
+                            && player.getItemCooldownManager().isCoolingDown(Items.SHIELD),
+                    "An ordinary shield still breaks against the same axe: " + statuses);
+        } finally {
+            player.networkHandler = original;
+            attacker.discard();
+            player.discard();
+        }
+        c.succeed();
+    }
+
     // The test server has no accessory mod. Use sneaking as the switch for the same virtual shield hook.
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
     public void virtualShieldThorns(GameTestHelper c) {
@@ -744,7 +827,7 @@ public class SikaDeerCheck {
             var damage = Attributes.ATTACK_DAMAGE;
             var speed = Attributes.ATTACK_SPEED;
             player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.IRON_SWORD));
-            int[] bonuses = {4, 6, 8};
+            int[] bonuses = {4, 6, 30};
             double[] speeds = {1.6, 1.2, 1.0};
             for (int stage = 1; stage <= bonuses.length; stage++) {
                 var damagePower = PowerTypeRegistry.get(identifier("form_sika_deer_" + stage + "_brave_melee_up"));
@@ -786,6 +869,31 @@ public class SikaDeerCheck {
         c.succeed();
     }
 
+    @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
+    public void braveDeerDefeatsZombieInTwoUnarmedHits(TestContext c) {
+        var player = c.createMockCreativeServerPlayerInWorld();
+        var zombie = c.spawnEntity(EntityType.ZOMBIE, new BlockPos(2, 1, 2));
+        try {
+            player.changeGameMode(GameMode.SURVIVAL);
+            var holder = PowerHolderComponent.KEY.get(player);
+            for (var path : List.of("brave_bar", "3_brave_melee_up", "3_melee_speed_down")) {
+                holder.addPower(PowerTypeRegistry.get(identifier("form_sika_deer_" + path)), identifier("deer_test"));
+            }
+            ManaUtils.getManaComponent(player).setMana(60);
+            for (int hit = 1; hit <= 2; hit++) {
+                for (int tick = 0; tick < 20; tick++) player.playerTick();
+                player.setOnGround(true);
+                zombie.timeUntilRegen = 0;
+                player.attack(zombie);
+                c.assertTrue(zombie.isAlive() == (hit == 1), "Zombie health after hit " + hit + ": " + zombie.getHealth());
+            }
+        } finally {
+            zombie.discard();
+            player.discard();
+        }
+        c.complete();
+    }
+
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
     public void courageAndSprintThresholds(GameTestHelper c) {
         var player = c.makeMockServerPlayerInLevel();
@@ -814,7 +922,7 @@ public class SikaDeerCheck {
     }
 
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, setupTicks = 21)
-    public void forageAndSharedCooldown(GameTestHelper c) {
+    public void onlyBlockGrazingHasCooldown(GameTestHelper c) {
         var player = c.makeMockServerPlayerInLevel();
         player.setGameMode(GameType.SURVIVAL);
         var holder = PowerHolderComponent.KEY.get(player);
@@ -829,7 +937,7 @@ public class SikaDeerCheck {
         player.getFoodData().setFoodLevel(10);
         player.getFoodData().setSaturation(0);
         var bite = (io.github.apace100.apoli.power.ActionOnBlockUsePower) holder.getPower(PowerTypeRegistry.get(identifier("form_sika_deer_2_eat_flora_poison")));
-        var cooldown = (io.github.apace100.apoli.power.CooldownPower)holder.getPower(PowerTypeRegistry.get(identifier("form_sika_deer_forage_cooldown")));
+        var cooldown = (CooldownPower) holder.getPower(PowerTypeRegistry.get(identifier("form_sika_deer_forage_cooldown")));
         c.assertTrue(bite.isActive(), "Grazing available in survival, cooldown=" + cooldown.getRemainingTicks() + ", world time=" + world.getGameTime() + ", game mode=" + player.gameMode.getGameModeForPlayer());
         c.assertTrue(bite.shouldExecute(pos, Direction.UP, InteractionHand.MAIN_HAND, ItemStack.EMPTY), "Lily is forage with an empty main hand");
         player.gameMode.useItemOn(player, world, ItemStack.EMPTY, InteractionHand.MAIN_HAND,
@@ -837,17 +945,23 @@ public class SikaDeerCheck {
         c.assertTrue(world.isEmptyBlock(pos), "The grazed flower was removed");
         c.assertTrue(player.getFoodData().getFoodLevel() == 11 && player.getFoodData().getSaturationLevel() == 1, "Stage 2 forage restores 1 hunger and 1 saturation");
         c.assertTrue(player.hasEffect(MobEffects.POISON), "Lily of the valley poisons the grazing player");
-        var pink = new ItemStack(Items.CHERRY_LEAVES);
-        var refuse = holder.getPowers(io.github.apace100.apoli.power.PreventItemUsePower.class);
-        c.assertTrue(refuse.stream().anyMatch(p -> p.doesPrevent(pink)), "Block grazing also locks item forage");
+        c.assertTrue(cooldown.getRemainingTicks() == 20 && !bite.isActive(), "Block grazing has a one-second cooldown");
         cooldown.modify(-20);
         player.removeEffect(MobEffects.POISON);
         net.onixary.shapeShifterCurseFabric.util.CustomEdibleUtils.ReloadPlayerCustomEdible(player);
+        var pink = new ItemStack(Items.CHERRY_LEAVES);
         player.setItemInHand(InteractionHand.MAIN_HAND, pink);
-        c.assertTrue(holder.getPowers(io.github.apace100.apoli.power.PreventItemUsePower.class).stream().noneMatch(p -> p.doesPrevent(pink)), "Forage unlocks after the cooldown");
+        c.assertTrue(holder.getPowers(io.github.apace100.apoli.power.PreventItemUsePower.class).stream().noneMatch(p -> p.doesPrevent(pink)),
+                "Block cooldown does not prevent eating held leaves");
         pink.finishUsingItem(world, player);
         c.assertTrue(pink.isEmpty() && player.getFoodData().getFoodLevel() == 12 && player.getFoodData().getSaturationLevel() == 2, "One cherry leaf item restores the same nutrition as the block");
-        c.assertTrue(player.hasEffect(MobEffects.POISON) && cooldown.getRemainingTicks() == 20, "Cherry leaves apply poison and restart the shared cooldown");
+        c.assertTrue(player.hasEffect(MobEffects.POISON) && cooldown.getRemainingTicks() == 10,
+                "Cherry leaves poison without restarting the block cooldown");
+        cooldown.modify(-10);
+        var grass = new ItemStack(Items.SHORT_GRASS);
+        player.setItemInHand(InteractionHand.MAIN_HAND, grass);
+        grass.finishUsingItem(world, player);
+        c.assertTrue(grass.isEmpty() && bite.isActive(), "Eating held grass does not trigger a grazing cooldown");
         player.discard(); c.succeed();
     }
 
@@ -966,19 +1080,19 @@ public class SikaDeerCheck {
         var scan = (ActionOverTimePower)holder.getPower(PowerTypeRegistry.get(identifier("form_sika_deer_predator_brave_down_scan")));
         var wolf = c.spawn(EntityType.WOLF, new BlockPos(2, 1, 2));
         var bear = c.spawn(EntityType.POLAR_BEAR, new BlockPos(3, 1, 2));
+        var pet = c.spawn(EntityType.WOLF, new BlockPos(4, 1, 2));
+        pet.setOwner(player);
+        pet.setTarget(player); // Simulate a stale target even after the wild pack disengages.
+        c.assertTrue(pet.isTamed() && pet.getTarget() == player, "A tamed wolf still references the player");
         wolf.setTarget(player); bear.setTarget(player); bar.setMana(60);
         scan.tick(); // Arm the interval, then evaluate one interval at a time.
-        player.tickCount += 20;
-        scan.tick();
-        c.assertTrue(bar.getMana() == 50, "Two predators cost 10 courage; no recovery while targeted: " + bar.getMana());
-        wolf.setTarget(null);
-        player.tickCount += 20;
-        scan.tick();
+        player.tickCount += 20; scan.tick();
+        c.assertTrue(bar.getMana() == 50, "Only the wild wolf and bear cost courage, not the pet");
+        wolf.setTarget(null); player.tickCount += 20; scan.tick();
         c.assertTrue(bar.getMana() == 45, "One remaining predator costs 5 courage");
-        bear.setTarget(null);
-        player.tickCount += 20;
-        scan.tick();
-        c.assertTrue(bar.getMana() == 50, "Recover 5 courage without a pursuer");
+        bear.setTarget(null); player.tickCount += 20; scan.tick();
+        c.assertTrue(bar.getMana() == 50, "Recover 5 courage once only the pet still targets the player");
+        pet.discard();
 
         var summoner = c.makeMockServerPlayerInLevel();
         summoner.setPos(player.position());
