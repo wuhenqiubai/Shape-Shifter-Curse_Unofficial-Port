@@ -6,6 +6,7 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import com.mojang.datafixers.util.Pair;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.GameType;
 import net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric;
 import net.onixary.shapeShifterCurseFabric.cursed_moon.CursedMoon;
 import net.onixary.shapeShifterCurseFabric.data.StaticParams;
@@ -24,15 +25,16 @@ public class InstinctBarRenderer {
     private static final Minecraft mc = Minecraft.getInstance();
 
     public void render(GuiGraphicsExtractor context, float tickDelta) {
-        if (Minecraft.getInstance().player == null) return;
-        Player player = Minecraft.getInstance().player;
+        Player player = mc.player;
+        if (player == null || mc.gui.hud.isHidden() || mc.gameMode == null) return;
+        if (mc.gameMode.getPlayerMode() == GameType.SPECTATOR) return;
+
         IForm curForm = FormUtils.getPlayerForm(player);
-        boolean showInstinctBar = !FormUtils.NoInstinct.hasFlag(curForm);
-        if (!mc.gui.hud.isHidden() && mc.gameMode != null && mc.gameMode.canHurtPlayer() && showInstinctBar) {
-            Pair<Integer, Integer> pos = UIPositionUtils.getCorrectPosition(ShapeShifterCurseFabric.clientConfig.instinctBarPosType, ShapeShifterCurseFabric.clientConfig.instinctBarPosOffsetX, ShapeShifterCurseFabric.clientConfig.instinctBarPosOffsetY);
-            updateBarTextures(player);
-            renderInstinctBar(context, tickDelta, pos.getFirst(), pos.getSecond(), player);
-        }
+        if (FormUtils.NoInstinct.hasFlag(curForm)) return;
+
+        Pair<Integer, Integer> pos = UIPositionUtils.getCorrectPosition(ShapeShifterCurseFabric.clientConfig.instinctBarPosType, ShapeShifterCurseFabric.clientConfig.instinctBarPosOffsetX, ShapeShifterCurseFabric.clientConfig.instinctBarPosOffsetY);
+        updateBarTextures(player);
+        renderInstinctBar(context, pos.getFirst(), pos.getSecond(), player, curForm);
     }
 
     public void updateBarTextures(Player player) {
@@ -54,11 +56,10 @@ public class InstinctBarRenderer {
         }
     }
 
-    private void renderInstinctBar(GuiGraphicsExtractor context, float tickDelta, int x, int y, Player player) {
+    private void renderInstinctBar(GuiGraphicsExtractor context, int x, int y, Player player, IForm curForm) {
         float instinctValue = InstinctUtils.getNowInstinct();
         float currentInstinct = Math.max(0.0f, Math.min(instinctValue, StaticParams.INSTINCT_MAX));
         float instinctProportion;
-        IForm curForm = FormUtils.getPlayerForm(player);
         boolean isInstinctLock = FormUtils.LockInstinct.hasFlag(curForm) || CursedMoon.isInCursedMoon(player.level());
         instinctProportion = currentInstinct / StaticParams.INSTINCT_MAX;
         int instinctWidth = (int) Math.ceil(80 * instinctProportion);

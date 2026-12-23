@@ -1,5 +1,6 @@
 package net.onixary.shapeShifterCurseFabric.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
@@ -7,6 +8,8 @@ import io.github.apace100.apoli.component.PowerHolderComponent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import io.github.apace100.apoli.power.CooldownPower;
+import net.onixary.shapeShifterCurseFabric.additional_power.AdditionalPowers;
 import net.onixary.shapeShifterCurseFabric.additional_power.AlwaysSweepingPower;
 import net.onixary.shapeShifterCurseFabric.additional_power.CriticalDamageModifierPower;
 import net.onixary.shapeShifterCurseFabric.additional_power.EnhancedFallingAttackPower;
@@ -19,6 +22,19 @@ import net.onixary.shapeShifterCurseFabric.additional_power.ActionOnCombatHitPow
 
 @Mixin(Player.class)
 public abstract class PlayerEntityAttackMixin {
+
+    // 鹿角格挡保留原版击退和格挡声，但不能触发普通盾牌的冷却及破盾声。
+    @ModifyExpressionValue(method = "blockUsingItem(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/damagesource/DamageSource;FZ)V", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/entity/LivingEntity;getSecondsToDisableBlocking()F"))
+    private float ssc$canDisableShield(float seconds) {
+        if (seconds <= 0.0f) return seconds;
+        Player player = (Player) (Object) this;
+        if (player.isBlocking() || !(AdditionalPowers.ANTLER_BLOCK_HELD.get(player) instanceof CooldownPower held)
+                || held.getRemainingTicks() <= 0) {
+            return seconds;
+        }
+        return 0.0f;
+    }
 
     @WrapOperation(method = "attack", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/entity/Entity;hurtOrSimulate(Lnet/minecraft/world/damagesource/DamageSource;F)Z"))

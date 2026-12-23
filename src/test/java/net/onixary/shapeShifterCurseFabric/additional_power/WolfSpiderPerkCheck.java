@@ -105,13 +105,13 @@ public class WolfSpiderPerkCheck {
         var effect=new MobEffectInstance(MobEffects.WITHER,120,0);
         var tickResult = effect.tickServer(c.getLevel(), p, ()->{});
         c.assertTrue(p.getHealth()==19,"Tier I damage every 60 ticks");
-        p.invulnerableTime=0; p.setHealth(20);
+        p.damageCooldownTime=0; p.setHealth(20);
         new MobEffectInstance(MobEffects.WITHER,80,0).tickServer(c.getLevel(), p, ()->{});
         c.assertTrue(p.getHealth()==20,"Original 40-tick cadence suppressed");
         add(p,"anubis_wolf_wither_tolerance_2");
         new MobEffectInstance(MobEffects.WITHER,80,0).tickServer(c.getLevel(), p, ()->{});
         c.assertTrue(p.getHealth()==19,"Tier II uses 80 ticks and does not stack with I");
-        p.invulnerableTime=0;
+        p.damageCooldownTime=0;
         new MobEffectInstance(MobEffects.WITHER,40,1).tickServer(c.getLevel(), p, ()->{});
         c.assertTrue(p.getHealth()==18,"Wither II uses 40 ticks");
         var zombie=c.spawn(EntityTypes.ZOMBIE,new BlockPos(4,1,2));

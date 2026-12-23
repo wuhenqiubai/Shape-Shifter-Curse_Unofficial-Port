@@ -98,7 +98,7 @@ public class FamiliarFoxPerkCheck {
         context.assertTrue(ManaUtils.getPlayerMana(player) == 45, "Successful hit costs five");
         player.hurt(source, 8);
         context.assertTrue(ManaUtils.getPlayerMana(player) == 45, "Invulnerability frame does not cost mana");
-        player.invulnerableTime = 0; ManaUtils.setPlayerMana(player, 5);
+        player.damageCooldownTime = 0; ManaUtils.setPlayerMana(player, 5);
         player.hurt(source, 8);
         context.assertTrue(player.getHealth() == 8 && ManaUtils.getPlayerMana(player) == 5, "Exactly five mana does not activate protection");
         player.discard();
@@ -201,7 +201,7 @@ public class FamiliarFoxPerkCheck {
             loaded.readAdditionalSaveData(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, context.getLevel().registryAccess(), out.buildResult()));
             context.assertTrue(loaded.getItem().is(item), "Charm appearance survives saving");
             target.setHealth(5);
-            target.invulnerableTime = 0;
+            target.damageCooldownTime = 0;
             loaded.setDeltaMovement(0, 0, 3);
             loaded.setBaseDamage(0.5);
             if (item == RegCustomItem.HEALING_CHARM) {

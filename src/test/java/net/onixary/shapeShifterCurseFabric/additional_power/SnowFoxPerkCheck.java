@@ -121,7 +121,7 @@ public class SnowFoxPerkCheck {
         c.assertTrue(!FrostDivePower.isDiving(p), "Dive ends on actual ground");
         c.assertTrue(zombie.getHealth() == 14, "One six-point impact: " + zombie.getHealth());
         c.assertTrue(zombie.getEffect(MobEffects.SLOWNESS).getAmplifier() == 2, "Slowness III");
-        zombie.invulnerableTime = 0; d.tick(); c.assertTrue(zombie.getHealth() == 14, "No repeated impact");
+        zombie.damageCooldownTime = 0; d.tick(); c.assertTrue(zombie.getHealth() == 14, "No repeated impact");
         p.setOnGround(false); d.onUse(); c.assertTrue(!FrostDivePower.isDiving(p), "Eight-second cooldown enforced");
         p.discard(); zombie.discard(); c.succeed();
     }
@@ -170,7 +170,7 @@ public class SnowFoxPerkCheck {
         var witch = c.spawn(EntityTypes.WITCH, new BlockPos(4, 1, 2));
         float before = witch.getHealth(); witch.hurt(p.damageSources().playerAttack(p), 10);
         c.assertTrue(Math.abs(before - witch.getHealth() - 13) < 0.01, "Witch attack bonus");
-        var arrow = new Arrow(c.getLevel(), p, new ItemStack(Items.ARROW), null); witch.invulnerableTime = 0;
+        var arrow = new Arrow(c.getLevel(), p, new ItemStack(Items.ARROW), null); witch.damageCooldownTime = 0;
         before = witch.getHealth(); witch.hurt(p.damageSources().arrow(arrow, p), 2);
         c.assertTrue(Math.abs(before - witch.getHealth() - 2.6) < 0.01, "Projectile bonus");
         add(p, "cold_recovery_1_immune_freeze");
