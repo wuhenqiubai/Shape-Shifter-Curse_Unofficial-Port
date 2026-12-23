@@ -72,7 +72,7 @@ public class FSMUtils {
 
     // 祖传代码 从第1代修改攀爬条件时就开始使用了 从v2上复制的
     public static boolean IsPlayerClimbing(Player player, AnimSystem.AnimSystemData animSystemData) {
-        if (!player.onClimbable() || player.onGround() || player.getAbilities().flying || player.isFallFlying()) {
+        if (!player.onClimbable() || player.onGround() || animSystemData.isFlying || player.isFallFlying()) {
             return false;
         }
         if (!player.horizontalCollision) {

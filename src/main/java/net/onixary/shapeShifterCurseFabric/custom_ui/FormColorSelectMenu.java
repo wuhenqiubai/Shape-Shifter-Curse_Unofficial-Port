@@ -1534,7 +1534,8 @@ public class FormColorSelectMenu extends Screen implements FormTextureUtils.Temp
     public boolean keyPressed(KeyEvent keyEvent) {
         if (super.keyPressed(keyEvent)) {
             return true;
-        } else if (this.minecraft.options.keyInventory.matches(keyEvent)) {
+        } else if (this.minecraft.options.keyInventory.matches(keyEvent)
+                && !(this.getFocused() instanceof EditBox field && field.isActive())) {
             this.onClose();
             return true;
         }
