@@ -33,7 +33,7 @@ public class InstinctBarRenderer {
 
         Tuple<Integer, Integer> pos = UIPositionUtils.getCorrectPosition(ShapeShifterCurseFabric.clientConfig.instinctBarPosType, ShapeShifterCurseFabric.clientConfig.instinctBarPosOffsetX, ShapeShifterCurseFabric.clientConfig.instinctBarPosOffsetY);
         updateBarTextures(player);
-        renderInstinctBar(context, pos.getA(), pos.getB(), player, curForm);
+        renderInstinctBar(context, tickDelta, pos.getA(), pos.getB(), player);
     }
 
     public void updateBarTextures(Player player) {
@@ -55,7 +55,8 @@ public class InstinctBarRenderer {
         }
     }
 
-    private void renderInstinctBar(GuiGraphics context, int x, int y, Player player, IForm curForm) {
+    private void renderInstinctBar(GuiGraphics context, float tickDelta, int x, int y, Player player) {
+        IForm curForm = FormUtils.getPlayerForm(player);
         float instinctValue = InstinctUtils.getNowInstinct();
         float currentInstinct = Math.max(0.0f, Math.min(instinctValue, StaticParams.INSTINCT_MAX));
         float instinctProportion;
