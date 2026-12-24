@@ -73,6 +73,28 @@ public class BrewingRecipeUtils {
         return false;
     }
 
+    public static boolean hasMix(ItemStack source, ItemStack reagent) {
+        if (source.isEmpty() || reagent.isEmpty()) {
+            return false;
+        }
+        for (DynamicRecipe<Item> recipe : ITEM_RECIPES) {
+            if (recipe.matchesInput(source.getItem()) && recipe.ingredient.test(reagent)) {
+                return true;
+            }
+        }
+        PotionContents contents = source.getOrDefault(net.minecraft.core.component.DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
+        Holder<Potion> potion = contents.potion().orElse(null);
+        if (potion == null) {
+            return false;
+        }
+        for (DynamicRecipe<Potion> recipe : POTION_RECIPES) {
+            if (recipe.matchesInput(potion.value()) && recipe.ingredient.test(reagent)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public static @Nullable ItemStack findResult(ItemStack source, ItemStack reagent) {
         if (source.isEmpty() || reagent.isEmpty()) {
             return null;
