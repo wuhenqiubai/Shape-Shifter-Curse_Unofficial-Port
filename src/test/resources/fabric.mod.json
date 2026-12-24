@@ -20,7 +20,8 @@
       "net.onixary.shapeShifterCurseFabric.additional_power.SubformPerkCheck",
       "net.onixary.shapeShifterCurseFabric.additional_power.AxolotlVegetationCheck",
       "net.onixary.shapeShifterCurseFabric.status_effects.TransformativeEffectCheck",
-      "net.onixary.shapeShifterCurseFabric.advancement.AdvancementCheck"
+      "net.onixary.shapeShifterCurseFabric.advancement.AdvancementCheck",
+      "net.onixary.shapeShifterCurseFabric.recipes.BrewingRecipeCheck"
     ]
   }
 }
