@@ -22,6 +22,7 @@ public class BrewingRecipeCheck {
         c.assertTrue(BrewingRecipeUtils.isIngredient(ingredient), "Static brewing ingredient must survive data reload");
         c.assertTrue(brewing.isIngredient(ingredient), "Brewing stand must accept custom ingredients");
         var input = PotionContents.createItemStack(Items.POTION, Potions.AWKWARD);
+        c.assertTrue(brewing.hasMix(input, ingredient), "Brewing recipe must be recognized");
         var output = brewing.mix(ingredient, input);
         var expectedPotion = BuiltInRegistries.POTION.wrapAsHolder(RegCustomPotions.MOONDUST_POTION);
         c.assertTrue(output.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY).potion().orElse(null) == expectedPotion,

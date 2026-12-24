@@ -8,6 +8,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.alchemy.Potion;
+import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.ItemLike;
 import net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric;
@@ -62,6 +63,28 @@ public class BrewingRecipeUtils {
         }
         for (DynamicRecipe<Item> recipe : ITEM_RECIPES) {
             if (recipe.ingredient.test(stack)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static boolean hasMix(ItemStack source, ItemStack reagent) {
+        if (source.isEmpty() || reagent.isEmpty()) {
+            return false;
+        }
+        for (DynamicRecipe<Item> recipe : ITEM_RECIPES) {
+            if (recipe.matchesInput(source.getItem()) && recipe.ingredient.test(reagent)) {
+                return true;
+            }
+        }
+        PotionContents contents = source.getOrDefault(net.minecraft.core.component.DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
+        Holder<Potion> potion = contents.potion().orElse(null);
+        if (potion == null) {
+            return false;
+        }
+        for (DynamicRecipe<Potion> recipe : POTION_RECIPES) {
+            if (recipe.matchesInput(potion.value()) && recipe.ingredient.test(reagent)) {
                 return true;
             }
         }
