@@ -43,6 +43,13 @@ public class BrewingRecipeRegistryMixin {
         }
     }
 
+    @Inject(method = "hasMix", at = @At("HEAD"), cancellable = true)
+    private void ssc$hasMix(ItemStack input, ItemStack ingredient, CallbackInfoReturnable<Boolean> cir) {
+        if (BrewingRecipeUtils.hasMix(input, ingredient)) {
+            cir.setReturnValue(true);
+        }
+    }
+
     @Inject(method = "mix", at = @At("HEAD"), cancellable = true)
     private void ssc$mix(ItemStack ingredient, ItemStack source, CallbackInfoReturnable<ItemStack> cir) {
         if (source.isEmpty()) {

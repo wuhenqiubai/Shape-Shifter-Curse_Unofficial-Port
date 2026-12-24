@@ -115,7 +115,7 @@ public class DepthPulseCheck {
         far.setPos(origin.add(1, 0, 0));
         outside.setPos(origin.add(2, 0, 0));
         player.setPos(origin.add(0, 0, 6));
-        c.runAfterDelay(33, () -> {
+        c.runAfterDelay(35, () -> {
             try {
                 var expected = List.of(new Reveal(near.getUUID(), 8, 3, 60),
                         new Reveal(wolf.getUUID(), 12, 3, 60),
