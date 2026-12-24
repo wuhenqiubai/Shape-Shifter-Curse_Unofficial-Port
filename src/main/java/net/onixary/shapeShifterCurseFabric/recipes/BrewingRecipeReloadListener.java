@@ -25,7 +25,7 @@ public class BrewingRecipeReloadListener implements SimpleSynchronousResourceRel
             } catch (IOException e) {
                 throw new RuntimeException(e);
             }
-            BrewingRecipeUtils.registerPotionRecipe(accessoryData);
+            BrewingRecipeUtils.registerDynamicPotionRecipe(accessoryData);
         });
         BrewingRecipeUtils.onLoadDynamicBrewingRecipesEnd();
     }

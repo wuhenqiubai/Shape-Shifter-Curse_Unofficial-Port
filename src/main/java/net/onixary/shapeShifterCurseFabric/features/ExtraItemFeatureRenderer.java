@@ -66,8 +66,8 @@ public class ExtraItemFeatureRenderer <T extends EntityRenderState, M extends En
 		    @NonNull SubmitNodeCollector vertexConsumers,
 		    int light,
 		    @NonNull T renderState,
-		    float limbAngle,
-		    float limbDistance
+		    float yRot,
+		    float xRot
     ) {
 
         Minecraft mc = Minecraft.getInstance();
@@ -102,25 +102,28 @@ public class ExtraItemFeatureRenderer <T extends EntityRenderState, M extends En
                         // 的 base scale。因此必须用 getBaseScale() 比较同一坐标系下的值，否则 0.9 * 0.55
                         // 会被错误地与 0.6 相减，导致补偿方向和幅度都不正确。
                         // 此处是在 Pehkui 模型缩放矩阵内平移，HEIGHT scale 会在矩阵上自动应用，无需再手动除以它。
-                        float eyeScale = ScaleTypes.EYE_HEIGHT.getScaleData(player).getBaseScale(Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
+                        float partialTick = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
+                        float eyeScale = ScaleTypes.EYE_HEIGHT.getScaleData(player).getBaseScale(partialTick);
                         float formEyeScale = curForm.getEyeScale();
                         // Entity feature 渲染坐标的 Y 轴与世界坐标相反：eye height 增加时需要减小局部 Y。
                         float eyeHeightDeltaPixels = (formEyeScale - eyeScale) * 1.62F * 16.0F;
                         Vec3 rotCenter = new Vec3(0.0F, -4.0F + eyeHeightDeltaPixels, -6.0F);
                         matrices.translate(rotCenter.x / 16.0F, rotCenter.y / 16.0F, rotCenter.z / 16.0F);
                         //Vec3d posOffset = ShapeShifterCurseFabric.feralItemPosOffset;
-                        Vec3 posOffset = new Vec3(-12.0F, 15.0F, 12.0F);
+                        Vec3 posOffset = new Vec3(-12.0F, 15.0F, 4.0F);
+                        matrices.rotate(Axis.YP.rotationDegrees(yRot));
+                        matrices.rotate(Axis.XP.rotationDegrees(xRot));
                         matrices.rotate(Axis.ZP.rotationDegrees(240.0F));
                         matrices.translate(posOffset.x / 16.0F, posOffset.y / 16.0F, posOffset.z / 16.0F);
-                        float pitch = Mth.lerp(limbAngle, player.xRotO, player.getXRot());
-                        float equipProgress = 1.0F - Mth.lerp(limbAngle, customFeralItemRenderer.prevEquipProgressMainHand, customFeralItemRenderer.equipProgressMainHand);
+                        float pitch = Mth.lerp(partialTick, player.xRotO, player.getXRot());
+                        float equipProgress = 1.0F - Mth.lerp(partialTick, customFeralItemRenderer.prevEquipProgressMainHand, customFeralItemRenderer.equipProgressMainHand);
                         // 调用第一人称物品渲染逻辑
                         customFeralItemRenderer.renderFirstPersonItem(
                                 player,
-                                limbAngle,
+                                partialTick,
                                 pitch,
                                 InteractionHand.MAIN_HAND,
-                                player.getSwingAnimation(limbAngle),
+                                player.getSwingAnimation(partialTick),
                                 player.getMainHandItem(),
                                 equipProgress,
                                 matrices,

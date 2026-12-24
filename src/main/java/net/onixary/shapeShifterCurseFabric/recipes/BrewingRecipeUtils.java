@@ -12,15 +12,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.alchemy.Potion;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.component.CustomData;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.alchemy.PotionContents;
-import net.minecraft.world.item.component.CustomData;
 import net.onixary.shapeShifterCurseFabric.status_effects.CTPUtils;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.ItemLike;
-import net.onixary.shapeShifterCurseFabric.status_effects.CTPUtils;
 import net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric;
 import org.jetbrains.annotations.Nullable;
 
@@ -52,10 +46,31 @@ public class BrewingRecipeUtils {
 
     private static final List<DynamicRecipe<Potion>> POTION_RECIPES = Lists.newArrayList();
     private static final List<DynamicRecipe<Item>> ITEM_RECIPES = Lists.newArrayList();
+    private static final List<DynamicRecipe<Potion>> DYNAMIC_POTION_RECIPES = Lists.newArrayList();
+    private static final List<DynamicRecipe<Item>> DYNAMIC_ITEM_RECIPES = Lists.newArrayList();
 
     public static void onLoadDynamicBrewingRecipesStart() {
-        POTION_RECIPES.clear();
-        ITEM_RECIPES.clear();
+        POTION_RECIPES.removeAll(DYNAMIC_POTION_RECIPES);
+        ITEM_RECIPES.removeAll(DYNAMIC_ITEM_RECIPES);
+        DYNAMIC_POTION_RECIPES.clear();
+        DYNAMIC_ITEM_RECIPES.clear();
+    }
+
+    public static boolean isIngredient(ItemStack stack) {
+        if (stack.isEmpty()) {
+            return false;
+        }
+        for (DynamicRecipe<Potion> recipe : POTION_RECIPES) {
+            if (recipe.ingredient.test(stack)) {
+                return true;
+            }
+        }
+        for (DynamicRecipe<Item> recipe : ITEM_RECIPES) {
+            if (recipe.ingredient.test(stack)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static @Nullable ItemStack findResult(ItemStack source, ItemStack reagent) {
@@ -112,6 +127,14 @@ public class BrewingRecipeUtils {
 	}
 
     public static void registerPotionRecipe(JsonObject recipeJson) {
+        registerPotionRecipe(recipeJson, false);
+    }
+
+    public static void registerDynamicPotionRecipe(JsonObject recipeJson) {
+        registerPotionRecipe(recipeJson, true);
+    }
+
+    private static void registerPotionRecipe(JsonObject recipeJson, boolean dynamic) {
         if (recipeJson == null) {
             ShapeShifterCurseFabric.LOGGER.error("recipe json is null");
             return;
@@ -141,12 +164,20 @@ public class BrewingRecipeUtils {
             case "potion" -> {
                 Potion inputPotion = BuiltInRegistries.POTION.getValue(input);
                 Potion outputPotion = BuiltInRegistries.POTION.getValue(output);
-                POTION_RECIPES.add(new DynamicRecipe<>(inputPotion, ingredientObject, outputPotion, targetForm));
+                DynamicRecipe<Potion> recipe = new DynamicRecipe<>(inputPotion, ingredientObject, outputPotion, targetForm);
+                POTION_RECIPES.add(recipe);
+                if (dynamic) {
+                    DYNAMIC_POTION_RECIPES.add(recipe);
+                }
             }
             case "item" -> {
                 Item inputItem = BuiltInRegistries.ITEM.getValue(input);
                 Item outputItem = BuiltInRegistries.ITEM.getValue(output);
-                ITEM_RECIPES.add(new DynamicRecipe<>(inputItem, ingredientObject, outputItem, targetForm));
+                DynamicRecipe<Item> recipe = new DynamicRecipe<>(inputItem, ingredientObject, outputItem, targetForm);
+                ITEM_RECIPES.add(recipe);
+                if (dynamic) {
+                    DYNAMIC_ITEM_RECIPES.add(recipe);
+                }
             }
         }
         return;

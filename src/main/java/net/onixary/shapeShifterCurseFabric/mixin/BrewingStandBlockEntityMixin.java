@@ -16,6 +16,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(BrewingStandBlockEntity.class)
 public class BrewingStandBlockEntityMixin {
 
+    @Inject(method = "canPlaceItem", at = @At("HEAD"), cancellable = true)
+    private void ssc$canPlaceItem(int slot, ItemStack itemStack, CallbackInfoReturnable<Boolean> cir) {
+        if (slot == 3 && BrewingRecipeUtils.isIngredient(itemStack)) {
+            cir.setReturnValue(true);
+        }
+    }
+
     @Inject(method = "isBrewable", at = @At("HEAD"), cancellable = true)
     private static void ssc$isBrewable(ServerLevel level, BrewingStandBlockEntity entity, CallbackInfoReturnable<Boolean> cir) {
         ItemStack reagent = entity.getItem(3);
