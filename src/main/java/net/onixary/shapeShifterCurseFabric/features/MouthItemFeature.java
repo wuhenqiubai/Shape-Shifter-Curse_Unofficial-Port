@@ -14,7 +14,6 @@ import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
-import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -39,7 +38,7 @@ public class MouthItemFeature<T extends EntityRenderState, M extends EntityModel
 
     @Override
     public void submit(@NonNull PoseStack matrixStack, @NonNull SubmitNodeCollector vertexConsumerProvider, int i,
-                       @NonNull T renderState, float limbAngle, float limbDistance) {
+                       @NonNull T renderState, float yRot, float xRot) {
         // 已知Bug 在开启 FirstPersonModel 并启用时 且在第一人称时 物品位置不对
         Minecraft mc = Minecraft.getInstance();
         if (mc.player instanceof AbstractClientPlayer localPlayer && LongNeckRenderUtils.isFirstPersonModelActiveForSelf(localPlayer)) {
@@ -72,9 +71,7 @@ public class MouthItemFeature<T extends EntityRenderState, M extends EntityModel
                 renderShieldOnBack(matrixStack, vertexConsumerProvider, i, renderState, mainHandStack);
             } else {
                 // 否则，渲染在嘴里
-                float headYaw = Mth.lerp(limbAngle, player.yHeadRotO, player.getYHeadRot());
-                float headPitch = Mth.lerp(limbAngle, player.xRotO, player.getXRot());
-                renderItemInMouth(matrixStack, vertexConsumerProvider, i, renderState, mainHandStack, headYaw, headPitch);
+                renderItemInMouth(matrixStack, vertexConsumerProvider, i, renderState, mainHandStack, yRot, xRot);
             }
         }
 
