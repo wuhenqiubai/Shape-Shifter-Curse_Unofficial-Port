@@ -85,10 +85,10 @@ public final class WorldDepthPulseAction {
         Predicate<Pair<Entity, Entity>> condition = data.get("bientity_condition");
         var arrivals = new TreeMap<Long, List<UUID>>();
         // Snapshot distances once. Movement after casting must not change the reveal order.
-        AABB area = new AABB(origin, origin).inflate(range + 1.0e-6);
+        AABB area = new AABB(origin, origin).inflate(range + 1.0e-4);
         for (Entity target : world.getEntities(owner, area, e -> e.isAlive() && !e.isSpectator())) {
             double distance = origin.distanceTo(target.position());
-            if (distance > range || (condition != null && !condition.test(new Pair<>(owner, target)))) continue;
+            if (distance > range + 1.0e-4 || (condition != null && !condition.test(new Pair<>(owner, target)))) continue;
             long delay = Math.min(ticks, (long) Math.ceil(distance / speed));
             arrivals.computeIfAbsent(start + delay, t -> new ArrayList<>()).add(target.getUUID());
         }
