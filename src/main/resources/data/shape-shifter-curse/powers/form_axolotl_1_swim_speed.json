@@ -1,7 +1,6 @@
 {
-    "type": "apoli:attribute",
+    "type": "apoli:modify_swim_speed",
     "modifier": {
-        "attribute": "additionalentityattributes:generic.water_speed",
         "name": "Additional swim speed",
         "value": 1.5,
         "operation": "multiply_base"

@@ -230,9 +230,6 @@ public final class SerializableDataTypes {
     public static SerializableDataType<ResourceKey<Level>> DIMENSION = SerializableDataType.registryKey(Registries.DIMENSION);
 
 
-    private static final Map<String, List<String>> AEA_ATTRIBUTE_PREFIXES = Map.of(
-        "generic.", List.of("water_speed", "lava_speed")
-    );
     public static final SerializableDataType<Holder<Attribute>> ATTRIBUTE = SerializableDataType.registryHolderWithRemap(BuiltInRegistries.ATTRIBUTE, id -> {
         if (id.getNamespace().equals("reach-entity-attributes") && id.getPath().equals("reach")) {
             return Attributes.BLOCK_INTERACTION_RANGE; // TODO O-L: merge reach
@@ -240,15 +237,6 @@ public final class SerializableDataTypes {
 
         if (id.getNamespace().equals("reach-entity-attributes") && id.getPath().equals("attack_range")) {
             return Attributes.ENTITY_INTERACTION_RANGE;
-        }
-
-        if (id.getNamespace().equals("additionalentityattributes")) {
-            for (String prefix : AEA_ATTRIBUTE_PREFIXES.keySet()) {
-                if (AEA_ATTRIBUTE_PREFIXES.get(prefix).contains(id.getPath())) {
-                    id = ResourceLocation.fromNamespaceAndPath("additionalentityattributes", prefix + id.getPath());
-                    break;
-                }
-            }
         }
 
         return BuiltInRegistries.ATTRIBUTE.getHolder(ResourceLocation.fromNamespaceAndPath(id.getNamespace(), id.getPath())).orElseThrow();

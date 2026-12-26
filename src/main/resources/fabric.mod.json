@@ -169,10 +169,9 @@
     "fabricloader": ">=0.14.0",
     "fabric": ">=0.116.1",
     "minecraft": "${minecraft_version}",
-    "pehkui": ">=3.8.3",
+    "pehkui": ">=3.11.0",
     "player_animation_library": ">=1.0.11",
-    "geckolib": ">=4.7.0",
-    "additionalentityattributes": ">=2.0.2"
+    "geckolib": ">=4.7.0"
   },
   "breaks": {
     "origins": ">0.0.0",

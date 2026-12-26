@@ -59,6 +59,6 @@
 
   "depends": {
     "minecraft": ">=1.21",
-    "additionalentityattributes": ">=2.0.2"
+    "pehkui": ">=3.11.0"
   }
 }
