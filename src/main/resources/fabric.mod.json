@@ -157,11 +157,10 @@
     "fabricloader": ">=0.14.0",
     "fabric-api": ">=0.146.0",
     "minecraft": "~26.1",
-    "pehkui": ">=3.8.3",
+    "pehkui": ">=3.11.0+26.1.2",
     "player_animation_library": ">=1.2.2",
     "geckolib": ">=5.5.1",
-    "cardinal-components": ">=8.0.0",
-    "additionalentityattributes": ">=2.2.4"
+    "cardinal-components": ">=8.0.0"
   },
   "breaks": {
     "origins": ">0.0.0",
