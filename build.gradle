@@ -91,7 +91,7 @@ dependencies {
 
     implementation("com.zigythebird.playeranim:PlayerAnimationLib:${pal_version}") {
         capabilities {
-            requireCapability("com.zigythebird.playeranim:PlayerAnimationLib-26.2-fabric")
+            requireCapability("com.zigythebird.playeranim:PlayerAnimationLib-26.3-fabric")
         }
     }
 
