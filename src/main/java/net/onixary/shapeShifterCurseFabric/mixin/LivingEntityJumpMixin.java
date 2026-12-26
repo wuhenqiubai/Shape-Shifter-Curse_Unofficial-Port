@@ -1,6 +1,8 @@
 package net.onixary.shapeShifterCurseFabric.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import io.github.apace100.apoli.component.PowerHolderComponent;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
@@ -43,6 +45,11 @@ public abstract class LivingEntityJumpMixin implements IJumpController {
         }
     }
 
+    @WrapOperation(method = "jumpFromGround", at = @At(value = "INVOKE", target = "Ljava/lang/Math;max(DD)D"))
+    private double ssc$restoreJumpVelocity(double jumpPower, double currentY, Operation<Double> original) {
+        return jumpPower;
+    }
+
     @ModifyReturnValue(method = "getJumpPower()F", at = @At("RETURN"))
     private float modifyJumpVelocity(float originalVelocity) {
         LivingEntity entity = (LivingEntity) (Object) this;
@@ -76,6 +83,10 @@ public abstract class LivingEntityJumpMixin implements IJumpController {
     private void onTick(CallbackInfo ci) {
         if (this.noJumpTick > 0) {
             this.noJumpTick--;
+        }
+        LivingEntity entity = (LivingEntity) (Object) this;
+        if (entity.level().isClientSide()) {
+            PowerHolderComponent.getPowers(entity, TripleJumpPower.class).forEach(TripleJumpPower::tick);
         }
     }
 

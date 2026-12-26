@@ -7,7 +7,7 @@
 
   "wide_only": true,
 
-  "model": "shape-shifter-curse:geo/form/form_sika_deer_3.geo.json",
+  "model": "shape-shifter-curse:geo/form/form_sika_deer_3",
   "texture": "shape-shifter-curse:textures/form/form_sika_deer_3/form_sika_deer_3.png",
   "texture_mask": "shape-shifter-curse:textures/form/form_sika_deer_3/form_sika_deer_3_colormask.png",
   "hidden": [

@@ -64,9 +64,9 @@ public class RegCustomItem {
     public static final Item AMULET_BRACELET = register("amulet_bracelet", AmuletBraceletTrinket::new);
     public static final Item ATTACH_HOOK = register("attach_hook", AttachHookTrinket::new);
     public static final Item CHARM_OF_HOLLOW_FANG = register("charm_of_hollow_fang", CharmOfHollowFangTrinket::new);
-    public static final Item FRAGRANT_KNOT = register("fragrant_knot", CharmOfHollowFangTrinket::new);
-    public static final Item GLOW_ANTLER_PENDANT = register("glow_antler_pendant", CharmOfHollowFangTrinket::new);
-    public static final Item THORN_ANTLER_RING = register("thorn_antler_ring", CharmOfHollowFangTrinket::new);
+    public static final Item FRAGRANT_KNOT = register("fragrant_knot", props -> new CharmOfHollowFangTrinket(props, "item.shape-shifter-curse.fragrant_knot.tooltip"));
+    public static final Item GLOW_ANTLER_PENDANT = register("glow_antler_pendant", props -> new CharmOfHollowFangTrinket(props, "item.shape-shifter-curse.glow_antler_pendant.tooltip"));
+    public static final Item THORN_ANTLER_RING = register("thorn_antler_ring", props -> new CharmOfHollowFangTrinket(props, "item.shape-shifter-curse.thorn_antler_ring.tooltip"));
     public static final Item CHARM_OF_NIGHT_CRYSTAL = register("charm_of_night_crystal", CharmOfNightCrystalTrinket::new);
     public static final Item CHARM_OF_REVERSE_THERMOMETER = register("charm_of_reverse_thermometer", CharmOfReverseThermometerTrinket::new);
     public static final Item COLLAR_OF_TENSION = register("collar_of_tension", CollarOfTensionTrinket::new);
