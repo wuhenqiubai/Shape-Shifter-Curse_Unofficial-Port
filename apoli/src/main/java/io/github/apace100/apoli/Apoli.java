@@ -1,6 +1,4 @@
 package io.github.apace100.apoli;
-
-import de.dafuqs.additionalentityattributes.AdditionalEntityAttributes;
 import io.github.apace100.apoli.access.IdentifiedLootTable;
 import io.github.apace100.apoli.command.PowerCommand;
 import io.github.apace100.apoli.command.ResourceCommand;
@@ -32,7 +30,6 @@ import net.fabricmc.fabric.api.resource.conditions.v1.ResourceConditions;
 import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
 import net.fabricmc.fabric.api.resource.v1.reloader.ResourceReloaderKeys;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -40,14 +37,11 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.attributes.Attribute;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.ladysnake.cca.api.v3.entity.EntityComponentFactoryRegistry;
 import org.ladysnake.cca.api.v3.entity.EntityComponentInitializer;
 import org.ladysnake.cca.api.v3.entity.RespawnCopyStrategy;
-
-import java.util.List;
 
 public class Apoli implements ModInitializer, EntityComponentInitializer, OrderedResourceListenerInitializer {
 
@@ -128,42 +122,6 @@ public class Apoli implements ModInitializer, EntityComponentInitializer, Ordere
 		Registry.register(BuiltInRegistries.TRIGGER_TYPES, Apoli.identifier("gained_power"), GainedPowerCriterion.INSTANCE);
 
 		LOGGER.info("Apoli " + VERSION + " has initialized. Ready to power up your game!");
-
-		// Legacy: Updating the world can sometimes encounter chunk bans caused by Additional Entity Attributes. Which is weird, considering it should be getting datafixed automatically.
-		var genericAttributes = List.of(
-			AdditionalEntityAttributes.CRITICAL_BONUS_DAMAGE,
-			AdditionalEntityAttributes.WATER_SPEED,
-			AdditionalEntityAttributes.LAVA_SPEED,
-			AdditionalEntityAttributes.WIDTH,
-			AdditionalEntityAttributes.HEIGHT,
-			AdditionalEntityAttributes.HITBOX_SCALE,
-			AdditionalEntityAttributes.HITBOX_WIDTH,
-			AdditionalEntityAttributes.HITBOX_HEIGHT,
-			AdditionalEntityAttributes.MODEL_SCALE,
-			AdditionalEntityAttributes.MODEL_HEIGHT,
-			AdditionalEntityAttributes.MODEL_WIDTH,
-			AdditionalEntityAttributes.MOB_DETECTION_RANGE,
-			AdditionalEntityAttributes.MAGIC_PROTECTION
-		);
-
-		var playerAttributes = List.of(
-			AdditionalEntityAttributes.WATER_VISIBILITY,
-			AdditionalEntityAttributes.LAVA_VISIBILITY,
-			AdditionalEntityAttributes.BONUS_LOOT_COUNT_ROLLS,
-			AdditionalEntityAttributes.BONUS_RARE_LOOT_ROLLS,
-			AdditionalEntityAttributes.DROPPED_EXPERIENCE,
-			AdditionalEntityAttributes.COLLECTION_RANGE
-		);
-
-		for (Holder<Attribute> attribute : genericAttributes) {
-			var id = attribute.unwrapKey().orElseThrow().identifier();
-			BuiltInRegistries.ATTRIBUTE.addAlias(id.withPrefix("generic."), id);
-		}
-
-		for (Holder<Attribute> attribute : playerAttributes) {
-			var id = attribute.unwrapKey().orElseThrow().identifier();
-			BuiltInRegistries.ATTRIBUTE.addAlias(id.withPrefix("player."), id);
-		}
 
 		ResourceLoader loader = ResourceLoader.get(PackType.SERVER_DATA);
 		loader.registerReloadListener(identifier("powers"), new PowerTypes());
