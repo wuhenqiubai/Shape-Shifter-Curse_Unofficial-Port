@@ -137,8 +137,8 @@ public class FormModel extends GeoModel<FormAnimatable> {
         this.WideOnly = GsonHelper.getAsBoolean(this.modelJson, "wide_only", false);
         this.UseMultiplyMask = GsonHelper.getAsBoolean(this.modelJson, "use_multiply_mask", false);
 
-        this.ModelResource = Identifier.tryParse(GsonHelper.getAsString(this.modelJson, "model", MissingGeoString));
-        this.ModelResource_Slim = Identifier.tryParse(GsonHelper.getAsString(this.modelJson, "model_slim", MissingGeoString));
+        this.ModelResource = parseModelResource(GsonHelper.getAsString(this.modelJson, "model", MissingGeoString));
+        this.ModelResource_Slim = parseModelResource(GsonHelper.getAsString(this.modelJson, "model_slim", MissingGeoString));
 
         this.TextureResource = Identifier.tryParse(GsonHelper.getAsString(this.modelJson, "texture", MissingTextureString));
         this.TextureResource_Slim = Identifier.tryParse(GsonHelper.getAsString(this.modelJson, "texture_slim", MissingTextureString));
@@ -264,6 +264,15 @@ public class FormModel extends GeoModel<FormAnimatable> {
 
     public void __setPlayer(Player player) {
         this.entity = player;
+    }
+
+    private static Identifier parseModelResource(String value) {
+        Identifier id = Identifier.tryParse(value);
+        if (id != null && id.getPath().endsWith(".geo.json")) {
+            String path = id.getPath();
+            return Identifier.fromNamespaceAndPath(id.getNamespace(), path.substring(0, path.length() - ".geo.json".length()));
+        }
+        return id;
     }
 
     public boolean useSlim(boolean slim) {

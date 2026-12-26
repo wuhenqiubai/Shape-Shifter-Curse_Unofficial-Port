@@ -50,6 +50,7 @@ public class TripleJumpPower extends Power {
         }
         if (shouldReset) {
             jumpCount = 0;
+            activeMultiplier = 1.0f;
         }
     }
 

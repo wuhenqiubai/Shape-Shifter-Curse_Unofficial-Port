@@ -11,12 +11,19 @@ import net.onixary.shapeShifterCurseFabric.items.accessory.AccessoryItem;
 import java.util.function.Consumer;
 
 public class CharmOfHollowFangTrinket extends AccessoryItem {
+    private final String tooltipKey;
+
     public CharmOfHollowFangTrinket(Properties settings) {
+        this(settings, "item.shape-shifter-curse.charm_of_hollow_fang.tooltip");
+    }
+
+    public CharmOfHollowFangTrinket(Properties settings, String tooltipKey) {
         super(settings.stacksTo(1));
+        this.tooltipKey = tooltipKey;
     }
 
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay tooltipDisplay, Consumer<Component> consumer, TooltipFlag type) {
-        consumer.accept(Component.translatable("item.shape-shifter-curse.charm_of_hollow_fang.tooltip").withStyle(ChatFormatting.YELLOW));
+        consumer.accept(Component.translatable(this.tooltipKey).withStyle(ChatFormatting.YELLOW));
     }
 }
