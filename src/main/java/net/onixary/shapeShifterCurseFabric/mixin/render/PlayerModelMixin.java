@@ -22,6 +22,9 @@ public abstract class PlayerModelMixin {
 			return;
 		}
 		AvatarRenderer renderer = Minecraft.getInstance().getEntityRenderDispatcher().getPlayerRenderer(player);
+		if (renderer.getModel() != (PlayerModel) (Object) this) {
+			return;
+		}
 		FormRenderFeature.rM_PartA(renderer, player, (PlayerModel) (Object) this, new PoseStack(), 0);
 	}
 }
