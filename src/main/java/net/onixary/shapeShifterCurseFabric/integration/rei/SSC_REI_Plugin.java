@@ -10,6 +10,7 @@ import me.shedaniel.rei.api.common.util.EntryIngredients;
 import me.shedaniel.rei.api.common.util.EntryStacks;
 import me.shedaniel.rei.plugin.common.displays.DefaultInformationDisplay;
 import me.shedaniel.rei.plugin.common.displays.brewing.DefaultBrewingDisplay;
+import me.shedaniel.rei.forge.REIPluginClient;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -29,6 +30,7 @@ import net.onixary.shapeShifterCurseFabric.recipes.altar.AltarShapelessRecipe;
 
 import java.util.List;
 
+@REIPluginClient
 public final class SSC_REI_Plugin implements REIClientPlugin {
     static final CategoryIdentifier<AltarDisplay> ALTAR_SHAPED =
             CategoryIdentifier.of(ShapeShifterCurseFabric.MOD_ID, "altar_shaped");
