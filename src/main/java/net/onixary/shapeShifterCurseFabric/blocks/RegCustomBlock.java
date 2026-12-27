@@ -57,7 +57,9 @@ public final class RegCustomBlock {
         Block block = factory.apply(props.setId(blockKey));
         Registry.register(BuiltInRegistries.BLOCK, blockKey, block);
         ResourceKey<Item> itemKey = ResourceKey.create(BuiltInRegistries.ITEM.key(), ShapeShifterCurseFabric.identifier(path));
-        Registry.register(BuiltInRegistries.ITEM, itemKey, new BlockItem(block, new Item.Properties().setId(itemKey).useBlockDescriptionPrefix()));
+        BlockItem blockItem = new BlockItem(block, new Item.Properties().setId(itemKey).useBlockDescriptionPrefix());
+        blockItem.registerBlocks(Item.BY_BLOCK, blockItem);
+        Registry.register(BuiltInRegistries.ITEM, itemKey, blockItem);
         return block;
     }
 
