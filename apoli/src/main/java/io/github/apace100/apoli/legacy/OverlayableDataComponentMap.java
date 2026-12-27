@@ -43,6 +43,7 @@ public class OverlayableDataComponentMap implements DataComponentMap {
 
     public void clearOverlays() {
         this.overlays.clear();
+        this.replacements.clear();
     }
 
     @Override
