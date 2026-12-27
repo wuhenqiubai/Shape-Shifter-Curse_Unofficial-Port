@@ -45,7 +45,7 @@ public class SSC_JEI_Plugin implements IModPlugin {
 
     @Override
     public @NotNull ResourceLocation getPluginUid() {
-        return ShapeShifterCurseFabric.identifier("jei_plugin");
+        return ResourceLocation.fromNamespaceAndPath("shape-shifter-curse", "jei_plugin");
     }
 
     @Override
