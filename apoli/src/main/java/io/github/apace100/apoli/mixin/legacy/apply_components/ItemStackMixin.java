@@ -52,6 +52,6 @@ public abstract class ItemStackMixin {
             }
         }
 
-        return this.apoli_legacy$overlayableComponents;
+        return this.apoli_legacy$overlayableComponents.hasAnyOverlay() ? this.apoli_legacy$overlayableComponents : original;
     }
 }
