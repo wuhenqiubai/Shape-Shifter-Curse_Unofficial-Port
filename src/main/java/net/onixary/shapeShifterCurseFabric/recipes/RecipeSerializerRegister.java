@@ -1,6 +1,7 @@
 package net.onixary.shapeShifterCurseFabric.recipes;
 
 import net.fabricmc.fabric.api.recipe.v1.ingredient.CustomIngredientSerializer;
+import net.fabricmc.fabric.api.recipe.v1.sync.RecipeSynchronization;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
@@ -23,6 +24,10 @@ public class RecipeSerializerRegister {
         ALTAR_SHAPELESS_RECIPE.toString();
         BUILTIN_ALTAR_RECIPE.toString();
         CustomIngredientSerializer.register(StoredEnchantmentIngredient.SERIALIZER);
+        RecipeSynchronization.synchronizeRecipeSerializer(MORPH_SCALE_UPGRADE);
+        RecipeSynchronization.synchronizeRecipeSerializer(ALTAR_SHAPED_RECIPE);
+        RecipeSynchronization.synchronizeRecipeSerializer(ALTAR_SHAPELESS_RECIPE);
+        RecipeSynchronization.synchronizeRecipeSerializer(BUILTIN_ALTAR_RECIPE);
     }
 
     public static <S extends RecipeSerializer<T>, T extends Recipe<?>> S register(Identifier id, S serializer) {
