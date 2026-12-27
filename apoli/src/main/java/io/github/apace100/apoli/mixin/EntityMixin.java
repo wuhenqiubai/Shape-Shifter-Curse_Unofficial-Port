@@ -119,8 +119,7 @@ public abstract class EntityMixin implements MovingEntity, SubmergableEntity {
     // NeoForge/Connector 兼容：主版注入点也改用 isInWall HEAD（@Redirect(method_30022) 依赖 isInWall 的 lambda，NeoForge 重编译编号变化失效）
     @Inject(method = "isInWall", at = @At("HEAD"), cancellable = true)
     private void preventPhasingSuffocation(CallbackInfoReturnable<Boolean> cir) {
-        PowerHolderComponent component = PowerHolderComponent.KEY.get(this);
-        if (component.getPowers(PhasingPower.class).stream().anyMatch(PhasingPower::isActive)) {
+        if (PowerHolderComponent.getPowers((Entity)(Object)this, PhasingPower.class).stream().anyMatch(PhasingPower::isActive)) {
             cir.setReturnValue(false);
         }
     }

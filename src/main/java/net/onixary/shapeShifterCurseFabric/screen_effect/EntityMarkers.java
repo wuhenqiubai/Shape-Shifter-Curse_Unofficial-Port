@@ -69,7 +69,7 @@ public final class EntityMarkers {
         WorldRenderEvents.START.register(ctx -> {
             if (world != null && world != ctx.world()) reset();
             if (!markers.active()) return;
-            var view = ctx.matrixStack().last().pose();
+            var view = ctx.positionMatrix();
             vp.set(ctx.projectionMatrix()).mul(view);
             frustum = new Frustum(view, ctx.projectionMatrix());
             var eye = ctx.camera().getPosition();

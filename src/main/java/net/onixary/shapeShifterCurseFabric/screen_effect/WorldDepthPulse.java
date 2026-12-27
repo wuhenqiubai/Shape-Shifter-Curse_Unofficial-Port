@@ -50,7 +50,7 @@ public final class WorldDepthPulse {
                 pulse = null;
                 return;
             }
-            inverseViewProjection.set(ctx.projectionMatrix()).mul(ctx.matrixStack().last().pose()).invert();
+            inverseViewProjection.set(ctx.projectionMatrix()).mul(ctx.positionMatrix()).invert();
         });
         WorldRenderEvents.END.register(ctx -> {
             if (pulse != null) capture(Minecraft.getInstance().getMainRenderTarget());

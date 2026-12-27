@@ -125,8 +125,7 @@ public abstract class EntityMixin implements MovingEntity, SubmergableEntity {
     // 改 isInWall HEAD——PhasingPower 激活时直接返回 false（阻止窒息判定），两版方法名/描述符一致。
     @Inject(method = "isInWall", at = @At("HEAD"), cancellable = true)
     private void preventPhasingSuffocation(CallbackInfoReturnable<Boolean> cir) {
-        PowerHolderComponent component = PowerHolderComponent.KEY.get(this);
-        if (component.getPowers(PhasingPower.class).stream().anyMatch(PhasingPower::isActive)) {
+        if (PowerHolderComponent.getPowers((Entity)(Object)this, PhasingPower.class).stream().anyMatch(PhasingPower::isActive)) {
             cir.setReturnValue(false);
         }
     }
