@@ -306,13 +306,17 @@ public class ShapeShifterCurseCommand {
     private static int setPlayerSkin(CommandContext<CommandSourceStack> commandContext) {
         try {
             ServerPlayer player = commandContext.getSource().getPlayer();
+            if (player == null) {
+                commandContext.getSource().sendFailure(Component.translatable("command.shape_shifter_curse.must_be_player"));
+                return 0;
+            }
             boolean newSetting = BoolArgumentType.getBool(commandContext, "value");
             RegPlayerSkinComponent.SKIN_SETTINGS.get(player).setKeepOriginalSkin(newSetting);
             RegPlayerSkinComponent.SKIN_SETTINGS.sync(player);
-            String message = newSetting
-                    ? "Successfully set to use your original skin!"
-                    : "Successfully set to use built-in skin!";
-            player.displayClientMessage(Component.literal(message), false);
+            Component message = newSetting
+                    ? Component.translatable("command.shape_shifter_curse.keep_original_skin_enabled")
+                    : Component.translatable("command.shape_shifter_curse.keep_original_skin_disabled");
+            player.displayClientMessage(message, false);
 
             return 1;
         } catch (Exception e) {
