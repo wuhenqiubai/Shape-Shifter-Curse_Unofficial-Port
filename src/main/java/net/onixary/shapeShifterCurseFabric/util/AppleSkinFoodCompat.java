@@ -17,11 +17,18 @@ public final class AppleSkinFoodCompat {
         return player != null && itemStack != null && CustomEdibleUtils.getPowerFoodComponent(player, itemStack) != null;
     }
 
+    public static FoodProperties getCustomFood(Player player, ItemStack itemStack) {
+        if (player == null || itemStack == null) {
+            return null;
+        }
+        return CustomEdibleUtils.getPowerFoodComponent(player, itemStack);
+    }
+
     public static FoodProperties getModifiedFood(Player player, ItemStack itemStack, FoodProperties base) {
         if (player == null || itemStack == null) {
             return null;
         }
-        FoodProperties powerFood = CustomEdibleUtils.getPowerFoodComponent(player, itemStack);
+        FoodProperties powerFood = getCustomFood(player, itemStack);
         FoodProperties itemFood = powerFood != null ? powerFood : base;
         if (itemFood == null) {
             return null;
@@ -33,22 +40,26 @@ public final class AppleSkinFoodCompat {
         List<Modifier> foodModifiers = applicable.stream()
                 .flatMap(power -> power.getFoodModifiers().stream())
                 .toList();
-        int hunger = foodModifiers.isEmpty()
-                ? itemFood.nutrition()
-                : (int) ModifierUtil.applyModifiers(player, foodModifiers, itemFood.nutrition());
         List<Modifier> saturationModifiers = applicable.stream()
                 .flatMap(power -> power.getSaturationModifiers().stream())
                 .toList();
-        float saturation = saturationModifiers.isEmpty()
-                ? itemFood.saturation()
-                : (float) ModifierUtil.applyModifiers(player, saturationModifiers, itemFood.saturation());
         boolean alwaysEdible = itemFood.canAlwaysEat() || applicable.stream().anyMatch(ModifyFoodPower::doesMakeAlwaysEdible);
-        if (powerFood != null
-                || hunger != itemFood.nutrition()
-                || saturation != itemFood.saturation()
-                || alwaysEdible != itemFood.canAlwaysEat()) {
-            return new FoodProperties(hunger, saturation, alwaysEdible, itemFood.eatSeconds(), itemFood.usingConvertsTo(), itemFood.effects());
+        if (powerFood == null && foodModifiers.isEmpty() && saturationModifiers.isEmpty() && alwaysEdible == itemFood.canAlwaysEat()) {
+            return null;
         }
-        return null;
+        int baseNutrition = itemFood.nutrition();
+        int hunger = baseNutrition;
+        float saturation = itemFood.saturation();
+        if (!foodModifiers.isEmpty() || !saturationModifiers.isEmpty()) {
+            hunger = foodModifiers.isEmpty()
+                    ? baseNutrition
+                    : (int) ModifierUtil.applyModifiers(player, foodModifiers, baseNutrition);
+            float origSatMod = baseNutrition != 0 ? itemFood.saturation() / (baseNutrition * 2.0F) : 0.0F;
+            float satMod = saturationModifiers.isEmpty()
+                    ? origSatMod
+                    : (float) ModifierUtil.applyModifiers(player, saturationModifiers, origSatMod);
+            saturation = hunger * 2.0F * satMod;
+        }
+        return new FoodProperties(hunger, saturation, alwaysEdible, itemFood.eatSeconds(), itemFood.usingConvertsTo(), itemFood.effects());
     }
 }

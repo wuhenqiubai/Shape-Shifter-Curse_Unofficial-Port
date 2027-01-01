@@ -96,7 +96,7 @@ public class MixinConfigPlugin implements IMixinConfigPlugin {
         if (mixinClassName.equals("net.onixary.shapeShifterCurseFabric.mixin.integration.AppleSkinNeoForge") && !isNeoForge) {
             return false;
         }
-        if (isNeoForge && neoForgeDisabledMixins.stream().anyMatch(mixinClassName::contains)) {
+        if (isNeoForge && neoForgeDisabledMixins.contains(mixinClassName)) {
             LOGGER.info("NeoForge detected, skipping {} (NeoForge 版依赖 mod API 不同)", mixinClassName);
             return false;
         }

@@ -2,7 +2,6 @@ package net.onixary.shapeShifterCurseFabric.mixin.integration;
 
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ItemStack;
@@ -48,9 +47,9 @@ public class AppleSkin {
         Player player = Minecraft.getInstance().player;
         if (player == null) return;
 
-        FoodProperties result = AppleSkinFoodCompat.getModifiedFood(player, itemStack, itemStack.get(DataComponents.FOOD));
-        if (result != null) {
-            cir.setReturnValue(result);
+        FoodProperties customFood = AppleSkinFoodCompat.getCustomFood(player, itemStack);
+        if (customFood != null) {
+            cir.setReturnValue(customFood);
         }
     }
 }

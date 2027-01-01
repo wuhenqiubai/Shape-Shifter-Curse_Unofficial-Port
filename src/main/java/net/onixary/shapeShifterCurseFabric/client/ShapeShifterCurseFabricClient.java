@@ -11,6 +11,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.CoreShaderRegistrationCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -45,6 +46,7 @@ import net.onixary.shapeShifterCurseFabric.mana.ManaRegistriesClient;
 import net.onixary.shapeShifterCurseFabric.mana.ManaUtils;
 import net.onixary.shapeShifterCurseFabric.minion.MinionRegisterClient;
 import net.onixary.shapeShifterCurseFabric.minion.mobs.AnubisWolfMinionEntityRenderer;
+import net.onixary.shapeShifterCurseFabric.mixin.plugin.MixinConfigPlugin;
 import net.onixary.shapeShifterCurseFabric.networking.*;
 import net.onixary.shapeShifterCurseFabric.perk.PerkUtils;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.InstinctUtils;
@@ -379,6 +381,14 @@ public class ShapeShifterCurseFabricClient implements ClientModInitializer {
 		// PatronUtils.OnClientInit();
 		RegMenuScreen.init();
 		NeoForgeConfigEntry.register();
+
+        if (FabricLoader.getInstance().isModLoaded("appleskin")) {
+            if (MixinConfigPlugin.isConnectorLoaded()) {
+				AppleSkinNeoForgeCompat.register();
+			} else {
+				AppleSkinFabricCompat.register();
+			}
+		}
 
 		BlockEntityRenderers.register(RegCustomBlock.FORM_ATTUNER_BLOCK_ENTITY, FormAttunerBeamRenderer::new);
 

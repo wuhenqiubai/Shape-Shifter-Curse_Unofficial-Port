@@ -12,18 +12,18 @@ import squeek.appleskin.helpers.FoodHelper;
 
 @Mixin(FoodHelper.class)
 public class AppleSkinNeoForge {
-    @Inject(method = "isFood", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "isFood", at = @At("HEAD"), cancellable = true, remap = false)
     private static void ssc$isFood(ItemStack itemStack, Player player, CallbackInfoReturnable<Boolean> cir) {
         if (AppleSkinFoodCompat.hasCustomFood(player, itemStack)) {
             cir.setReturnValue(true);
         }
     }
 
-    @Inject(method = "getDefaultFoodValues", at = @At("RETURN"), cancellable = true)
+    @Inject(method = "getDefaultFoodValues", at = @At("HEAD"), cancellable = true, remap = false)
     private static void ssc$getDefaultFoodValues(ItemStack itemStack, Player player, CallbackInfoReturnable<FoodProperties> cir) {
-        FoodProperties result = AppleSkinFoodCompat.getModifiedFood(player, itemStack, cir.getReturnValue());
-        if (result != null) {
-            cir.setReturnValue(result);
+        FoodProperties customFood = AppleSkinFoodCompat.getCustomFood(player, itemStack);
+        if (customFood != null) {
+            cir.setReturnValue(customFood);
         }
     }
 }
