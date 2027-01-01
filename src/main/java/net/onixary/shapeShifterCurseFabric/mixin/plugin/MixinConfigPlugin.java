@@ -24,6 +24,7 @@ public class MixinConfigPlugin implements IMixinConfigPlugin {
     static {
         mixinRequiredMods.put("net.onixary.shapeShifterCurseFabric.mixin.PlayerEntityRendererFallFlyingMixin", new MixinRequiredMods(new String[]{}, new String[]{"vivecraft"}));
         mixinRequiredMods.put("net.onixary.shapeShifterCurseFabric.mixin.integration.AppleSkin", new MixinRequiredMods(new String[]{"appleskin"}, new String[]{}));
+        mixinRequiredMods.put("net.onixary.shapeShifterCurseFabric.mixin.integration.AppleSkinNeoForge", new MixinRequiredMods(new String[]{"appleskin"}, new String[]{}));
         mixinRequiredMods.put("net.onixary.shapeShifterCurseFabric.mixin.integration.TacZ_Anim", new MixinRequiredMods(new String[]{"tacz"}, new String[]{}));
         mixinRequiredMods.put("net.onixary.shapeShifterCurseFabric.mixin.integration.TacZ_AnimThird", new MixinRequiredMods(new String[]{"tacz"}, new String[]{}));
         mixinRequiredMods.put("net.onixary.shapeShifterCurseFabric.mixin.integration.TacZ_AnimFormChange", new MixinRequiredMods(new String[]{"tacz"}, new String[]{}));
@@ -90,26 +91,10 @@ public class MixinConfigPlugin implements IMixinConfigPlugin {
         return null;
     }
 
-    private boolean isNeoForgeModLoaded(String modId) {
-        if (!isNeoForge) {
-            return false;
-        }
-        try {
-            Class<?> modListClass = Class.forName("net.neoforged.fml.ModList", false, MixinConfigPlugin.class.getClassLoader());
-            Object modList = modListClass.getMethod("get").invoke(null);
-            if (modList != null) {
-                Object result = modListClass.getMethod("isLoaded", String.class).invoke(modList, modId);
-                return Boolean.TRUE.equals(result);
-            }
-        } catch (Throwable ignored) {
-        }
-        return false;
-    }
-
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-        if (mixinClassName.equals("net.onixary.shapeShifterCurseFabric.mixin.integration.AppleSkinNeoForge")) {
-            return isNeoForgeModLoaded("appleskin");
+        if (mixinClassName.equals("net.onixary.shapeShifterCurseFabric.mixin.integration.AppleSkinNeoForge") && !isNeoForge) {
+            return false;
         }
         if (isNeoForge && neoForgeDisabledMixins.stream().anyMatch(mixinClassName::contains)) {
             LOGGER.info("NeoForge detected, skipping {} (NeoForge 版依赖 mod API 不同)", mixinClassName);
