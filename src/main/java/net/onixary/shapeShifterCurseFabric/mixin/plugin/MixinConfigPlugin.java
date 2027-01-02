@@ -24,6 +24,7 @@ public class MixinConfigPlugin implements IMixinConfigPlugin {
     static {
         mixinRequiredMods.put("net.onixary.shapeShifterCurseFabric.mixin.PlayerEntityRendererFallFlyingMixin", new MixinRequiredMods(new String[]{}, new String[]{"vivecraft"}));
         mixinRequiredMods.put("net.onixary.shapeShifterCurseFabric.mixin.integration.AppleSkin", new MixinRequiredMods(new String[]{"appleskin"}, new String[]{}));
+        mixinRequiredMods.put("net.onixary.shapeShifterCurseFabric.mixin.integration.AppleSkinNeoForge", new MixinRequiredMods(new String[]{"appleskin"}, new String[]{}));
         mixinRequiredMods.put("net.onixary.shapeShifterCurseFabric.mixin.integration.PresenceFootstepsStepSpeedMixin", new MixinRequiredMods(new String[]{"presencefootsteps"}, new String[]{}));
         mixinRequiredMods.put("net.onixary.shapeShifterCurseFabric.mixin.integration.ToughAsNailsDrinkInWorldPacketMixin", new MixinRequiredMods(new String[]{"toughasnails"}, new String[]{}));
         mixinRequiredMods.put("net.onixary.shapeShifterCurseFabric.mixin.integration.ToughAsNailsTemperatureHelperImplMixin", new MixinRequiredMods(new String[]{"toughasnails"}, new String[]{}));
@@ -83,7 +84,10 @@ public class MixinConfigPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-        if (isNeoForge && neoForgeDisabledMixins.stream().anyMatch(mixinClassName::contains)) {
+        if (mixinClassName.equals("net.onixary.shapeShifterCurseFabric.mixin.integration.AppleSkinNeoForge") && !isNeoForge) {
+            return false;
+        }
+        if (isNeoForge && neoForgeDisabledMixins.contains(mixinClassName)) {
             LOGGER.info("NeoForge detected, skipping {} (NeoForge 版依赖 mod API 不同)", mixinClassName);
             return false;
         }
