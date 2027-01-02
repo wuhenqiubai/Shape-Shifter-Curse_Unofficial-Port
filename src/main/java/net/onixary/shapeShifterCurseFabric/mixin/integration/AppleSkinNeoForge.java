@@ -26,8 +26,20 @@ public class AppleSkinNeoForge {
     private static void ssc$getDefaultFoodValues(ItemStack itemStack, Player player, CallbackInfoReturnable<ConsumableFood> cir) {
         FoodProperties customFood = AppleSkinFoodCompat.getCustomFood(player, itemStack);
         if (customFood != null) {
-            Consumable consumable = itemStack.getOrDefault(DataComponents.CONSUMABLE, FoodHelper.DEFAULT_CONSUMABLE_COMPONENT);
+            Consumable consumable = itemStack.getOrDefault(DataComponents.CONSUMABLE, ssc$defaultConsumable());
             cir.setReturnValue(new ConsumableFood(customFood, consumable));
         }
+    }
+
+    private static Consumable ssc$defaultConsumable() {
+        try {
+            return (Consumable) FoodHelper.class.getField("DEFAULT_CONSUMABLE_COMPONENT").get(null);
+        } catch (Throwable ignored) {
+        }
+        try {
+            return (Consumable) FoodHelper.class.getField("DEFAULT_CONSUMABLE").get(null);
+        } catch (Throwable ignored) {
+        }
+        return null;
     }
 }
