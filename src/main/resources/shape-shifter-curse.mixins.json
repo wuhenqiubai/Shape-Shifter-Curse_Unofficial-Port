@@ -81,6 +81,7 @@
     "block.PowderSnowBlockMixin",
     "block.SweetBerryBushBlockMixin",
     "integration.AppleSkin",
+    "integration.AppleSkinNeoForge",
     "integration.BOP_WebbingBlockMixin",
     "integration.CarryOnIntegrationMixin",
     "integration.LodeStoneIntegrationMixin",

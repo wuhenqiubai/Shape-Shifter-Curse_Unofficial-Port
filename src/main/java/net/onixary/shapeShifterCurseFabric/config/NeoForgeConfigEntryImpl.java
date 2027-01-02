@@ -13,7 +13,7 @@ import java.util.function.Supplier;
 
 @Environment(EnvType.CLIENT)
 public final class NeoForgeConfigEntryImpl {
-    private static final String FML_MOD_ID = "shape_shifter_curse_unofficial";
+    private static final String FML_MOD_ID = "shape_shifter_curse";
     private static final String MOD_LIST_CLASS = "net.neoforged.fml.ModList";
     private static final String FACTORY_CLASS = "net.neoforged.neoforge.client.gui.IConfigScreenFactory";
     private static boolean installed;
@@ -48,7 +48,8 @@ public final class NeoForgeConfigEntryImpl {
             Object container = optional.get();
             Class<?> factoryClass = Class.forName(FACTORY_CLASS);
             Object factory = createFactory(factoryClass);
-            Method register = container.getClass().getMethod("registerExtensionPoint", Class.class, Supplier.class);
+            Class<?> containerClass = Class.forName("net.neoforged.fml.ModContainer");
+            Method register = containerClass.getMethod("registerExtensionPoint", Class.class, Supplier.class);
             register.invoke(container, factoryClass, (Supplier<Object>) () -> factory);
             installed = true;
             ShapeShifterCurseFabric.LOGGER.info("NeoForge config: registered config screen on {} via {}", FML_MOD_ID, container.getClass().getName());

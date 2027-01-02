@@ -362,6 +362,13 @@ public class ShapeShifterCurseFabricClient implements ClientModInitializer {
 		// PatronUtils.OnClientInit();
 		RegMenuScreen.init();
 		NeoForgeConfigEntry.register();
+		if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("appleskin")) {
+			if (net.onixary.shapeShifterCurseFabric.mixin.plugin.MixinConfigPlugin.isConnectorLoaded()) {
+				AppleSkinNeoForgeCompat.register();
+			} else {
+				AppleSkinFabricCompat.register();
+			}
+		}
 
 		BlockEntityRenderers.register(RegCustomBlock.FORM_ATTUNER_BLOCK_ENTITY, FormAttunerBeamRenderer::new);
 
