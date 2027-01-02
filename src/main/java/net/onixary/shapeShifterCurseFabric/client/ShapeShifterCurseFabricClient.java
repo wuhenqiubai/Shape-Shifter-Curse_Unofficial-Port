@@ -359,6 +359,9 @@ public class ShapeShifterCurseFabricClient implements ClientModInitializer {
 		RegCustomBlock.ClientInit();
 		// PatronUtils.OnClientInit();
 		RegMenuScreen.init();
+		if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("appleskin")) {
+			AppleSkinFabricCompat.register();
+		}
 
 		BlockEntityRenderers.register(RegCustomBlock.FORM_ATTUNER_BLOCK_ENTITY, FormAttunerBeamRenderer::new);
 
